@@ -371,11 +371,19 @@ async function listChatQueue(app: ElysiaApp, sessionId: string): Promise<ChatQue
 
 function buildSseResponse(chunks: string[], delaysMs?: number[]): Response {
   const encoder = new TextEncoder()
+  let timer: NodeJS.Timeout | undefined
+  let cancelled = false
   return new Response(
     new ReadableStream({
       start(controller) {
         let index = 0
         const push = () => {
+          // The consumer may cancel the response body while delayed chunks are
+          // still scheduled; enqueueing after close throws an uncaught
+          // ERR_INVALID_STATE in the timer callback.
+          if (cancelled) {
+            return
+          }
           if (index >= chunks.length) {
             controller.close()
             return
@@ -383,9 +391,15 @@ function buildSseResponse(chunks: string[], delaysMs?: number[]): Response {
           controller.enqueue(encoder.encode(chunks[index]))
           const delay = delaysMs?.[index] ?? 0
           index += 1
-          setTimeout(push, delay)
+          timer = setTimeout(push, delay)
         }
         push()
+      },
+      cancel() {
+        cancelled = true
+        if (timer !== undefined) {
+          clearTimeout(timer)
+        }
       },
     }),
     {
@@ -1305,6 +1319,23 @@ class TestPendingRuntimeSettingsRuntime implements ChatRuntime {
     this.release()
   }
 }
+
+describe('buildSseResponse', () => {
+  it('stops the delayed producer when the consumer cancels the response body', async () => {
+    // Regression guard: without cancel protection the pending timer enqueue
+    // throws ERR_INVALID_STATE as an uncaught exception, which vitest reports
+    // as an unhandled error even though every test passed.
+    const response = buildSseResponse([
+      'data: {"type":"text-delta","id":"x","delta":"a"}\n\n',
+      'data: [DONE]\n\n',
+    ], [50])
+    const reader = response.body!.getReader()
+    await reader.cancel()
+    // Let the cancelled producer's deadline pass; the test fails via vitest's
+    // unhandled-error reporting if the timer still enqueues.
+    await new Promise(resolve => setTimeout(resolve, 70))
+  })
+})
 
 describe('chat runtime capability', () => {
   it('encodes an absent authentication recovery as JSON null', async () => {

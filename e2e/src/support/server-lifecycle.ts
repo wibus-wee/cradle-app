@@ -243,6 +243,14 @@ async function startManagedServer(config: ManagedServerLaunchConfig): Promise<Ch
       CRADLE_CREDENTIAL_SECRET: 'e2e-test-secret',
       ...(codexAppServerPath ? { CRADLE_CODEX_APP_SERVER_PATH: codexAppServerPath } : {}),
       CRADLE_E2E: '1',
+      // claude-agent-sdk 0.3.332 defaults to injecting a
+      // `<total_tokens>N tokens left</total_tokens>` reminder into outbound
+      // user prompts (padded-countdown, budget 15M tokens). The simulator's
+      // scripted exchanges assume a fixed request-body shape, so the e2e
+      // boundary pins the reminder off. Production keeps the upstream default:
+      // queryOptions.env in the claude-agent provider inherits process.env,
+      // and this variable never reaches non-e2e servers.
+      CLAUDE_CODE_TOTAL_TOKENS_REMINDER: 'off',
       CRADLE_E2E_PLUGIN_FIXTURE_ARCHIVE: fixturePluginArchive,
       CRADLE_E2E_REAL_NPM_PATH: realNpmPath,
       NODE_ENV: 'test',
