@@ -827,7 +827,8 @@ export const zPostExternalSessionImportScansBody = z.object({
         'claude',
         'codex',
         'kimi',
-        'opencode'
+        'opencode',
+        'cline'
     ])).optional(),
     limitPerSource: z.number().gte(1).lte(2000).optional()
 });

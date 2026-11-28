@@ -1,6 +1,6 @@
 import type { UIMessage } from 'ai'
 
-export type ExternalSessionSourceApp = 'claude' | 'codex' | 'kimi' | 'opencode'
+export type ExternalSessionSourceApp = 'claude' | 'codex' | 'kimi' | 'opencode' | 'cline'
 
 export interface ExternalSessionGitIdentity {
   originUrl: string | null

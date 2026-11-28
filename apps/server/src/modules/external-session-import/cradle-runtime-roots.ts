@@ -121,3 +121,21 @@ export function defaultOpenCodeImportRoots(input: {
 } = {}): string[] {
   return [userOpenCodeDataDir(input)]
 }
+
+/**
+ * Cline CLI's data folder, holding `sessions/<session id>/` transcript
+ * directories. Cline resolves it from the home directory with no environment
+ * override of its own, and Cradle runs no managed cline runtime, so the user
+ * home is the only import root.
+ */
+export function userClineDataDir(input: {
+  homeDir?: string
+} = {}): string {
+  return join(input.homeDir ?? homedir(), '.cline', 'data')
+}
+
+export function defaultClineImportRoots(input: {
+  homeDir?: string
+} = {}): string[] {
+  return [userClineDataDir(input)]
+}
