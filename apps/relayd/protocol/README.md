@@ -474,3 +474,171 @@ same port number as its HTTP listener so clients can derive it from
 `relayUrl`. The agent uses it to learn its public mapping and to classify
 whether that mapping varies by destination (easy versus hard NAT). No
 candidate or mapping is published to the relayd directory in this milestone.
+
+## Peer relays
+
+When two endpoints cannot punch a direct path, a third Node of the same Fabric
+may forward their UDP datagrams. The volunteer never sees plaintext: it
+forwards QUIC datagrams between two source-pinned addresses and nothing else.
+
+Volunteering is donor-owned. The donor decides whether it relays at all and
+what it is willing to spend; relayd only distributes the capability, and the
+donor's agent enforces its own limits regardless of what the grant asked for.
+
+### Authority
+
+relayd signs allocations with an Ed25519 key generated at startup (or loaded
+from a configured seed) whose public key is published at `GET /v1/relay-key`:
+
+```json
+{ "algorithm": "ed25519", "publicKey": "<base64url>", "issuedAt": 1764000000 }
+```
+
+The key is not an identity root: it authorizes "this allocation is one relayd
+minted", nothing more. A donor agent refuses grants it cannot verify and keeps
+relaying nothing. Without a configured seed the key lasts for one process
+lifetime only, so a deployment whose donors pin the key across restarts must
+supply one.
+
+### Registering and discovering a donor
+
+An owner-scoped `POST /v1/nodes/{nodeId}/relay-capacity` with the usual
+certificate and proof headers records:
+
+```json
+{ "enabled": true, "endpoints": ["203.0.113.7:8787"], "byteCap": 10737418240,
+  "durationSeconds": 7200, "maxBytesPerSecond": 8388608, "maxAllocations": 8 }
+```
+
+`GET` on the same path returns the stored configuration, and repeating the same
+`POST` replaces it idempotently. `DELETE` disables volunteering while keeping
+the caps the donor already chose, so re-enabling is one `POST` away; it is
+idempotent too. Registration requires positive `byteCap`, `durationSeconds`,
+and `maxBytesPerSecond`, `maxAllocations` from 1 to 64, and, while `enabled`,
+at least one endpoint whose port is 1 through 65535.
+
+Every node directory record carries `relay: { enabled, endpoints }`. The field
+is always present, `enabled` is false for a Node that never volunteered, and
+`endpoints` is empty unless the Node is currently offering them. Caps stay
+private to the donor and relayd.
+
+### Allocating
+
+A Controller with `control` grant asks relayd for one allocation:
+
+```
+POST /v1/nodes/{relayNodeId}/relay-allocations
+{ "fabricId": "...", "linkId": "...", "targetNodeId": "..." }
+```
+
+relayd verifies the requester's grant on the relay node, that requester and
+target are members of the same Fabric, and that the donor is volunteering; it
+then returns the donor's endpoints plus one signed grant:
+
+```json
+{ "grant": "<base64url of canonical JSON || signature>",
+  "endpoints": ["203.0.113.7:8787"] }
+```
+
+Grant fields, in canonical JSON order:
+`v, allocationId, fabricId, linkId, relayNodeId, requesterNodeId,
+targetNodeId, expiresAt, byteCap, durationSeconds, maxBytesPerSecond`.
+
+`allocationId` is random per allocation and never derived from `linkId`, so a
+network observer cannot correlate links over time. relayd records the
+allocation against the donor's caps and rejects requests beyond
+`maxAllocations`.
+
+The `grant` value is one unpadded Base64URL blob: the canonical JSON object
+followed immediately by the 64-byte Ed25519 signature over those exact bytes. A
+verifier parses the JSON prefix with a decoder that reports the offset just past
+its last token and treats every remaining byte as the signature; the object has
+no trailing whitespace.
+
+An allocation expires `durationSeconds` after it is minted. relayd keeps them
+in memory only: a restart forgets every live allocation, which fails those
+paths closed instead of stranding donor capacity, and an expired allocation
+frees its slot against `maxAllocations` immediately.
+
+Rejections are `{"error": "<code>"}` with these stable codes:
+
+| Code | Meaning |
+| --- | --- |
+| `relay_unavailable` | This relayd serves no relay allocation surface. |
+| `relay_capacity_invalid` | The capacity document is not a valid offer. |
+| `relay_node_not_found` | The addressed relay Node does not exist. |
+| `relay_allocation_invalid` | `fabricId`, `linkId`, or `targetNodeId` is missing. |
+| `relay_fabric_mismatch` | `fabricId` is not the Fabric that owns the relay Node. |
+| `relay_control_grant_required` | The caller holds no active `control` grant on the relay Node. |
+| `relay_target_not_found` | The target Node is not in the same Fabric. |
+| `relay_node_not_volunteering` | The donor is not currently volunteering. |
+| `relay_capacity_exhausted` | The donor already holds `maxAllocations` live allocations. |
+
+Certificate and proof failures keep the responses defined under "Request
+authentication", so a revoked Controller is rejected as ordinary access
+denial.
+
+### Binding over UDP
+
+A grantholder opens a UDP socket toward a donor endpoint and sends a bind
+request. Control datagrams start with `0xFF`; every other datagram is data and
+is forwarded verbatim, which is what keeps QUIC and STUN distinguishable on
+one socket.
+
+```
+0xFF || {"type":"bind","slot":"requester"|"target","grant":"<base64url>","nonce":"<base64url>"}
+```
+
+The donor verifies the grant signature, expiry, that `relayNodeId` is itself,
+and that the slot is free; it then pins the slot to the datagram's source
+address and answers:
+
+```
+0xFF || {"type":"bind-ok","allocationId":"...","slot":"...","expiresAt":1764007200}
+0xFF || {"type":"bind-fail","reason":"expired"|"unknown_grant"|"caps_exceeded"|"slot_taken"}
+```
+
+Once both slots are bound the donor forwards every non-control datagram
+between them, source-pinned and symmetric. Unknown sources get no answer and no
+forwarding. A repeated bind from the same source is idempotent; a different
+source for a bound slot fails with `slot_taken`.
+
+### Limits
+
+Per allocation the donor enforces its own `durationSeconds`, `byteCap`, and
+`maxBytesPerSecond`, taking the smaller of its configuration and the grant.
+Exceeding any of them expires that allocation silently: both endpoints stop
+receiving forwarded datagrams and fail closed exactly like a dead path.
+Nothing is billed and nothing is exact across an agent restart; counters are
+memory-only, which the donor-facing copy must say.
+
+### Control messages between Cradle Server and agent
+
+Donor configuration and allocation grants reach the agent over the same IPC
+path-control frame (`type:u8 = 1`, `u16` JSON length) that carries path
+messages, distinguished by their `type` field. The Cradle Server sends these
+locally; they never enter the Fabric session.
+
+```json
+{ "type": "relay-config", "enabled": true,
+  "relayPublicKey": "<base64url>",
+  "caps": { "durationSeconds": 7200, "byteCap": 10737418240,
+            "maxBytesPerSecond": 8388608, "maxAllocations": 8 } }
+
+{ "type": "relay-grant", "linkId": "...", "grant": "<base64url>",
+  "endpoints": ["203.0.113.7:8787"] }
+```
+
+`relay-config` tells a donor agent whether it volunteers, with which key it
+verifies grants, and what it may spend. `relay-grant` hands one side of a
+link its allocation. Both are advisory: an agent that never receives them
+simply never relays and never uses a relayed path.
+
+### Using a relayed path
+
+Both endpoints bind, then run the same pinned-key QUIC lane as a direct path,
+addressing the donor's endpoint as the peer. The allocation details travel
+between them inside the encrypted session's path messages, so the grant is
+never visible outside the two Cradle Servers' session. A relayed path ranks
+below any direct path and above the relayd WebSocket: it is chosen when
+punching failed and an allocation bound inside the same race window.

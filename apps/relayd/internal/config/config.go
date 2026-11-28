@@ -20,6 +20,10 @@ type Config struct {
 	// does not want a second listening port can drop it.
 	STUNDisabled       bool
 	FabricDatabasePath string
+	// RelayKeySeed is the unpadded Base64URL Ed25519 seed that signs relay
+	// allocations. Empty generates a key for the process lifetime, which makes
+	// every restart look like a new authority to donor agents.
+	RelayKeySeed       string
 	ReadTimeout        time.Duration
 	WriteTimeout       time.Duration
 	AssertionMaxSkew   time.Duration

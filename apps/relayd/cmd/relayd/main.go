@@ -20,6 +20,7 @@ import (
 	"github.com/cradle/relayd/internal/membership"
 	"github.com/cradle/relayd/internal/metrics"
 	"github.com/cradle/relayd/internal/relay"
+	"github.com/cradle/relayd/internal/relayalloc"
 	"github.com/cradle/relayd/internal/stun"
 )
 
@@ -40,6 +41,7 @@ func run() error {
 	flag.StringVar(&cfg.STUNListen, "stun-listen", envString("CRADLE_RELAYD_STUN_LISTEN", ""), "UDP listen address for the STUN binding responder (default: the --listen port over UDP)")
 	flag.BoolVar(&cfg.STUNDisabled, "stun-disable", envBool("CRADLE_RELAYD_STUN_DISABLE", false), "disable the STUN binding responder")
 	flag.StringVar(&cfg.FabricDatabasePath, "fabric-db", envString("CRADLE_RELAYD_FABRIC_DB", "cradle-relayd.sqlite3"), "SQLite path for the durable Fabric directory")
+	flag.StringVar(&cfg.RelayKeySeed, "relay-key-seed", envString("CRADLE_RELAYD_RELAY_KEY_SEED", ""), "unpadded base64url Ed25519 seed that signs relay allocations (default: a key for this process only)")
 	flag.DurationVar(&cfg.ReadTimeout, "read-timeout", envDuration("CRADLE_RELAYD_READ_TIMEOUT", 10*time.Second), "HTTP read timeout")
 	flag.DurationVar(&cfg.WriteTimeout, "write-timeout", envDuration("CRADLE_RELAYD_WRITE_TIMEOUT", 10*time.Second), "HTTP write timeout")
 	flag.DurationVar(&cfg.AssertionMaxSkew, "assertion-max-skew", envDuration("CRADLE_RELAYD_ASSERTION_MAX_SKEW", time.Minute), "maximum relay assertion clock skew")
@@ -78,6 +80,14 @@ func serve(parent context.Context, cfg config.Config, logger *slog.Logger) error
 	}
 	defer fabricStore.Close()
 	metricSet := metrics.New(relaydVersion)
+	// The allocation authority is not an identity root: it only states that
+	// relayd minted an allocation, so it signs nothing else and its seed is
+	// independent of every Fabric owner key.
+	relayAuthority, err := relayalloc.NewAuthority(relayalloc.Config{Seed: cfg.RelayKeySeed, Now: time.Now})
+	if err != nil {
+		return fmt.Errorf("creating relay allocation authority: %w", err)
+	}
+	logger.Info("relay allocation authority ready", "publicKey", relayAuthority.PublicKey())
 	fabricHub := relay.NewFabricHub(relay.FabricHubConfig{
 		MaxFrameBytes:      cfg.MaxFrameBytes,
 		MaxQueuedEnvelopes: cfg.MaxQueuedEnvelopes,
@@ -90,6 +100,8 @@ func serve(parent context.Context, cfg config.Config, logger *slog.Logger) error
 		Store:     fabricStore,
 		Validator: membership.NewValidator(time.Now, cfg.AssertionMaxSkew),
 		Links:     fabricHub,
+		Authority: relayAuthority,
+		Now:       time.Now,
 		Metrics:   metricSet,
 	})
 	if err != nil {

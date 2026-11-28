@@ -1,6 +1,6 @@
 import WebSocket from 'ws'
 
-import type { EnvelopePipe, EnvelopePipeCallbacks, EnvelopePipeTransport } from './envelope-pipe'
+import type { EnvelopePipe, EnvelopePipeCallbacks, EnvelopePipeTransport, RelayAgentConfig } from './envelope-pipe'
 import { closeRelayWebSocket } from './websocket'
 import { relayWebSocketDataView } from './websocket-data'
 
@@ -100,6 +100,16 @@ export class WebSocketEnvelopePipe implements EnvelopePipe {
    * hand on and `onPathControl` is never invoked here.
    */
   sendPathControl(_linkId: string, _payload: Uint8Array): void {}
+
+  /**
+   * No-op. Peer relaying is donor configuration for the local agent; a direct
+   * relayd WebSocket neither relays for anyone nor can use a relayed path, so
+   * there is no consumer for either message.
+   */
+  sendRelayConfig(_config: RelayAgentConfig): void {}
+
+  /** No-op, for the same reason as `sendRelayConfig`. */
+  sendRelayGrant(_linkId: string, _grant: string, _endpoints: string[]): void {}
 
   close(code?: number, reason?: string): void {
     this.closeEmitted = true

@@ -58,17 +58,19 @@ Fabric membership rows, certificates, and directory access remain owned by
 - `websocket-envelope-pipe.ts`: direct relayd WebSocket transport. Unchanged
   behaviour, the fallback, and the only transport in development and tests.
 - `agent-envelope-pipe.ts`: fabric-agent IPC transport — locator discovery, the
-  authentication frame, length-prefixed envelope and path-control framing, and
+  authentication frame, length-prefixed envelope and control-frame framing, and
   write backpressure.
 
 ## Relay transport selection
 
 Both the Node connector and the controller transport carry complete Fabric v3
 envelopes through one `EnvelopePipe`: async `connect()`, `send(Uint8Array)`,
-`close()`, and `onEnvelope`/`onClose` callbacks. Routing, `FabricSession`, flow
-control, and reconnect policy stay in the callers, so a dropped pipe is
-indistinguishable from a dropped WebSocket: the Node connector's reconnect
-backoff and the controller's `fireExit` path run exactly as before.
+`close()`, and `onEnvelope`/`onClose` callbacks, plus the agent-only
+`sendPathControl`, `sendRelayConfig`, and `sendRelayGrant` lanes. Routing,
+`FabricSession`, flow control, and reconnect policy stay in the callers, so a
+dropped pipe is indistinguishable from a dropped WebSocket: the Node
+connector's reconnect backoff and the controller's `fireExit` path run exactly
+as before.
 
 A pipe also carries an optional path-negotiation channel: `sendPathControl`
 hands one opaque payload for a named link to the local agent, and
@@ -114,6 +116,34 @@ own concern and never fails a link there. A frame naming a link whose session
 is not open yet is dropped with one debug log per link, because the peer's
 agent may legitimately speak before the session exists and path negotiation is
 optional.
+
+### Peer-relay control messages
+
+Two more messages share that lane, distinguished by `type` and consumed only by
+the local agent. The Cradle Server writes both; it never reads them.
+
+```json
+{ "type": "relay-config", "enabled": true, "relayPublicKey": "<base64url>",
+  "caps": { "durationSeconds": 7200, "byteCap": 10737418240,
+            "maxBytesPerSecond": 8388608, "maxAllocations": 8 } }
+
+{ "type": "relay-grant", "linkId": "...", "grant": "<base64url>",
+  "endpoints": ["203.0.113.7:8787"] }
+```
+
+`relay-config` is pushed once per agent-carried pipe while the Node volunteers,
+with the key relayd signs allocations with and the donor's own caps.
+`relay-grant` carries one relayd-minted allocation for a named link; nothing
+sends it yet, because allocation happens in the path establishment race.
+`EnvelopePipe.sendRelayConfig` and `sendRelayGrant` are advisory in the same
+way as path payloads: a direct WebSocket pipe drops both, a pipe that has not
+connected yet drops both, and a settled or closed pipe drops both. Losing
+either costs a relayed path, never a link.
+
+An inbound `relay-config` or `relay-grant` is out of contract — only the agent
+has a handler for them — but harmless: the pipe ignores the message (one debug
+log per type per pipe) and keeps the link. Any other unrecognised `type`
+remains a framing defect and closes the pipe, as above.
 
 The optional `transport` field on `RelayControllerPerformanceSnapshot`, and the
 matching `transport` log field on the Node connector, report which hop is

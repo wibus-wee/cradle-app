@@ -18,6 +18,15 @@ const nodeSummary = t.Object(
     lastSeenAt: t.String(),
     revision: t.Number(),
     scopes: t.Optional(t.Array(fabricScope)),
+    relay: t.Optional(
+      t.Object(
+        {
+          enabled: t.Boolean(),
+          endpoints: t.Array(t.String()),
+        },
+        { additionalProperties: false },
+      ),
+    ),
   },
   { additionalProperties: false },
 )
@@ -192,4 +201,16 @@ export const FabricModel = {
     { additionalProperties: false },
   ),
   nodeSummary,
+  relayAuthorityKey: t.Object(
+    {
+      algorithm: t.Literal('ed25519'),
+      publicKey: t.String(),
+      issuedAt: t.Optional(t.Number()),
+    },
+    { additionalProperties: false },
+  ),
+  relayKeyQuery: t.Object(
+    { refresh: t.Optional(t.Boolean()) },
+    { additionalProperties: false },
+  ),
 } as const

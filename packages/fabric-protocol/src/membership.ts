@@ -40,6 +40,17 @@ export interface FabricCreateRequest {
   signature: string
 }
 
+/**
+ * Coarse, fabric-scoped relay posture of a Node record.
+ *
+ * Caps stay private to the donor and relayd; the directory only says whether
+ * this Node volunteers as a peer relay and where it can be reached.
+ */
+export interface FabricNodeRelay {
+  enabled: boolean
+  endpoints: string[]
+}
+
 export interface NodeSummary {
   nodeId: string
   fabricId: string
@@ -51,6 +62,8 @@ export interface NodeSummary {
   lastSeenAt: string
   revision: number
   scopes?: FabricScope[]
+  /** Present only for Nodes that volunteer as a peer relay. */
+  relay?: FabricNodeRelay
 }
 
 export interface FabricNodeGrant {

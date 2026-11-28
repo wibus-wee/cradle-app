@@ -8,6 +8,7 @@ bytes travel only through authenticated encrypted Node links.
 | --- | --- | --- |
 | Membership and enrollment | [`service.ts`](./service.ts) | Persists one local Fabric membership, recovers pending Node enrollment, manages Node and Controller owner approval inboxes, and lists granted Nodes. |
 | Signed protocol | [`protocol.ts`](./protocol.ts), [`directory-client.ts`](./directory-client.ts) | Signs membership documents and calls the versioned relayd directory API. |
+| Peer-relay authority | [`service.ts`](./service.ts) | Reads relayd's allocation key, publishes donor capacity, and requests one allocation for a link. |
 | Controller links | [`node-link-manager.ts`](../relay-transport/node-link-manager.ts) | Opens one demand-driven encrypted tunnel to a selected Node and reuses it for upstream traffic. |
 | Node connection | [`node-connector.ts`](../relay-transport/node-connector.ts) | Maintains the local Node's authenticated WebSocket and reconnects after relay or server interruption. |
 | Local HTTP surface | [`index.ts`](./index.ts) | Exposes enrollment, managed Relay resource, and Node routes, then proxies HTTP/SSE traffic through a resolved Node link. |
@@ -54,6 +55,60 @@ and all of its Fabric permissions with `DELETE
 The Web access dialog keeps these meanings separate with a second confirmation
 before whole-Controller revocation. Admin companion Controllers remain owned by
 their Node and cannot be revoked through the Controller route.
+
+## Peer relays
+
+A Node may volunteer to forward another link's UDP datagrams when those peers
+cannot punch a direct path. It never sees plaintext: the donor forwards QUIC
+datagrams between two source-pinned addresses. relayd only distributes the
+capability; the donor decides whether it relays and what it spends.
+
+`service.ts` is the control-plane client for that contract, using the same
+signed relayd requests as the directory calls:
+
+| Function | Request | Authorization |
+| --- | --- | --- |
+| `fetchRelayKey({ refresh })` | `GET /v1/relay-key` | Controller certificate and proof; cached for five minutes per Relay URL and cleared whenever the membership changes. |
+| `registerRelayCapacity({ enabled, endpoints, byteCap, durationSeconds, maxBytesPerSecond, maxAllocations })` | `POST /v1/nodes/{localNodeId}/relay-capacity` | Owner proof, no certificate header: the donor's spend is owner authority, so a Node without the owner key cannot volunteer. |
+| `allocatePeerRelay({ relayNodeId, linkId, targetNodeId })` | `POST /v1/nodes/{relayNodeId}/relay-allocations` | Controller certificate and proof; returns the signed grant plus the donor's endpoints. |
+
+`GET /fabric/relay-key` returns the cached key so an operator or the desktop
+app can inspect it, and `?refresh=true` forces a re-read after a Relay restart
+rotates it.
+
+Node directory records carry an optional `relay: { enabled, endpoints }`
+through the owning `NodeSummary` type. Caps never reach the directory. A
+record whose `relay` value is malformed loses only that field, because a Node
+is still a usable Node when its relay posture cannot be described.
+
+### Volunteering
+
+Volunteering is a server-local setting, not a client preference: the donor
+process reads it from its own environment at startup, next to the other
+`CRADLE_*` server configuration.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `CRADLE_FABRIC_RELAY_VOLUNTEER` | `false` | Whether this Node offers relay capacity at all. |
+| `CRADLE_FABRIC_RELAY_ENDPOINTS` | empty | Comma-separated `host:port` peers dial. Empty means not volunteering, because a server cannot discover its own reachable addresses. |
+| `CRADLE_FABRIC_RELAY_BYTE_CAP` | 10 GiB | Bytes one donation may forward. |
+| `CRADLE_FABRIC_RELAY_DURATION_SECONDS` | 7200 | Lifetime one allocation may reach. |
+| `CRADLE_FABRIC_RELAY_MAX_BYTES_PER_SECOND` | 8 MiB | Rate ceiling per allocation. |
+| `CRADLE_FABRIC_RELAY_MAX_ALLOCATIONS` | 8 | Concurrent allocations the donor accepts. |
+
+When the Node connector brings up an agent-carried pipe, it publishes that
+capacity with `registerRelayCapacity` and pushes `relay-config` with relayd's
+public key and the same caps. A Node whose pipe is a direct relayd WebSocket
+does none of this: it cannot relay without a local agent, so it neither
+advertises capacity nor accepts grants. A Node that stops volunteering
+withdraws with `enabled: false` instead of leaving stale capacity at the Relay.
+Errors on this path are logged and never fail the Fabric link.
+
+`allocatePeerRelay` is exposed but not called yet. Allocation belongs to the
+path establishment race: once a direct path has failed, the link asks for one
+allocation, hands it to its local agent as `relay-grant`, and lets the relayed
+path compete for the switch. Nothing allocates on its own in this milestone, so
+enabling a donor spends nothing until that race exists.
 
 ## Routing and recovery
 

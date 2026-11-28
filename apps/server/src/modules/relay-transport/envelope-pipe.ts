@@ -29,8 +29,35 @@ export interface EnvelopePipeCallbacks {
    * link it belongs to. Transports with no path-control channel never call it.
    */
   onPathControl?: (linkId: string, payload: Uint8Array) => void
+  /**
+   * One agent-only control message (`relay-config`, `relay-grant`) this pipe
+   * ignored, at most once per type. Diagnostic only: the Cradle Server never
+   * consumes them, and ignoring one never affects the link.
+   */
+  onIgnoredControl?: (type: string) => void
   /** Fired at most once, and never after an explicit `close()` or a failed `connect()`. */
   onClose: (event: EnvelopePipeCloseEvent) => void
+}
+
+/** What a donor agent may spend. Mirrors relayd's private donor caps. */
+export interface RelayAgentCaps {
+  durationSeconds: number
+  byteCap: number
+  maxBytesPerSecond: number
+  maxAllocations: number
+}
+
+/**
+ * Donor configuration for one agent (`relay-config` on the IPC contract).
+ *
+ * Advisory by design: an agent that never receives it simply never relays, so
+ * a lost message costs an optimization and never a Fabric link.
+ */
+export interface RelayAgentConfig {
+  enabled: boolean
+  /** Unpadded base64url of relayd's Ed25519 allocation key. */
+  relayPublicKey: string
+  caps: RelayAgentCaps
 }
 
 /**
@@ -51,6 +78,16 @@ export interface EnvelopePipe {
    * agent-only concern, so losing it never affects the link.
    */
   sendPathControl: (linkId: string, payload: Uint8Array) => void
+  /**
+   * Tell the local agent whether this Node relays, with which key it verifies
+   * grants, and what it may spend. Dropped by transports with no agent.
+   */
+  sendRelayConfig: (config: RelayAgentConfig) => void
+  /**
+   * Hand `linkId` one relay allocation, as relayd minted it. Dropped by
+   * transports with no agent, because a relayed path needs an agent to bind it.
+   */
+  sendRelayGrant: (linkId: string, grant: string, endpoints: string[]) => void
   /**
    * Close now. Callbacks are suppressed afterwards, so a caller that closes on
    * purpose owns whatever state transition follows.

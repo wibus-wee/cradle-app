@@ -7,11 +7,20 @@ import { asc, eq } from 'drizzle-orm'
 
 import { AppError } from '../../errors/app-error'
 import { currentUnixSeconds } from '../../helpers/time'
-import { db } from '../../infra'
+import { db, getServerConfig } from '../../infra'
 import { readProcessTreeResourceUsage } from '../../infra/process-resources'
 import { readSecret, removeSecret, upsertSecret } from '../secrets/service'
 import { FabricDirectoryClient } from './directory-client'
-import type { FabricJoinRequest, FabricNodeGrant, FabricScope, MembershipCertificate, NodeSummary } from './protocol'
+import type {
+  FabricJoinRequest,
+  FabricNodeGrant,
+  FabricScope,
+  MembershipCertificate,
+  NodeSummary,
+  PeerRelayAllocation,
+  RelayAuthorityKey,
+  RelayCapacity,
+} from './protocol'
 import {
   assertFabricCertificate,
   fabricAuthHeaders,
@@ -93,6 +102,23 @@ type FabricMembershipChangedListener = () => void
 
 const fabricMembershipChangedListeners = new Set<FabricMembershipChangedListener>()
 
+/**
+ * How long one relayd allocation key may be reused before it is fetched again.
+ *
+ * relayd mints the key at startup, so a bounded cache removes a directory
+ * round-trip from every donor start without hiding a rotation for more than
+ * this window. `fetchRelayKey({ refresh: true })` bypasses it.
+ */
+const RELAY_AUTHORITY_KEY_TTL_MS = 5 * 60_000
+
+interface CachedRelayAuthorityKey {
+  key: RelayAuthorityKey
+  fetchedAtMs: number
+}
+
+/** Keyed by Relay URL: one Cradle Server talks to exactly one Relay at a time. */
+const relayAuthorityKeyCache = new Map<string, CachedRelayAuthorityKey>()
+
 /** Register runtime owners that need to react to a membership becoming usable. */
 export function registerFabricMembershipChangedListener(
   listener: FabricMembershipChangedListener,
@@ -102,6 +128,9 @@ export function registerFabricMembershipChangedListener(
 }
 
 function notifyFabricMembershipChanged(): void {
+  // Membership changes can point this Server at a different Relay, whose
+  // allocation key is a different key entirely.
+  relayAuthorityKeyCache.clear()
   for (const listener of fabricMembershipChangedListeners) {
     listener()
   }
@@ -658,6 +687,105 @@ export async function removeNode(nodeId: string): Promise<void> {
   const ownerPrivateKey = requireOwnerKey()
   const path = `/v1/nodes/${nodeId}`
   await new FabricDirectoryClient(membership.relayUrl).removeNode(nodeId, ownerProofHeaders(ownerPrivateKey, 'DELETE', path))
+}
+
+export interface FabricRelayCaps {
+  byteCap: number
+  durationSeconds: number
+  maxBytesPerSecond: number
+  maxAllocations: number
+}
+
+/** What this Node offers as a peer relay, in the shape relayd and the agent both need. */
+export interface FabricRelayVolunteerConfig {
+  enabled: boolean
+  endpoints: string[]
+  caps: FabricRelayCaps
+}
+
+/**
+ * Read this Server's donor posture from its own configuration.
+ *
+ * Volunteering needs both the operator's intent and the endpoints peers dial:
+ * a Node cannot discover its own reachable addresses, so a volunteer with no
+ * endpoints has nothing to advertise and reports `enabled: false`. Caps are
+ * reported either way so withdrawing capacity uses the same shape as offering
+ * it.
+ */
+export function getRelayVolunteerConfig(): FabricRelayVolunteerConfig {
+  const { fabricRelay } = getServerConfig()
+  return {
+    enabled: fabricRelay.volunteer && fabricRelay.endpoints.length > 0,
+    endpoints: [...fabricRelay.endpoints],
+    caps: { ...fabricRelay.caps },
+  }
+}
+
+/**
+ * relayd's peer-relay allocation authority key.
+ *
+ * A donor agent refuses grants it cannot verify, so the key that verifies them
+ * is read from the Relay itself rather than trusted from configuration. The
+ * cache is bounded by `RELAY_AUTHORITY_KEY_TTL_MS` and cleared whenever the
+ * membership changes; `refresh` is the explicit path for a rotated key.
+ */
+export async function fetchRelayKey(options: { refresh?: boolean } = {}): Promise<RelayAuthorityKey> {
+  const membership = requireFabricMembership()
+  const cached = relayAuthorityKeyCache.get(membership.relayUrl)
+  if (!options.refresh && cached && Date.now() - cached.fetchedAtMs < RELAY_AUTHORITY_KEY_TTL_MS) {
+    return cached.key
+  }
+  const key = await new FabricDirectoryClient(membership.relayUrl).readRelayKey(
+    controllerHeaders(membership, 'GET', '/v1/relay-key'),
+  )
+  relayAuthorityKeyCache.set(membership.relayUrl, { key, fetchedAtMs: Date.now() })
+  return key
+}
+
+/** Forget the cached allocation key, e.g. after relayd reports a rotation. */
+export function clearRelayKeyCache(): void {
+  relayAuthorityKeyCache.clear()
+}
+
+/**
+ * Publish this Node's donor caps to relayd.
+ *
+ * Capacity is owner-scoped in the contract: the spend is the Fabric owner's
+ * authority, so a Node without the owner key cannot volunteer. Withdrawal is
+ * the same route with `enabled: false` and no endpoints.
+ */
+export async function registerRelayCapacity(input: RelayCapacity): Promise<void> {
+  const membership = requireFabricMembership()
+  const ownerPrivateKey = requireOwnerKey()
+  const path = `/v1/nodes/${membership.localNodeId}/relay-capacity`
+  await new FabricDirectoryClient(membership.relayUrl).registerRelayCapacity(
+    membership.localNodeId,
+    input,
+    ownerProofHeaders(ownerPrivateKey, 'POST', path),
+  )
+}
+
+/**
+ * Ask relayd to mint one peer-relay allocation for a Fabric link.
+ *
+ * Nothing calls this yet. The allocation belongs to the path establishment
+ * race that runs in the next step: once a direct path has failed, the link
+ * asks for an allocation, hands it to its local agent, and lets the relayed
+ * path compete for the switch. Keeping it unallocated here means this step
+ * adds no background work and no relay spend on its own.
+ */
+export async function allocatePeerRelay(input: {
+  relayNodeId: string
+  linkId: string
+  targetNodeId: string
+}): Promise<PeerRelayAllocation> {
+  const membership = requireFabricMembership()
+  const path = `/v1/nodes/${input.relayNodeId}/relay-allocations`
+  return await new FabricDirectoryClient(membership.relayUrl).allocatePeerRelay(
+    input.relayNodeId,
+    { fabricId: membership.fabricId, linkId: input.linkId, targetNodeId: input.targetNodeId },
+    controllerHeaders(membership, 'POST', path),
+  )
 }
 
 export async function openNodeLink(nodeId: string): Promise<{ linkId: string, expiresAt: string, nodeCertificate: MembershipCertificate }> {

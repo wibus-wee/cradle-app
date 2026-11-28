@@ -14,7 +14,7 @@ import {
   FABRIC_AGENT_MAX_FRAME_BYTES,
   probeFabricAgent,
 } from '../../src/modules/relay-transport/agent-envelope-pipe'
-import type { EnvelopePipeCallbacks, EnvelopePipeCloseEvent, FabricRelayTarget } from '../../src/modules/relay-transport/envelope-pipe'
+import type { EnvelopePipeCallbacks, EnvelopePipeCloseEvent, FabricRelayTarget, RelayAgentConfig } from '../../src/modules/relay-transport/envelope-pipe'
 import { openEnvelopePipe } from '../../src/modules/relay-transport/envelope-pipe'
 
 /*
@@ -66,9 +66,12 @@ interface FakeAgentConnection {
   pathControlFrames: Buffer[]
   /** Decoded `{ linkId, payload }` per received path-control frame. */
   pathControl: EnvelopeLog<FakePathMessage>
+  /** Every received frame whose JSON `type` is not `path-message`, in order. */
+  controlMessages: Array<Record<string, unknown>>
   socket: net.Socket
   sendEnvelope: (envelope: Uint8Array) => void
   sendPathControl: (linkId: string, payload: Uint8Array) => void
+  sendControl: (message: Record<string, unknown>) => void
 }
 
 interface FakePathMessage {
@@ -88,6 +91,28 @@ function encodePathControlBody(linkId: string, payload: Uint8Array): Buffer {
   body.writeUInt16BE(json.byteLength, 1)
   json.copy(body, 3)
   return body
+}
+
+/** One path-control frame body carrying any JSON message. */
+function encodeControlBody(message: Record<string, unknown>): Buffer {
+  const json = Buffer.from(JSON.stringify(message), 'utf8')
+  const body = Buffer.allocUnsafe(3 + json.byteLength)
+  body[0] = PATH_CONTROL_FRAME_TYPE
+  body.writeUInt16BE(json.byteLength, 1)
+  json.copy(body, 3)
+  return body
+}
+
+/** JSON payload of one path-control body, with the framing validated. */
+function decodeControlBodyJson(body: Buffer): Record<string, unknown> {
+  if (body[0] !== PATH_CONTROL_FRAME_TYPE) {
+    throw new Error(`not a path-control frame: type ${body[0]}`)
+  }
+  const length = body.readUInt16BE(1)
+  if (3 + length !== body.byteLength) {
+    throw new Error(`path-control frame declares ${length} bytes in ${body.byteLength}`)
+  }
+  return JSON.parse(body.subarray(3).toString('utf8')) as Record<string, unknown>
 }
 
 /** Decode one path-control body the fake agent received; throws on broken framing. */
@@ -174,6 +199,7 @@ async function startFakeAgent(options: FakeAgentOptions = {}): Promise<FakeAgent
         envelopes: new EnvelopeLog(),
         pathControlFrames: [],
         pathControl: new EnvelopeLog<FakePathMessage>(),
+        controlMessages: [],
         socket,
         sendEnvelope: (envelope) => {
           if (!socket.destroyed) {
@@ -183,6 +209,11 @@ async function startFakeAgent(options: FakeAgentOptions = {}): Promise<FakeAgent
         sendPathControl: (linkId, payload) => {
           if (!socket.destroyed) {
             socket.write(encodeFrame(encodePathControlBody(linkId, payload)))
+          }
+        },
+        sendControl: (message) => {
+          if (!socket.destroyed) {
+            socket.write(encodeFrame(encodeControlBody(message)))
           }
         },
       }
@@ -204,7 +235,12 @@ async function startFakeAgent(options: FakeAgentOptions = {}): Promise<FakeAgent
         }
         if (body[0] === PATH_CONTROL_FRAME_TYPE) {
           connection.pathControlFrames.push(Buffer.from(body))
-          connection.pathControl.push(decodePathControlBody(body))
+          const json = decodeControlBodyJson(body)
+          if (json.type === 'path-message') {
+            connection.pathControl.push(decodePathControlBody(body))
+            return
+          }
+          connection.controlMessages.push(json)
           return
         }
         connection.envelopes.push(Buffer.from(body))
@@ -892,6 +928,139 @@ describe('fabric agent envelope pipe', () => {
     const event = await withTimeout(watcher.closed(), 'the oversized envelope close')
     expect(event.reason).toContain('exceeds the fabric agent frame limit')
 
+    await agent.close()
+  })
+})
+
+/*
+ * Peer-relay control messages from apps/relayd/protocol/README.md § "Peer
+ * relays" → "Control messages between Cradle Server and agent". They share the
+ * path-control frame lane with `path-message` and are distinguished by `type`.
+ */
+describe('fabric peer-relay control frames', () => {
+  const CONFIG: RelayAgentConfig = {
+    enabled: true,
+    relayPublicKey: 'relay-authority-key',
+    caps: {
+      durationSeconds: 7_200,
+      byteCap: 10_737_418_240,
+      maxBytesPerSecond: 8_388_608,
+      maxAllocations: 8,
+    },
+  }
+
+  /** The exact UTF-8 JSON the agent must receive after `type:u8 = 1`, `u16` length. */
+  const CONFIG_JSON = '{"type":"relay-config","enabled":true,"relayPublicKey":"relay-authority-key",'
+    + '"caps":{"durationSeconds":7200,"byteCap":10737418240,"maxBytesPerSecond":8388608,"maxAllocations":8}}'
+  const GRANT_JSON = '{"type":"relay-grant","linkId":"link-1","grant":"signed-grant",'
+    + '"endpoints":["203.0.113.7:8787"]}'
+
+  it('writes relay-config and relay-grant exactly as the contract specifies', async () => {
+    const agent = await startFakeAgent()
+    const pipe = await openEnvelopePipe({
+      target: nodeTarget('http://127.0.0.1:8787'),
+      callbacks: closeWatcher().callbacks,
+      env: { [FABRIC_AGENT_LOCATOR_ENV]: await writeLocator(agent.port) },
+    })
+    const connection = await waitForAuth(agent)
+
+    pipe.sendRelayConfig(CONFIG)
+    pipe.sendRelayGrant('link-1', 'signed-grant', ['203.0.113.7:8787'])
+    await waitUntil(() => connection.controlMessages.length === 2, 'both relay control messages')
+
+    // Wire shape first: type byte `1`, big-endian 16-bit JSON length, UTF-8 JSON.
+    const frames = connection.pathControlFrames
+    expect(frames).toHaveLength(2)
+    for (const frame of frames) {
+      expect(frame[0]).toBe(PATH_CONTROL_FRAME_TYPE)
+      expect(frame.readUInt16BE(1)).toBe(frame.byteLength - 3)
+    }
+    expect(frames[0]!.subarray(3).toString('utf8')).toBe(CONFIG_JSON)
+    expect(frames[1]!.subarray(3).toString('utf8')).toBe(GRANT_JSON)
+    expect(connection.controlMessages).toEqual([JSON.parse(CONFIG_JSON), JSON.parse(GRANT_JSON)])
+
+    pipe.close()
+    await agent.close()
+  })
+
+  it('drops both control messages before the pipe is connected', async () => {
+    const agent = await startFakeAgent()
+    const watcher = closeWatcher()
+    const pipe = new AgentEnvelopePipe({
+      ...watcher.callbacks,
+      locator: { path: 'inline', port: agent.port, token: TOKEN },
+      target: nodeTarget('http://127.0.0.1:8787'),
+    })
+
+    // Connection state, not the caller, decides: nothing may throw or queue a
+    // control message that predates the authenticated frame.
+    expect(() => pipe.sendRelayConfig(CONFIG)).not.toThrow()
+    expect(() => pipe.sendRelayGrant('link-1', 'signed-grant', ['203.0.113.7:8787'])).not.toThrow()
+
+    await pipe.connect()
+    const connection = await waitForAuth(agent)
+    const outbound = envelopeBytes(64, 61)
+    pipe.send(outbound)
+    await connection.envelopes.wait('the outbound envelope')
+    expect(connection.controlMessages).toEqual([])
+
+    pipe.close()
+    await agent.close()
+  })
+
+  it('drops both control messages on a direct WebSocket pipe', async () => {
+    const relay = await startMockRelay()
+    const pipe = await openEnvelopePipe({
+      target: nodeTarget(relay.url),
+      callbacks: closeWatcher().callbacks,
+      env: {},
+      logger: { warn: vi.fn() },
+      fallbackState: { lastReportedAt: null },
+    })
+    expect(pipe.transport).toBe('websocket')
+
+    pipe.sendRelayConfig(CONFIG)
+    pipe.sendRelayGrant('link-1', 'signed-grant', ['203.0.113.7:8787'])
+    const envelope = bytesOf(128, 62)
+    pipe.send(envelope)
+    await waitUntil(() => relay.received.length === 1, 'the relay envelope')
+    // A WebSocket relays for nobody: no IPC lane exists and nothing else may
+    // cross the relayd socket.
+    expect(relay.received[0]!.equals(Buffer.from(envelope))).toBe(true)
+    await new Promise(resolve => setTimeout(resolve, 20))
+    expect(relay.received).toHaveLength(1)
+
+    pipe.close()
+    await relay.close()
+  })
+
+  it('ignores inbound relay-config and relay-grant without failing the link', async () => {
+    const agent = await startFakeAgent()
+    const watcher = closeWatcher()
+    const pipe = await openEnvelopePipe({
+      target: nodeTarget('http://127.0.0.1:8787'),
+      callbacks: watcher.callbacks,
+      env: { [FABRIC_AGENT_LOCATOR_ENV]: await writeLocator(agent.port) },
+    })
+    const connection = await waitForAuth(agent)
+
+    // Only the agent consumes these, so one arriving here is out of contract
+    // but harmless: the link must survive an agent that says too much.
+    connection.sendControl(JSON.parse(CONFIG_JSON) as Record<string, unknown>)
+    connection.sendControl(JSON.parse(GRANT_JSON) as Record<string, unknown>)
+
+    const inbound = envelopeBytes(96, 63)
+    connection.sendEnvelope(inbound)
+    await waitUntil(() => watcher.envelopes.length === 1, 'the inbound envelope')
+    expect(watcher.envelopes[0]!.equals(Buffer.from(inbound))).toBe(true)
+
+    const outbound = envelopeBytes(48, 64)
+    pipe.send(outbound)
+    const delivered = await connection.envelopes.wait('the still-open outbound envelope')
+    expect(delivered.equals(Buffer.from(outbound))).toBe(true)
+    expect(watcher.pathControl).toEqual([])
+
+    pipe.close()
     await agent.close()
   })
 })

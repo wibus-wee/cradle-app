@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path'
 
 import { base64UrlToBytes, bytesToBase64Url, RELAY_MAX_PATH_CONTROL_BYTES } from '@cradle/fabric-protocol'
 
-import type { EnvelopePipe, EnvelopePipeCallbacks, EnvelopePipeCloseEvent, EnvelopePipeTransport, FabricRelayTarget } from './envelope-pipe'
+import type { EnvelopePipe, EnvelopePipeCallbacks, EnvelopePipeCloseEvent, EnvelopePipeTransport, FabricRelayTarget, RelayAgentConfig } from './envelope-pipe'
 import { FABRIC_ENVELOPE_VERSION } from './fabric-envelope'
 
 /**
@@ -38,6 +38,14 @@ const FRAME_TYPE_PATH_CONTROL = 1
 const PATH_CONTROL_HEADER_BYTES = 3
 /** The only path-message envelope the IPC layer understands; the payload inside is opaque. */
 const PATH_CONTROL_MESSAGE_TYPE = 'path-message'
+/**
+ * Control messages the agent consumes but the Cradle Server never reads.
+ *
+ * They are part of the same contract and travel the same frame lane, so a local
+ * agent that echoes or replays one must not cost a Fabric link: they are
+ * ignored once per type rather than treated as a framing defect.
+ */
+const AGENT_ONLY_CONTROL_TYPES = new Set(['relay-config', 'relay-grant'])
 const PATH_CONTROL_DECODER = new TextDecoder('utf8', { fatal: true })
 
 /** Inclusive bound for one envelope frame, matching the relay frame cap. */
@@ -155,6 +163,14 @@ interface AgentPathControlMessage {
   payload: Uint8Array
 }
 
+/**
+ * One decoded path-control frame. `ignored` names an agent-only control
+ * message this side has no handler for; it is not a path message.
+ */
+type AgentPathControlFrame
+  = | { ignored: string }
+    | { message: AgentPathControlMessage }
+
 export interface AgentEnvelopePipeOptions extends EnvelopePipeCallbacks {
   locator: FabricAgentLocator
   target: FabricRelayTarget
@@ -192,6 +208,8 @@ export class AgentEnvelopePipe implements EnvelopePipe {
   /** Envelopes issued while the direct-WebSocket fallback is still opening. */
   private readonly swapBuffer: Uint8Array[] = []
   private swapBufferedBytes = 0
+  /** Agent-only control types already reported, so the debug log stays once per pipe. */
+  private readonly reportedInboundControlTypes = new Set<string>()
 
   constructor(private readonly options: AgentEnvelopePipeOptions) {
     this.connectTimeoutMs = options.connectTimeoutMs ?? DEFAULT_CONNECT_TIMEOUT_MS
@@ -200,7 +218,7 @@ export class AgentEnvelopePipe implements EnvelopePipe {
         this.envelopeExchanged = true
         this.options.onEnvelope(envelope)
       },
-      message => this.handleInboundPathControl(message),
+      frame => this.handleInboundPathControl(frame),
       error => this.handleConnectionFailure(error),
     )
   }
@@ -264,21 +282,49 @@ export class AgentEnvelopePipe implements EnvelopePipe {
    * them, and it never blocks on path state: a payload the agent cannot use
    * must leave the link on the relayd path, not fail it.
    *
-   * A pipe that has fallen back to a direct WebSocket forwards to that pipe,
-   * which drops the payload — there is no direct path without an agent.
+   * A pipe that has fallen back to a direct WebSocket drops the payload, as
+   * that pipe does itself: there is no direct path without an agent.
    */
   sendPathControl(linkId: string, payload: Uint8Array): void {
-    if (this.closedByCaller || this.closeEmitted) {
-      return
-    }
-    if (this.delegate) {
-      this.delegate.sendPathControl(linkId, payload)
+    this.sendControlMessage({ type: PATH_CONTROL_MESSAGE_TYPE, linkId, payload: bytesToBase64Url(payload) })
+  }
+
+  /** Donor posture for this agent: whether it relays, its key, and its caps. */
+  sendRelayConfig(config: RelayAgentConfig): void {
+    this.sendControlMessage({
+      type: 'relay-config',
+      enabled: config.enabled,
+      relayPublicKey: config.relayPublicKey,
+      caps: {
+        durationSeconds: config.caps.durationSeconds,
+        byteCap: config.caps.byteCap,
+        maxBytesPerSecond: config.caps.maxBytesPerSecond,
+        maxAllocations: config.caps.maxAllocations,
+      },
+    })
+  }
+
+  /** One relayd-minted allocation for `linkId`, including where to bind it. */
+  sendRelayGrant(linkId: string, grant: string, endpoints: string[]): void {
+    this.sendControlMessage({ type: 'relay-grant', linkId, grant, endpoints: [...endpoints] })
+  }
+
+  /**
+   * Write one control-frame message on the same ordered lane as envelopes.
+   *
+   * Nothing is thrown at a caller: both relay control messages are advisory, so
+   * a closed, not-yet-connected, or fallen-back pipe drops them. Dropping after
+   * a fallback is not a compromise: the delegate is a direct WebSocket, which
+   * relays for nobody and can use no relayed path.
+   */
+  private sendControlMessage(message: Record<string, unknown>): void {
+    if (this.closedByCaller || this.closeEmitted || this.delegate) {
       return
     }
     if (this.swapping || this.state !== 'open') {
       return
     }
-    const body = encodePathControlFrame(linkId, payload)
+    const body = encodeControlFrame(message)
     if (this.writeBlocked || this.writeQueue.length > 0) {
       this.enqueue(body)
       return
@@ -293,8 +339,20 @@ export class AgentEnvelopePipe implements EnvelopePipe {
    * authenticated for: a controller pipe carries exactly one link, so a
    * different id is a framing defect and closes the pipe. Node pipes multiplex
    * every link and pass the id through to the caller's routing.
+   *
+   * An agent-only control message is a different case: the contract defines
+   * `relay-config` and `relay-grant` as server-to-agent, so one arriving here
+   * is ignored for the life of this pipe instead of failing a healthy link.
    */
-  private handleInboundPathControl(message: AgentPathControlMessage): void {
+  private handleInboundPathControl(frame: AgentPathControlFrame): void {
+    if ('ignored' in frame) {
+      if (!this.reportedInboundControlTypes.has(frame.ignored)) {
+        this.reportedInboundControlTypes.add(frame.ignored)
+        this.options.onIgnoredControl?.(frame.ignored)
+      }
+      return
+    }
+    const { message } = frame
     const { target } = this.options
     if (target.mode === 'controller' && message.linkId !== target.linkId) {
       this.handleConnectionFailure(new Error(
@@ -547,17 +605,14 @@ function encodeJson(value: unknown): Uint8Array {
 
 /**
  * One path-control IPC frame: `type:u8 = 1`, `payloadLength:u16`, then UTF-8
- * JSON `{ "type": "path-message", "linkId": "...", "payload": "<base64url>" }`.
- *
- * The wrapper exists only so the agent can recognise the frame and address it
- * to one link; the base64url payload is the opaque inner `path_control` content
- * that the peer's agent eventually parses.
+ * JSON. The JSON `type` field selects the message: `path-message` for an opaque
+ * per-link path payload, `relay-config` / `relay-grant` for donor settings.
  */
-function encodePathControlFrame(linkId: string, payload: Uint8Array): Uint8Array {
-  const json = encodeJson({ type: PATH_CONTROL_MESSAGE_TYPE, linkId, payload: bytesToBase64Url(payload) })
+function encodeControlFrame(message: Record<string, unknown>): Uint8Array {
+  const json = encodeJson(message)
   if (json.byteLength > 0xFFFF) {
     // The length field is 16 bits; truncating it would desynchronise the pipe.
-    throw new Error(`fabric agent path-control frame of ${json.byteLength} bytes does not fit its 16-bit length field`)
+    throw new Error(`fabric agent control frame of ${json.byteLength} bytes does not fit its 16-bit length field`)
   }
   const out = new Uint8Array(PATH_CONTROL_HEADER_BYTES + json.byteLength)
   out[0] = FRAME_TYPE_PATH_CONTROL
@@ -566,7 +621,7 @@ function encodePathControlFrame(linkId: string, payload: Uint8Array): Uint8Array
   return out
 }
 
-function decodePathControlFrame(body: Uint8Array): AgentPathControlMessage {
+function decodePathControlFrame(body: Uint8Array): AgentPathControlFrame {
   if (body.byteLength < PATH_CONTROL_HEADER_BYTES) {
     throw new Error('fabric agent path-control frame is too short')
   }
@@ -581,10 +636,14 @@ function decodePathControlFrame(body: Uint8Array): AgentPathControlMessage {
  catch {
     throw new Error('fabric agent path-control frame is not valid UTF-8 JSON')
   }
+  const type = typeof message === 'object' && message !== null ? (message as { type?: unknown }).type : undefined
+  // A well-formed frame of an agent-only type is not a defect: only the agent
+  // has a handler for it, so this side keeps the link and moves on.
+  if (typeof type === 'string' && AGENT_ONLY_CONTROL_TYPES.has(type)) {
+    return { ignored: type }
+  }
   if (
-    typeof message !== 'object'
-    || message === null
-    || (message as { type?: unknown }).type !== PATH_CONTROL_MESSAGE_TYPE
+    type !== PATH_CONTROL_MESSAGE_TYPE
     || typeof (message as { linkId?: unknown }).linkId !== 'string'
     || (message as { linkId: string }).linkId === ''
     || typeof (message as { payload?: unknown }).payload !== 'string'
@@ -601,7 +660,7 @@ function decodePathControlFrame(body: Uint8Array): AgentPathControlMessage {
   if (payload.byteLength < 1 || payload.byteLength > RELAY_MAX_PATH_CONTROL_BYTES) {
     throw new Error(`fabric agent path-control payload of ${payload.byteLength} bytes is outside 1..${RELAY_MAX_PATH_CONTROL_BYTES}`)
   }
-  return { linkId: (message as { linkId: string }).linkId, payload }
+  return { message: { linkId: (message as { linkId: string }).linkId, payload } }
 }
 
 function isProcessAlive(pid: number): boolean {
@@ -665,7 +724,7 @@ class FabricAgentFrameReader {
 
   constructor(
     private readonly onEnvelope: (envelope: Uint8Array) => void,
-    private readonly onPathControl: (message: AgentPathControlMessage) => void,
+    private readonly onPathControl: (frame: AgentPathControlFrame) => void,
     private readonly onProtocolError: (error: Error) => void,
   ) {}
 
@@ -713,15 +772,15 @@ class FabricAgentFrameReader {
       this.onProtocolError(new Error(`fabric agent frame type ${type} is unknown`))
       return false
     }
-    let message: AgentPathControlMessage
+    let frame: AgentPathControlFrame
     try {
-      message = decodePathControlFrame(body)
+      frame = decodePathControlFrame(body)
     }
     catch (error) {
       this.onProtocolError(error instanceof Error ? error : new Error(String(error)))
       return false
     }
-    this.onPathControl(message)
+    this.onPathControl(frame)
     return true
   }
 

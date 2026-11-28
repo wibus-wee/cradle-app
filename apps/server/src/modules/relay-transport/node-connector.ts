@@ -6,7 +6,7 @@ import { CRADLE_RELAY_TOKEN_HEADER } from '../../http/auth'
 import { getLogger } from '../../logging/logger'
 import type { MembershipCertificate } from '../fabric/protocol'
 import { assertFabricCertificate, fabricAuthHeaders, fabricHeadersRecord } from '../fabric/protocol'
-import { completeNodeEnrollment, getFabricMembership, hasPendingNodeEnrollment, registerLocalFabricController, requireFabricMembershipSecretRefs } from '../fabric/service'
+import { completeNodeEnrollment, fetchRelayKey, getFabricMembership, getRelayVolunteerConfig, hasPendingNodeEnrollment, registerLocalFabricController, registerRelayCapacity, requireFabricMembershipSecretRefs } from '../fabric/service'
 import { readSecret, upsertSecret } from '../secrets/service'
 import type { EnvelopePipe } from './envelope-pipe'
 import { openEnvelopePipe } from './envelope-pipe'
@@ -28,6 +28,12 @@ export class FabricNodeConnector {
   private readonly sessions = new Map<string, FabricSession>()
   /** Last link id whose path-control frame had no session, so the debug log stays once-per-link. */
   private lastUnroutedPathControlLinkId: string | null = null
+  /** relayd's allocation key from the last successful fetch, reused for withdrawal. */
+  private relayPublicKey: string | null = null
+  /** Whether relayd currently holds this Node's donor capacity, per this process. */
+  private relayCapacityRegistered = false
+  /** Whether the current agent was told this Node volunteers. */
+  private relayConfiguredAgent = false
   private readonly streams = new Map<string, Map<string, ActiveStream>>()
   private readonly logger = getLogger().child({ module: 'fabric-node-connector' })
 
@@ -40,6 +46,59 @@ export class FabricNodeConnector {
   }
 
   stop(): void { this.stopped = true; if (this.reconnectTimer) { clearTimeout(this.reconnectTimer) } if (this.enrollmentTimer) { clearTimeout(this.enrollmentTimer) } this.reconnectTimer = null; this.enrollmentTimer = null; this.pipe?.close(); this.pipe = null; this.sessions.clear(); this.lastUnroutedPathControlLinkId = null; for (const streams of this.streams.values()) { for (const stream of streams.values()) { stream.socket.destroy() } } this.streams.clear() }
+
+  /** Publish this Node's donor posture once its pipe is up. */
+  private async publishRelayPosture(pipe: EnvelopePipe): Promise<void> {
+    // A relayed path needs a local agent to bind and forward it, so a
+    // WebSocket-carried pipe has nothing to configure and no consumer for
+    // either message.
+    if (pipe.transport !== 'agent') {
+      return
+    }
+    const volunteer = getRelayVolunteerConfig()
+    if (!volunteer.enabled) {
+      if (!this.relayCapacityRegistered) {
+        return
+      }
+      // Withdrawal is the same route with no endpoints, so relayd stops
+      // advertising this Node as a donor instead of keeping stale capacity.
+      this.relayCapacityRegistered = false
+      await registerRelayCapacity({
+        enabled: false,
+        endpoints: [],
+        byteCap: volunteer.caps.byteCap,
+        durationSeconds: volunteer.caps.durationSeconds,
+        maxBytesPerSecond: volunteer.caps.maxBytesPerSecond,
+        maxAllocations: volunteer.caps.maxAllocations,
+      })
+      if (this.relayConfiguredAgent && this.relayPublicKey) {
+        this.relayConfiguredAgent = false
+        pipe.sendRelayConfig({ enabled: false, relayPublicKey: this.relayPublicKey, caps: volunteer.caps })
+      }
+      return
+    }
+    const relayKey = await fetchRelayKey()
+    this.relayPublicKey = relayKey.publicKey
+    await registerRelayCapacity({
+      enabled: true,
+      endpoints: volunteer.endpoints,
+      byteCap: volunteer.caps.byteCap,
+      durationSeconds: volunteer.caps.durationSeconds,
+      maxBytesPerSecond: volunteer.caps.maxBytesPerSecond,
+      maxAllocations: volunteer.caps.maxAllocations,
+    })
+    this.relayCapacityRegistered = true
+    this.relayConfiguredAgent = true
+    pipe.sendRelayConfig({
+      enabled: true,
+      relayPublicKey: relayKey.publicKey,
+      caps: volunteer.caps,
+    })
+    this.logger.info('Fabric Node volunteers as a peer relay', {
+      endpoints: volunteer.endpoints,
+      maxAllocations: volunteer.caps.maxAllocations,
+    })
+  }
 
   private async completeEnrollment(): Promise<void> {
     if (this.stopped || !hasPendingNodeEnrollment()) { return }
@@ -122,6 +181,11 @@ export class FabricNodeConnector {
             }
           },
           onPathControl: (linkId, payload) => this.relayPathControlToSession(fabricId, linkId, payload),
+          onIgnoredControl: type => this.logger.debug('Fabric Node ignored an agent-only control message', {
+            fabricId,
+            nodeId,
+            type,
+          }),
           onClose: (event) => {
             this.logger.warn('Fabric Node relay connection closed', {
               fabricId,
@@ -155,6 +219,17 @@ export class FabricNodeConnector {
       fabricId,
       nodeId,
       transport: pipe.transport,
+    })
+    // Donor posture never blocks the link: a Relay that refuses the capacity
+    // call, or a key it cannot serve, costs peer relaying only.
+    void this.publishRelayPosture(pipe).catch((error) => {
+      this.logger.warn('Fabric peer-relay posture was not published', {
+        fabricId,
+        nodeId,
+        transport: pipe.transport,
+        error: error instanceof Error ? error.message : String(error),
+        code: error instanceof AppError ? error.code : undefined,
+      })
     })
   }
 

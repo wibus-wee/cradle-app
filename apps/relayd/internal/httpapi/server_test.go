@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"github.com/cradle/relayd/internal/fabric"
 	"github.com/cradle/relayd/internal/membership"
 	"github.com/cradle/relayd/internal/relay"
+	"github.com/cradle/relayd/internal/relayalloc"
 )
 
 func TestHealth(t *testing.T) {
@@ -53,6 +55,34 @@ func TestMetricsExposeRuntimeAndRelayCollectors(t *testing.T) {
 	}
 }
 
+// The relay key is deliberately unauthenticated: it only names the authority a
+// donor verifies grants against, and it must not move under a running process.
+func TestRelayKeyIsPublicAndStable(t *testing.T) {
+	server := newTestServer(t)
+	first := httptest.NewRecorder()
+	server.Handler().ServeHTTP(first, httptest.NewRequest(http.MethodGet, "/v1/relay-key", nil))
+	if first.Code != http.StatusOK {
+		t.Fatalf("status = %d, expected 200", first.Code)
+	}
+	var key struct {
+		Algorithm string `json:"algorithm"`
+		PublicKey string `json:"publicKey"`
+		IssuedAt  int64  `json:"issuedAt"`
+	}
+	if err := json.Unmarshal(first.Body.Bytes(), &key); err != nil {
+		t.Fatalf("decoding relay key: %v", err)
+	}
+	if key.Algorithm != relayalloc.Algorithm || len(key.PublicKey) == 0 || key.IssuedAt == 0 {
+		t.Fatalf("relay key = %#v", key)
+	}
+
+	second := httptest.NewRecorder()
+	server.Handler().ServeHTTP(second, httptest.NewRequest(http.MethodGet, "/v1/relay-key", nil))
+	if first.Body.String() != second.Body.String() {
+		t.Fatalf("relay key changed between reads: %s then %s", first.Body.String(), second.Body.String())
+	}
+}
+
 func newTestServer(t *testing.T) *Server {
 	t.Helper()
 	cfg := config.Config{
@@ -76,9 +106,14 @@ func newTestServer(t *testing.T) *Server {
 		t.Fatalf("OpenStore() error = %v", err)
 	}
 	t.Cleanup(func() { store.Close() })
+	relayAuthority, err := relayalloc.NewAuthority(relayalloc.Config{Seed: cfg.RelayKeySeed, Now: time.Now})
+	if err != nil {
+		t.Fatalf("relayalloc.NewAuthority() error = %v", err)
+	}
 	fabricDirectory, err := directory.NewServer(directory.Config{
 		Store:     store,
 		Validator: membership.NewValidator(time.Now, cfg.AssertionMaxSkew),
+		Authority: relayAuthority,
 		Links: relay.NewFabricHub(relay.FabricHubConfig{
 			MaxFrameBytes:      cfg.MaxFrameBytes,
 			MaxQueuedEnvelopes: cfg.MaxQueuedEnvelopes,
