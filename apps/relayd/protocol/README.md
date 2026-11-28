@@ -87,6 +87,35 @@ owner-signed Node certificate. The Controller connects to `GET
 /v1/ws/controllers/{linkId}` with a fresh certificate and proof header pair.
 The Node holds the separate long-lived `GET /v1/ws/nodes` connection.
 
+### Link lifetime
+
+A link has two deadlines, and only one of them is armed at a time.
+
+| State | Deadline | Starts on | Fires when |
+| --- | --- | --- | --- |
+| Unclaimed | Claim deadline, 30 seconds | `POST /v1/nodes/{nodeId}/links` | The Controller never connects, or disconnects and does not reclaim the link. |
+| Claimed | Idle window, 5 minutes | The Controller attaching to `GET /v1/ws/controllers/{linkId}` | No envelope travels in either direction for the whole window. |
+
+Claiming a link replaces its claim deadline with the idle window, so an active
+session is never expired by a fixed wall-clock limit. Every valid envelope
+forwarded in either direction restarts the idle window. When a Controller
+disconnects, the link stays minted and returns to the claim deadline, so a
+reconnecting Controller can reclaim it without a new `POST` until that deadline
+passes.
+
+When a deadline fires, relayd drops the link the same way a revocation drops
+it: the Controller socket, if one is attached, closes with `1008` and reason
+`fabric_link_expired`, and the Node receives a `relay_peer_closed` envelope
+carrying the same reason. An unclaimed expiry is reported too, so the Node can
+discard the `link_open` control envelope the directory already sent for it. A
+later Controller connection for that `linkId` is rejected with `1008` because
+the link no longer exists.
+
+Relayd reports the end of a link as a `LinkClosed` metric reason: `revoked`,
+`claim_expired`, `idle_expired`, `node_removed`, or `node_disconnected`. Both
+deadlines are set on `FabricHubConfig`; zero selects the defaults above and a
+negative value is rejected.
+
 Each WebSocket binary message contains one Fabric v3 envelope. Its 24-byte
 header is followed by `fabricId`, `nodeId`, `linkId`, optional `streamId`, and
 payload bytes:
@@ -203,24 +232,38 @@ process instead of dialing relayd WebSockets itself. The agent is a
 byte-transparent pipe: it never inspects payloads beyond the cleartext v3
 header and holds no Fabric key material. This section is the contract between
 the server and the agent; it is independent of how the agent reaches the
-network (in the initial version it bridges to relayd WebSockets).
+network (in the initial version it bridges to relayd WebSockets, later
+versions add direct and peer-relayed paths behind the same IPC).
 
-### Transport and authentication
+The same rule as everywhere else applies: the agent is an optimization, never
+a dependency. If it is missing, unreachable, or refuses the token, the Cradle
+Server keeps using relayd WebSockets directly.
+
+### Transport and discovery
 
 The agent listens on `127.0.0.1` at an ephemeral TCP port shared by IPC and
-health checks (see below). The port and a random 32-byte authentication token
-are written as JSON to a mode-0600 `agent.json` locator file next to the
-agent's state directory:
+health checks. On startup it writes a locator file to its state directory:
 
 ```json
 { "version": 1, "port": 54321, "tokenFile": "ipc-token", "pid": 12345 }
 ```
 
-The token itself lives in a separate mode-0600 file. Connecting clients send
-the token as the first IPC frame. The agent never accepts tokens, ports, or
-relay URLs from the process command line. Windows note: named pipes are not
-used because Node.js and Go unix-socket implementations do not interoperate
-there.
+The locator is written atomically with mode 0600, and the token it names is a
+separate mode-0600 file holding a random 32-byte base64url secret. The agent
+never accepts tokens, ports, or relay URLs from its command line. A clean exit
+removes the locator, so a stale locator always means "process died badly".
+
+The supervisor passes two environment variables:
+
+| Variable | Consumer | Meaning |
+| --- | --- | --- |
+| `CRADLE_FABRIC_AGENT_STATE_DIR` | agent | Directory for `agent.json` and `ipc-token`. |
+| `CRADLE_FABRIC_AGENT_LOCATOR` | Cradle Server | Absolute path of the `agent.json` to read. |
+
+The Cradle Server re-reads the locator for every connection attempt, so an
+agent restart on a new port needs no server restart. Windows note: named pipes
+are not used because Node.js and Go unix-socket implementations do not
+interoperate there.
 
 ### Connection shape
 
@@ -232,26 +275,10 @@ unchanged:
 - Controller role: one IPC connection per link — exactly like
   `/v1/ws/controllers/{linkId}`.
 
-### Framing
-
-After authentication, every frame is:
-
-| Bytes | Field |
-| ---: | --- |
-| 4 | Payload byte length, unsigned big-endian. Maximum `1 << 20` (1 MiB), matching the relay frame cap; larger frames close the connection. |
-| n | One complete Fabric v3 envelope, unmodified. |
-
-Envelopes are self-describing (`fabricId`, `nodeId`, `linkId`, `streamId`,
-`priority`, `kind` in cleartext), so the agent schedules and routes exactly
-like relayd's hub without decrypting: bounded queues with
-backpressure-instead-of-disconnect, control-priority reserved capacity,
-per-stream round-robin dequeuing, and stream-close that must not overtake
-queued data of its own stream.
-
 ### Authentication frame
 
-The first frame on each connection is a length-prefixed UTF-8 JSON object,
-not a v3 envelope:
+The first frame on each connection is a length-prefixed UTF-8 JSON object, not
+a v3 envelope:
 
 ```json
 {
@@ -266,26 +293,54 @@ not a v3 envelope:
 }
 ```
 
-`headers` carries the same certificate/proof pair the server would send on
-the relayd WebSocket upgrade. These are short-lived request proofs, not
-bearer secrets; the agent uses them once to establish the upstream connection
-and does not persist them. A wrong token closes the connection without a
-reply. A `node`-role connection requires `fabricId` and `nodeId`; a
-`controller`-role connection additionally requires `linkId`.
+`relayUrl` is a base URL; the agent appends `/v1/ws/nodes` or
+`/v1/ws/controllers/{linkId}` (path-escaped) after mapping `http`/`https` onto
+`ws`/`wss`. `headers` carries the same certificate/proof pair the server would
+send on the relayd WebSocket upgrade. These are short-lived request proofs,
+not bearer secrets; the agent uses them once to establish the upstream
+connection and does not persist them. The token is compared in constant time;
+a wrong token closes the connection without a reply. A `node`-role connection
+requires `fabricId` and `nodeId`; a `controller`-role connection additionally
+requires `linkId`. An unsupported `version` or a missing field closes the
+connection without a reply, because the server treats any pre-frame close as
+"agent unavailable" and falls back.
+
+### Framing
+
+After the authentication frame, every frame in either direction is:
+
+| Bytes | Field |
+| ---: | --- |
+| 4 | Payload byte length, unsigned big-endian. Maximum `1 << 20` (1 MiB), matching the relay frame cap; larger frames close the connection. |
+| n | One complete Fabric v3 envelope, unmodified. |
+
+Envelopes are self-describing (`fabricId`, `nodeId`, `linkId`, `streamId`,
+`priority`, `kind` in cleartext), so the agent schedules and routes exactly
+like relayd's hub without decrypting: bounded queues with
+backpressure-instead-of-disconnect, control-priority reserved capacity,
+per-stream round-robin dequeuing, and stream-close that must not overtake
+queued data of its own stream. Queue bounds are 64 envelopes / 4 MiB per
+connection, and saturation blocks the reader instead of dropping frames.
+
+An envelope that fails v3 parsing, or whose route contradicts the
+authenticated role (`fabricId`/`nodeId` mismatch on a node pipe, `linkId`
+mismatch on a controller pipe), closes the connection: relayd applies the same
+rule, and silent drops would hide routing defects.
 
 ### Failure semantics
 
-The IPC connection is the link: when the agent's upstream connection to
-relayd dies, the agent closes the corresponding IPC connection, and vice
-versa. There is no reconnect, resume, or replay inside the pipe — identical
-failure semantics to the relayd WebSocket it replaces. Setup failures before
-the first byte are surfaced by connection refusal or immediate close and are
-retryable by the client.
+The IPC connection is the link: when the agent's upstream connection to relayd
+dies, the agent closes the corresponding IPC connection, and vice versa. There
+is no reconnect, resume, replay, or close-reason frame inside the pipe —
+identical failure semantics to the relayd WebSocket it replaces, including the
+"no automatic replay after link failure" contract above. Setup failures before
+the first envelope are surfaced by connection refusal or immediate close and
+are retryable by the client.
 
 ### Health and supervision
 
-The agent answers a bare ASCII `GET /healthz` probe on the same loopback port:
-a connection whose first bytes are `GET /healthz` receives a one-line `ok`
-response instead of the token-close behavior. Supervisors (desktop or the
-headless server) restart the agent with backoff; a restarting agent drops
-every link pipe, and clients fall back per their own policy.
+The agent answers a bare `GET /healthz` probe on the same loopback port: a
+connection whose first four bytes are `GET ` receives
+`HTTP/1.1 200 OK`, `content-length: 2`, `connection: close`, then `ok`, instead
+of being read as IPC. Supervisors restart the agent with backoff; a restarting
+agent drops every link pipe, and clients fall back per their own policy.

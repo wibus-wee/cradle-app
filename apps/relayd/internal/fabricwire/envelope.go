@@ -1,4 +1,12 @@
-package relay
+// Package fabricwire holds the parts of the Fabric data plane that every
+// forwarding hop needs: the v3 outer-envelope codec and the bounded,
+// stream-fair envelope queue.
+//
+// relayd and the per-machine fabric-agent sit in the same position on the
+// wire — two authenticated sockets carrying opaque envelopes — so they must
+// share one implementation of scheduling and framing rather than drifting
+// apart. Neither hop can read envelope payloads.
+package fabricwire
 
 import (
 	"encoding/binary"
@@ -17,21 +25,24 @@ var (
 )
 
 const (
-	FabricProtocolVersion = 3
-	fabricEnvelopeHeader  = 24
+	// ProtocolVersion is the Fabric envelope version carried on the wire.
+	ProtocolVersion = 3
+	// HeaderBytes is the fixed part of the v3 header that precedes the
+	// length-prefixed identifier fields.
+	HeaderBytes = 24
 )
 
 const (
-	FabricKindLinkOpen   = "link_open"
-	FabricKindLinkReady  = "link_ready"
-	FabricKindData       = "relay_data_frame"
-	FabricKindPeerClosed = "relay_peer_closed"
-	FabricKindError      = "relay_error"
+	KindLinkOpen   = "link_open"
+	KindLinkReady  = "link_ready"
+	KindData       = "relay_data_frame"
+	KindPeerClosed = "relay_peer_closed"
+	KindError      = "relay_error"
 )
 
-// FabricEnvelope is the v3 outer frame. The relay learns only Fabric, Node,
+// Envelope is the v3 outer frame. A forwarding hop learns only Fabric, Node,
 // Link and stream routing fields; payload stays end-to-end encrypted.
-type FabricEnvelope struct {
+type Envelope struct {
 	Version  int
 	FabricID string
 	NodeID   string
@@ -44,20 +55,22 @@ type FabricEnvelope struct {
 	Payload  []byte
 }
 
-func ParseFabricEnvelopeView(data []byte, maxBytes int64) (FabricEnvelope, error) {
+// ParseEnvelope decodes one v3 envelope. The returned payload aliases data;
+// callers that decrypt in place keep the zero-copy property.
+func ParseEnvelope(data []byte, maxBytes int64) (Envelope, error) {
 	if maxBytes > 0 && int64(len(data)) > maxBytes {
-		return FabricEnvelope{}, ErrFrameTooLarge
+		return Envelope{}, ErrFrameTooLarge
 	}
-	if len(data) < fabricEnvelopeHeader || int(data[0]) != FabricProtocolVersion {
-		return FabricEnvelope{}, ErrInvalidEnvelope
+	if len(data) < HeaderBytes || int(data[0]) != ProtocolVersion {
+		return Envelope{}, ErrInvalidEnvelope
 	}
-	kind, ok := fabricKindFromCode(data[1])
+	kind, ok := kindFromCode(data[1])
 	if !ok {
-		return FabricEnvelope{}, ErrInvalidEnvelope
+		return Envelope{}, ErrInvalidEnvelope
 	}
 	priority, ok := priorityFromCode(data[2])
 	if !ok {
-		return FabricEnvelope{}, ErrInvalidEnvelope
+		return Envelope{}, ErrInvalidEnvelope
 	}
 	fabricLen := int(binary.BigEndian.Uint16(data[4:6]))
 	nodeLen := int(binary.BigEndian.Uint16(data[6:8]))
@@ -66,13 +79,13 @@ func ParseFabricEnvelopeView(data []byte, maxBytes int64) (FabricEnvelope, error
 	seq := binary.BigEndian.Uint32(data[12:16])
 	ack := binary.BigEndian.Uint32(data[16:20])
 	payloadLen := int(binary.BigEndian.Uint32(data[20:24]))
-	expected := fabricEnvelopeHeader + fabricLen + nodeLen + linkLen + streamLen + payloadLen
+	expected := HeaderBytes + fabricLen + nodeLen + linkLen + streamLen + payloadLen
 	if fabricLen == 0 || nodeLen == 0 || linkLen == 0 || payloadLen == 0 || expected != len(data) {
-		return FabricEnvelope{}, ErrInvalidEnvelope
+		return Envelope{}, ErrInvalidEnvelope
 	}
-	offset := fabricEnvelopeHeader
-	env := FabricEnvelope{
-		Version: FabricProtocolVersion, FabricID: string(data[offset : offset+fabricLen]),
+	offset := HeaderBytes
+	env := Envelope{
+		Version: ProtocolVersion, FabricID: string(data[offset : offset+fabricLen]),
 		Seq: seq, Ack: ack, Kind: kind, Priority: priority,
 	}
 	offset += fabricLen
@@ -84,22 +97,23 @@ func ParseFabricEnvelopeView(data []byte, maxBytes int64) (FabricEnvelope, error
 	offset += streamLen
 	env.Payload = data[offset:]
 	if err := env.Validate(maxBytes); err != nil {
-		return FabricEnvelope{}, err
+		return Envelope{}, err
 	}
 	return env, nil
 }
 
-func EncodeFabricEnvelope(env FabricEnvelope, maxBytes int64) ([]byte, error) {
+// Encode serializes one v3 envelope.
+func Encode(env Envelope, maxBytes int64) ([]byte, error) {
 	if env.Priority == "" {
 		env.Priority = PriorityControl
 	}
 	if err := env.Validate(maxBytes); err != nil {
 		return nil, err
 	}
-	kind, _ := fabricKindCode(env.Kind)
+	kind, _ := kindCode(env.Kind)
 	priority, _ := priorityCode(env.Priority)
-	out := make([]byte, fabricEnvelopeHeader+len(env.FabricID)+len(env.NodeID)+len(env.LinkID)+len(env.StreamID)+len(env.Payload))
-	out[0], out[1], out[2] = FabricProtocolVersion, kind, priority
+	out := make([]byte, HeaderBytes+len(env.FabricID)+len(env.NodeID)+len(env.LinkID)+len(env.StreamID)+len(env.Payload))
+	out[0], out[1], out[2] = ProtocolVersion, kind, priority
 	binary.BigEndian.PutUint16(out[4:6], uint16(len(env.FabricID)))
 	binary.BigEndian.PutUint16(out[6:8], uint16(len(env.NodeID)))
 	binary.BigEndian.PutUint16(out[8:10], uint16(len(env.LinkID)))
@@ -107,7 +121,7 @@ func EncodeFabricEnvelope(env FabricEnvelope, maxBytes int64) ([]byte, error) {
 	binary.BigEndian.PutUint32(out[12:16], env.Seq)
 	binary.BigEndian.PutUint32(out[16:20], env.Ack)
 	binary.BigEndian.PutUint32(out[20:24], uint32(len(env.Payload)))
-	offset := fabricEnvelopeHeader
+	offset := HeaderBytes
 	for _, field := range []string{env.FabricID, env.NodeID, env.LinkID, env.StreamID} {
 		copy(out[offset:], field)
 		offset += len(field)
@@ -116,11 +130,12 @@ func EncodeFabricEnvelope(env FabricEnvelope, maxBytes int64) ([]byte, error) {
 	return out, nil
 }
 
-func (env FabricEnvelope) Validate(maxBytes int64) error {
-	if env.Version != FabricProtocolVersion || env.FabricID == "" || env.NodeID == "" || env.LinkID == "" || env.Kind == "" || env.Priority == "" || len(env.Payload) == 0 {
+// Validate reports whether the envelope is routable as-is.
+func (env Envelope) Validate(maxBytes int64) error {
+	if env.Version != ProtocolVersion || env.FabricID == "" || env.NodeID == "" || env.LinkID == "" || env.Kind == "" || env.Priority == "" || len(env.Payload) == 0 {
 		return ErrInvalidEnvelope
 	}
-	if _, ok := fabricKindCode(env.Kind); !ok {
+	if _, ok := kindCode(env.Kind); !ok {
 		return ErrInvalidEnvelope
 	}
 	if _, ok := priorityCode(env.Priority); !ok {
@@ -131,7 +146,7 @@ func (env FabricEnvelope) Validate(maxBytes int64) error {
 			return fmt.Errorf("%w: identifier too long", ErrInvalidEnvelope)
 		}
 	}
-	if maxBytes > 0 && int64(fabricEnvelopeHeader+len(env.FabricID)+len(env.NodeID)+len(env.LinkID)+len(env.StreamID)+len(env.Payload)) > maxBytes {
+	if maxBytes > 0 && int64(HeaderBytes+len(env.FabricID)+len(env.NodeID)+len(env.LinkID)+len(env.StreamID)+len(env.Payload)) > maxBytes {
 		return ErrFrameTooLarge
 	}
 	return nil
@@ -159,26 +174,26 @@ func priorityFromCode(code byte) (string, bool) {
 	}
 }
 
-func fabricKindCode(kind string) (byte, bool) {
+func kindCode(kind string) (byte, bool) {
 	switch kind {
-	case FabricKindLinkOpen:
+	case KindLinkOpen:
 		return 1, true
-	case FabricKindLinkReady:
+	case KindLinkReady:
 		return 2, true
-	case FabricKindData:
+	case KindData:
 		return 3, true
-	case FabricKindPeerClosed:
+	case KindPeerClosed:
 		return 4, true
-	case FabricKindError:
+	case KindError:
 		return 5, true
 	default:
 		return 0, false
 	}
 }
 
-func fabricKindFromCode(code byte) (string, bool) {
-	for _, kind := range []string{FabricKindLinkOpen, FabricKindLinkReady, FabricKindData, FabricKindPeerClosed, FabricKindError} {
-		if candidate, ok := fabricKindCode(kind); ok && candidate == code {
+func kindFromCode(code byte) (string, bool) {
+	for _, kind := range []string{KindLinkOpen, KindLinkReady, KindData, KindPeerClosed, KindError} {
+		if candidate, ok := kindCode(kind); ok && candidate == code {
 			return kind, true
 		}
 	}

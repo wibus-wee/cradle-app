@@ -21,6 +21,9 @@ discovery live in `modules/fabric`.
   never gets a pre-opened tunnel just because it appears in the directory.
 - the controller-side local TCP listener (`controller-transport.ts`) used by
   the Fabric upstream gateway.
+- the relayd transport seam (`envelope-pipe.ts`) and its two implementations,
+  direct WebSockets (`websocket-envelope-pipe.ts`) and loopback IPC to the
+  per-machine fabric-agent (`agent-envelope-pipe.ts`).
 - the encrypted inner protocol, stream multiplexing, and flow control.
 - the Fabric v3 outer-envelope codec (`fabric-envelope.ts`) injected into the
   shared session state machine.
@@ -50,6 +53,49 @@ Fabric membership rows, certificates, and directory access remain owned by
   contract owned by `src/runtime/local-tunnel.ts`.
 - `node-connector.ts`: Node-side always-on connector with reconnect backoff and
   per-link `FabricSession` demultiplexing.
+- `envelope-pipe.ts`: the `EnvelopePipe` contract both relayd transports
+  satisfy, and the selection between them.
+- `websocket-envelope-pipe.ts`: direct relayd WebSocket transport. Unchanged
+  behaviour, the fallback, and the only transport in development and tests.
+- `agent-envelope-pipe.ts`: fabric-agent IPC transport — locator discovery, the
+  authentication frame, length-prefixed envelope framing, and write
+  backpressure.
+
+## Relay transport selection
+
+Both the Node connector and the controller transport carry complete Fabric v3
+envelopes through one `EnvelopePipe`: async `connect()`, `send(Uint8Array)`,
+`close()`, and `onEnvelope`/`onClose` callbacks. Routing, `FabricSession`, flow
+control, and reconnect policy stay in the callers, so a dropped pipe is
+indistinguishable from a dropped WebSocket: the Node connector's reconnect
+backoff and the controller's `fireExit` path run exactly as before.
+
+When a locator points at a live agent, the pipe is opened over loopback IPC
+first. The locator path is `CRADLE_FABRIC_AGENT_LOCATOR` when set, otherwise
+`<CRADLE_DATA_DIR>/fabric-agent/agent.json` — the same path a desktop or
+headless supervisor starts the agent with, so no environment has to be injected
+into the server. The locator is re-read for every attempt, so a restarted agent
+on a new port needs no server restart; an absent locator means no agent is
+expected, while an unreadable locator, a dead pid, or a failed `GET /healthz`
+is reported once and costs only the agent hop. The agent is an optimization, never a dependency: it holds no Fabric
+keys and only forwards headers this server already signed. The wire contract is
+[`apps/relayd/protocol/README.md`](../../../../relayd/protocol/README.md) §
+"Fabric agent IPC".
+
+The choice is per connection attempt. The first frame carries a token plus the
+base relay URL, role, and route identity; the agent appends the relayd path and
+holds the upstream socket. After that every frame in both directions is one
+complete v3 envelope, capped at 1 MiB. Because there is no acknowledgement, a
+connection that dies before the first envelope has been exchanged in either
+direction is a setup failure: the same attempt continues over the direct
+WebSocket, and the reason is logged at most once per minute. A close after
+envelopes have flowed is an ordinary link death and is surfaced to the caller
+exactly like a WebSocket close, with no retry inside the pipe.
+
+The optional `transport` field on `RelayControllerPerformanceSnapshot`, and the
+matching `transport` log field on the Node connector, report which hop is
+carrying the connection. They are diagnostic only; no behaviour branches on
+them.
 
 ## Runtime Tunnel
 
