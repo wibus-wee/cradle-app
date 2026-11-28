@@ -116,6 +116,17 @@ export function anthropicTextExchange(input: {
   return withBodyTextMatch(exchange, input)
 }
 
+/**
+ * Prefix of the session-title prompt the server sends through a one-shot
+ * title-generation query. Conversation turns can never contain it, but the
+ * title request carries the user's prompt text — so without an exclusion a
+ * racing title request would steal the FIFO conversation exchange whose
+ * includes match that same user text (observed with claude-agent-sdk
+ * 0.3.332 / claude-cli 2.1.332, which now wraps even bare one-shot prompts
+ * in the same system-reminder structure as conversation turns).
+ */
+export const CLAUDE_TITLE_PROMPT_MARKER = 'You are naming a Claude Agent task session'
+
 function withBodyTextMatch(
   exchange: SimulatorExchange,
   input: {
@@ -123,19 +134,36 @@ function withBodyTextMatch(
     bodyTextExcludes?: string | readonly string[]
   },
 ): SimulatorExchange {
-  if (input.bodyTextIncludes === undefined && input.bodyTextExcludes === undefined) {
+  const includes = input.bodyTextIncludes
+  const excludes: string[] = [
+    ...(input.bodyTextExcludes === undefined
+      ? []
+      : Array.isArray(input.bodyTextExcludes)
+        ? input.bodyTextExcludes
+        : [input.bodyTextExcludes]),
+  ]
+  const includesList = includes === undefined
+    ? []
+    : Array.isArray(includes) ? includes : [includes]
+  // Exchanges that deliberately script the title-generation request itself
+  // opt out simply by including the marker; every other exchange must never
+  // claim it.
+  if (!includesList.includes(CLAUDE_TITLE_PROMPT_MARKER) && !excludes.includes(CLAUDE_TITLE_PROMPT_MARKER)) {
+    excludes.push(CLAUDE_TITLE_PROMPT_MARKER)
+  }
+  if (includes === undefined && input.bodyTextExcludes === undefined && excludes.length === 0) {
     return exchange
   }
   return {
     ...exchange,
     request: {
       ...exchange.request,
-      ...(input.bodyTextIncludes === undefined
+      ...(includes === undefined
         ? {}
-        : { bodyTextIncludes: input.bodyTextIncludes }),
-      ...(input.bodyTextExcludes === undefined
+        : { bodyTextIncludes: includes }),
+      ...(excludes.length === 0
         ? {}
-        : { bodyTextExcludes: input.bodyTextExcludes }),
+        : { bodyTextExcludes: excludes }),
     },
   }
 }
