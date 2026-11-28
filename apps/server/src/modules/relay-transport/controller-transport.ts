@@ -198,6 +198,9 @@ class ControllerTransport {
           send: (data) => {
             active?.send(data)
           },
+          onPathControl: (payload) => {
+            active?.sendPathControl(this.options.fabric.linkId, payload)
+          },
           onReady: () => {
             checkpoint.handshakeReadyAt = Date.now()
             finish()
@@ -240,6 +243,15 @@ class ControllerTransport {
             }
  catch (error) {
               finish(error instanceof Error ? error : new Error(String(error)))
+            }
+          },
+          onPathControl: (linkId, payload) => {
+            // The pipe already proved `linkId` matches this authenticated link.
+            // The agent may still speak before the Fabric handshake finished;
+            // there is nothing to encrypt into yet, and path negotiation is
+            // optional, so a payload that early is dropped rather than failed.
+            if (linkId === this.options.fabric.linkId && session.isReady) {
+              session.sendPathControl(payload)
             }
           },
           onClose: (event) => {

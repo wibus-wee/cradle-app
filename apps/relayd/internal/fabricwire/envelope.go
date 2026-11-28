@@ -38,6 +38,11 @@ const (
 	KindData       = "relay_data_frame"
 	KindPeerClosed = "relay_peer_closed"
 	KindError      = "relay_error"
+	// KindLinkSwitch is the direct-path switch barrier. Its payload is
+	// end-to-end UTF-8 JSON ({version, switchingFromSeq}) for the two agents
+	// only; a forwarding hop validates the header, routes by link, and never
+	// inspects the payload. See protocol/README.md, "Envelope kind 6".
+	KindLinkSwitch = "link_switch"
 )
 
 // Envelope is the v3 outer frame. A forwarding hop learns only Fabric, Node,
@@ -186,13 +191,15 @@ func kindCode(kind string) (byte, bool) {
 		return 4, true
 	case KindError:
 		return 5, true
+	case KindLinkSwitch:
+		return 6, true
 	default:
 		return 0, false
 	}
 }
 
 func kindFromCode(code byte) (string, bool) {
-	for _, kind := range []string{KindLinkOpen, KindLinkReady, KindData, KindPeerClosed, KindError} {
+	for _, kind := range []string{KindLinkOpen, KindLinkReady, KindData, KindPeerClosed, KindError, KindLinkSwitch} {
 		if candidate, ok := kindCode(kind); ok && candidate == code {
 			return kind, true
 		}

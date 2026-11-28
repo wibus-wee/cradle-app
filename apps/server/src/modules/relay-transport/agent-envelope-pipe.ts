@@ -2,7 +2,10 @@ import { readFile } from 'node:fs/promises'
 import net from 'node:net'
 import { dirname, resolve } from 'node:path'
 
+import { base64UrlToBytes, bytesToBase64Url, RELAY_MAX_PATH_CONTROL_BYTES } from '@cradle/fabric-protocol'
+
 import type { EnvelopePipe, EnvelopePipeCallbacks, EnvelopePipeCloseEvent, EnvelopePipeTransport, FabricRelayTarget } from './envelope-pipe'
+import { FABRIC_ENVELOPE_VERSION } from './fabric-envelope'
 
 /**
  * Fabric-agent IPC client.
@@ -25,6 +28,17 @@ const FABRIC_AGENT_AUTH_VERSION = 1
 const FABRIC_AGENT_LOCATOR_VERSION = 1
 
 const FRAME_LENGTH_BYTES = 4
+
+/**
+ * IPC frame type byte. A complete Fabric v3 envelope starts with its version
+ * byte (`3`); a path-control frame starts with `1`. Anything else is a framing
+ * error, never something to guess at.
+ */
+const FRAME_TYPE_PATH_CONTROL = 1
+const PATH_CONTROL_HEADER_BYTES = 3
+/** The only path-message envelope the IPC layer understands; the payload inside is opaque. */
+const PATH_CONTROL_MESSAGE_TYPE = 'path-message'
+const PATH_CONTROL_DECODER = new TextDecoder('utf8', { fatal: true })
 
 /** Inclusive bound for one envelope frame, matching the relay frame cap. */
 export const FABRIC_AGENT_MAX_FRAME_BYTES = 1 << 20
@@ -132,6 +146,15 @@ function isMissingFileError(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && (error as { code?: unknown }).code === 'ENOENT'
 }
 
+/**
+ * One decoded path-control frame: the link it belongs to and the opaque
+ * payload the Fabric session will carry.
+ */
+interface AgentPathControlMessage {
+  linkId: string
+  payload: Uint8Array
+}
+
 export interface AgentEnvelopePipeOptions extends EnvelopePipeCallbacks {
   locator: FabricAgentLocator
   target: FabricRelayTarget
@@ -177,6 +200,7 @@ export class AgentEnvelopePipe implements EnvelopePipe {
         this.envelopeExchanged = true
         this.options.onEnvelope(envelope)
       },
+      message => this.handleInboundPathControl(message),
       error => this.handleConnectionFailure(error),
     )
   }
@@ -232,6 +256,53 @@ export class AgentEnvelopePipe implements EnvelopePipe {
     if (!this.writeEnvelope(envelope)) {
       this.blockWrites()
     }
+  }
+
+  /**
+   * Queue one opaque path-negotiation payload for `linkId`. It shares the
+   * envelope lane so the agent sees frames in the order this server produced
+   * them, and it never blocks on path state: a payload the agent cannot use
+   * must leave the link on the relayd path, not fail it.
+   *
+   * A pipe that has fallen back to a direct WebSocket forwards to that pipe,
+   * which drops the payload — there is no direct path without an agent.
+   */
+  sendPathControl(linkId: string, payload: Uint8Array): void {
+    if (this.closedByCaller || this.closeEmitted) {
+      return
+    }
+    if (this.delegate) {
+      this.delegate.sendPathControl(linkId, payload)
+      return
+    }
+    if (this.swapping || this.state !== 'open') {
+      return
+    }
+    const body = encodePathControlFrame(linkId, payload)
+    if (this.writeBlocked || this.writeQueue.length > 0) {
+      this.enqueue(body)
+      return
+    }
+    if (!this.writeFrame(body)) {
+      this.blockWrites()
+    }
+  }
+
+  /**
+   * One path-control frame from the agent. The frame must name a link this pipe
+   * authenticated for: a controller pipe carries exactly one link, so a
+   * different id is a framing defect and closes the pipe. Node pipes multiplex
+   * every link and pass the id through to the caller's routing.
+   */
+  private handleInboundPathControl(message: AgentPathControlMessage): void {
+    const { target } = this.options
+    if (target.mode === 'controller' && message.linkId !== target.linkId) {
+      this.handleConnectionFailure(new Error(
+        `fabric agent path-control frame names link "${message.linkId}" on the "${target.linkId}" pipe`,
+      ))
+      return
+    }
+    this.options.onPathControl?.(message.linkId, message.payload)
   }
 
   close(code?: number, reason?: string): void {
@@ -398,7 +469,7 @@ export class AgentEnvelopePipe implements EnvelopePipe {
 
   private enqueue(envelope: Uint8Array): void {
     if (envelope.byteLength > FABRIC_AGENT_MAX_FRAME_BYTES) {
-      this.handleConnectionFailure(new Error(`Fabric envelope of ${envelope.byteLength} bytes exceeds the fabric agent frame limit`))
+      this.handleConnectionFailure(new Error(`Fabric agent frame of ${envelope.byteLength} bytes exceeds the fabric agent frame limit`))
       return
     }
     this.writeQueue.push(envelope)
@@ -435,7 +506,7 @@ export class AgentEnvelopePipe implements EnvelopePipe {
 
   private writeEnvelope(envelope: Uint8Array): boolean {
     if (envelope.byteLength > FABRIC_AGENT_MAX_FRAME_BYTES) {
-      this.handleConnectionFailure(new Error(`Fabric envelope of ${envelope.byteLength} bytes exceeds the fabric agent frame limit`))
+      this.handleConnectionFailure(new Error(`Fabric agent frame of ${envelope.byteLength} bytes exceeds the fabric agent frame limit`))
       return true
     }
     return this.writeFrame(envelope)
@@ -472,6 +543,65 @@ function authenticationFrame(token: string, target: FabricRelayTarget): Record<s
 
 function encodeJson(value: unknown): Uint8Array {
   return new Uint8Array(Buffer.from(JSON.stringify(value), 'utf8'))
+}
+
+/**
+ * One path-control IPC frame: `type:u8 = 1`, `payloadLength:u16`, then UTF-8
+ * JSON `{ "type": "path-message", "linkId": "...", "payload": "<base64url>" }`.
+ *
+ * The wrapper exists only so the agent can recognise the frame and address it
+ * to one link; the base64url payload is the opaque inner `path_control` content
+ * that the peer's agent eventually parses.
+ */
+function encodePathControlFrame(linkId: string, payload: Uint8Array): Uint8Array {
+  const json = encodeJson({ type: PATH_CONTROL_MESSAGE_TYPE, linkId, payload: bytesToBase64Url(payload) })
+  if (json.byteLength > 0xFFFF) {
+    // The length field is 16 bits; truncating it would desynchronise the pipe.
+    throw new Error(`fabric agent path-control frame of ${json.byteLength} bytes does not fit its 16-bit length field`)
+  }
+  const out = new Uint8Array(PATH_CONTROL_HEADER_BYTES + json.byteLength)
+  out[0] = FRAME_TYPE_PATH_CONTROL
+  new DataView(out.buffer).setUint16(1, json.byteLength)
+  out.set(json, PATH_CONTROL_HEADER_BYTES)
+  return out
+}
+
+function decodePathControlFrame(body: Uint8Array): AgentPathControlMessage {
+  if (body.byteLength < PATH_CONTROL_HEADER_BYTES) {
+    throw new Error('fabric agent path-control frame is too short')
+  }
+  const length = new DataView(body.buffer, body.byteOffset, body.byteLength).getUint16(1)
+  if (length < 1 || PATH_CONTROL_HEADER_BYTES + length !== body.byteLength) {
+    throw new Error(`fabric agent path-control frame declares ${length} payload bytes in a ${body.byteLength}-byte frame`)
+  }
+  let message: unknown
+  try {
+    message = JSON.parse(PATH_CONTROL_DECODER.decode(body.subarray(PATH_CONTROL_HEADER_BYTES)))
+  }
+ catch {
+    throw new Error('fabric agent path-control frame is not valid UTF-8 JSON')
+  }
+  if (
+    typeof message !== 'object'
+    || message === null
+    || (message as { type?: unknown }).type !== PATH_CONTROL_MESSAGE_TYPE
+    || typeof (message as { linkId?: unknown }).linkId !== 'string'
+    || (message as { linkId: string }).linkId === ''
+    || typeof (message as { payload?: unknown }).payload !== 'string'
+  ) {
+    throw new Error(`fabric agent path-control frame is not a ${PATH_CONTROL_MESSAGE_TYPE} message with a link id`)
+  }
+  let payload: Uint8Array
+  try {
+    payload = base64UrlToBytes((message as { payload: string }).payload)
+  }
+ catch {
+    throw new Error('fabric agent path-control payload is not unpadded base64url')
+  }
+  if (payload.byteLength < 1 || payload.byteLength > RELAY_MAX_PATH_CONTROL_BYTES) {
+    throw new Error(`fabric agent path-control payload of ${payload.byteLength} bytes is outside 1..${RELAY_MAX_PATH_CONTROL_BYTES}`)
+  }
+  return { linkId: (message as { linkId: string }).linkId, payload }
 }
 
 function isProcessAlive(pid: number): boolean {
@@ -524,7 +654,9 @@ function probeAgentHealth(port: number): Promise<void> {
 /**
  * Incremental frame decoder. Envelope bodies are returned as views into the
  * received buffers; a payload is only copied when one frame spans several TCP
- * reads, which is what the length prefix makes necessary.
+ * reads, which is what the length prefix makes necessary. Each frame is
+ * dispatched by its type byte: `3` is a v3 envelope, `1` is path control, and
+ * anything else closes the pipe.
  */
 class FabricAgentFrameReader {
   private chunks: Buffer[] = []
@@ -532,7 +664,8 @@ class FabricAgentFrameReader {
   private stopped = false
 
   constructor(
-    private readonly onFrame: (envelope: Uint8Array) => void,
+    private readonly onEnvelope: (envelope: Uint8Array) => void,
+    private readonly onPathControl: (message: AgentPathControlMessage) => void,
     private readonly onProtocolError: (error: Error) => void,
   ) {}
 
@@ -563,8 +696,33 @@ class FabricAgentFrameReader {
       if (this.buffered < FRAME_LENGTH_BYTES + length) {
         return
       }
-      this.onFrame(this.takeFrameBody(length))
+      if (!this.dispatch(this.takeFrameBody(length))) {
+        return
+      }
     }
+  }
+
+  /** Route one frame body by its type byte. Returns `false` to stop reading. */
+  private dispatch(body: Uint8Array): boolean {
+    const type = body[0]!
+    if (type === FABRIC_ENVELOPE_VERSION) {
+      this.onEnvelope(body)
+      return true
+    }
+    if (type !== FRAME_TYPE_PATH_CONTROL) {
+      this.onProtocolError(new Error(`fabric agent frame type ${type} is unknown`))
+      return false
+    }
+    let message: AgentPathControlMessage
+    try {
+      message = decodePathControlFrame(body)
+    }
+    catch (error) {
+      this.onProtocolError(error instanceof Error ? error : new Error(String(error)))
+      return false
+    }
+    this.onPathControl(message)
+    return true
   }
 
   private peekLength(): number | null {

@@ -4,6 +4,8 @@ import { FabricProtocolError } from './error'
 export const FABRIC_SESSION_PROTOCOL_VERSION = 2
 export const RELAY_MAX_FRAME_BYTES = 1 << 20
 export const RELAY_MAX_STREAM_CHUNK_BYTES = 64 * 1024
+/** Upper bound for one opaque path-control payload (path messages are <= 8 KiB JSON). */
+export const RELAY_MAX_PATH_CONTROL_BYTES = 8 * 1024
 export const RELAY_STREAM_MIN_CREDIT_BYTES = 512 * 1024
 export const RELAY_STREAM_MAX_CREDIT_BYTES = 8 * 1024 * 1024
 export const RELAY_CONNECTION_MAX_CREDIT_BYTES = 16 * 1024 * 1024
@@ -44,6 +46,7 @@ export const INNER_FRAME_KIND = {
   streamData: 'stream_data',
   streamAck: 'stream_ack',
   streamClose: 'stream_close',
+  pathControl: 'path_control',
 } as const
 
 export type InnerFrame
@@ -52,6 +55,8 @@ export type InnerFrame
     | { kind: 'stream_data', streamId: string, seq: number, data: Uint8Array, compression?: RelayCompressionKind, uncompressedBytes?: number }
     | { kind: 'stream_ack', streamId: string, ackedBytes: number }
     | { kind: 'stream_close', streamId: string, reason?: string }
+    /** Opaque agent-to-agent path negotiation; session-scoped, never stream-scoped. */
+    | { kind: 'path_control', payload: Uint8Array }
 
 const encoder = new TextEncoder()
 const decoder = new TextDecoder('utf8', { fatal: true })
@@ -81,6 +86,7 @@ const innerFrameCode: Record<InnerFrame['kind'], number> = {
   [INNER_FRAME_KIND.streamData]: 3,
   [INNER_FRAME_KIND.streamAck]: 4,
   [INNER_FRAME_KIND.streamClose]: 5,
+  [INNER_FRAME_KIND.pathControl]: 6,
 }
 
 export function encodeFabricSessionEnvelope(envelope: FabricSessionEnvelope): Uint8Array {
@@ -166,6 +172,8 @@ export function encodeInnerFrame(frame: InnerFrame): Uint8Array {
       return encodeStreamStringFrame(innerFrameCode[frame.kind], frame.streamId, frame.reason)
     case INNER_FRAME_KIND.streamData:
       return encodeStreamDataFrame(frame)
+    case INNER_FRAME_KIND.pathControl:
+      return encodePathControlFrame(frame.payload)
     case INNER_FRAME_KIND.streamAck: {
       checkedUint32(frame.ackedBytes, 'Acknowledged byte count')
       const streamId = bytesForString(frame.streamId, 'Stream id')
@@ -199,6 +207,8 @@ export function decodeInnerFrame(bytes: Uint8Array): InnerFrame {
     }
     case 5:
       return decodeStreamStringFrame(bytes, view, INNER_FRAME_KIND.streamClose)
+    case 6:
+      return decodePathControlFrame(bytes, view)
     default:
       throw protocolError(`Unknown inner frame code ${bytes[0]}.`)
   }
@@ -206,6 +216,27 @@ export function decodeInnerFrame(bytes: Uint8Array): InnerFrame {
 
 export function relayPriorityForInnerFrame(frame: InnerFrame): RelayPriority {
   return frame.kind === INNER_FRAME_KIND.streamData || frame.kind === INNER_FRAME_KIND.streamClose ? 'data' : 'control'
+}
+
+function encodePathControlFrame(payload: Uint8Array): Uint8Array {
+  checkedPathControlLength(payload.byteLength)
+  const out = new Uint8Array(3 + payload.byteLength)
+  out[0] = innerFrameCode[INNER_FRAME_KIND.pathControl]
+  new DataView(out.buffer).setUint16(1, payload.byteLength)
+  out.set(payload, 3)
+  return out
+}
+
+function decodePathControlFrame(bytes: Uint8Array, view: DataView): InnerFrame {
+  if (bytes.length < 3) { throw protocolError('Path-control frame is too short.') }
+  const payloadLength = view.getUint16(1)
+  checkedPathControlLength(payloadLength)
+  if (3 + payloadLength !== bytes.length) { throw protocolError('Invalid path-control length.') }
+  return { kind: INNER_FRAME_KIND.pathControl, payload: bytes.subarray(3) }
+}
+
+function checkedPathControlLength(length: number): void {
+  if (!Number.isSafeInteger(length) || length < 1 || length > RELAY_MAX_PATH_CONTROL_BYTES) { throw protocolError(`Path-control payload must contain between 1 and ${RELAY_MAX_PATH_CONTROL_BYTES} bytes.`) }
 }
 
 function encodeStreamDataFrame(frame: Extract<InnerFrame, { kind: 'stream_data' }>): Uint8Array {

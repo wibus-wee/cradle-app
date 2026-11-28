@@ -26,6 +26,8 @@ export class FabricNodeConnector {
   private reconnectTimer: NodeJS.Timeout | null = null
   private enrollmentTimer: NodeJS.Timeout | null = null
   private readonly sessions = new Map<string, FabricSession>()
+  /** Last link id whose path-control frame had no session, so the debug log stays once-per-link. */
+  private lastUnroutedPathControlLinkId: string | null = null
   private readonly streams = new Map<string, Map<string, ActiveStream>>()
   private readonly logger = getLogger().child({ module: 'fabric-node-connector' })
 
@@ -37,7 +39,7 @@ export class FabricNodeConnector {
     if (hasPendingNodeEnrollment()) { void this.completeEnrollment() }
   }
 
-  stop(): void { this.stopped = true; if (this.reconnectTimer) { clearTimeout(this.reconnectTimer) } if (this.enrollmentTimer) { clearTimeout(this.enrollmentTimer) } this.reconnectTimer = null; this.enrollmentTimer = null; this.pipe?.close(); this.pipe = null; this.sessions.clear(); for (const streams of this.streams.values()) { for (const stream of streams.values()) { stream.socket.destroy() } } this.streams.clear() }
+  stop(): void { this.stopped = true; if (this.reconnectTimer) { clearTimeout(this.reconnectTimer) } if (this.enrollmentTimer) { clearTimeout(this.enrollmentTimer) } this.reconnectTimer = null; this.enrollmentTimer = null; this.pipe?.close(); this.pipe = null; this.sessions.clear(); this.lastUnroutedPathControlLinkId = null; for (const streams of this.streams.values()) { for (const stream of streams.values()) { stream.socket.destroy() } } this.streams.clear() }
 
   private async completeEnrollment(): Promise<void> {
     if (this.stopped || !hasPendingNodeEnrollment()) { return }
@@ -119,6 +121,7 @@ export class FabricNodeConnector {
               reconnect(pipe)
             }
           },
+          onPathControl: (linkId, payload) => this.relayPathControlToSession(fabricId, linkId, payload),
           onClose: (event) => {
             this.logger.warn('Fabric Node relay connection closed', {
               fabricId,
@@ -164,6 +167,29 @@ export class FabricNodeConnector {
     session.handleEnvelope(toFabricSessionEnvelope(envelope))
   }
 
+  /**
+   * Carry one path-control payload from the agent into the encrypted session of
+   * the link it names. The peer's agent may speak before that link's session
+   * exists, and path negotiation is optional, so an unknown or not-yet-ready
+   * link drops the payload instead of failing the pipe.
+   */
+  private relayPathControlToSession(fabricId: string, linkId: string, payload: Uint8Array): void {
+    const session = this.sessions.get(linkId)
+    if (session?.isReady) {
+      this.lastUnroutedPathControlLinkId = null
+      session.sendPathControl(payload)
+      return
+    }
+    if (this.lastUnroutedPathControlLinkId !== linkId) {
+      this.lastUnroutedPathControlLinkId = linkId
+      this.logger.debug('Fabric Node dropped a path-control frame without an open link session', {
+        fabricId,
+        linkId,
+        linkSessionOpen: session !== undefined,
+      })
+    }
+  }
+
   private openLink(linkId: string, payload: Uint8Array, nodeCertificate: MembershipCertificate, encryptionPrivateKey: string, fabricId: string): void {
     if (this.sessions.has(linkId)) { return }
     const controller = JSON.parse(new TextDecoder().decode(payload)) as MembershipCertificate
@@ -178,6 +204,7 @@ export class FabricNodeConnector {
       encodeOutboundEnvelope: frame => encodeFabricEnvelope({ fabricId, nodeId: nodeCertificate.subjectId, linkId }, frame),
     }, {
       send: (data) => { this.pipe?.send(data) },
+      onPathControl: (payload) => { this.pipe?.sendPathControl(linkId, payload) },
       onStreamOpen: streamId => this.openStream(linkId, streamId, session),
       onStreamData: (streamId, data) => { const stream = streams.get(streamId); stream?.writer.write(data, consumed => session.reportStreamDataConsumed(streamId, consumed)) },
       onStreamClose: (streamId) => { streams.get(streamId)?.socket.destroy(); streams.delete(streamId) },

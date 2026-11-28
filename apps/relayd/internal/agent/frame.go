@@ -2,10 +2,10 @@ package agent
 
 import (
 	"bufio"
-	"encoding/binary"
 	"errors"
 	"fmt"
-	"io"
+
+	"github.com/cradle/relayd/internal/fabricwire"
 )
 
 // protocolVersion is the version of the IPC contract in
@@ -16,11 +16,11 @@ const protocolVersion = 1
 const (
 	// LengthPrefixBytes is the width of the big-endian length prefix that
 	// starts every frame.
-	LengthPrefixBytes = 4
+	LengthPrefixBytes = fabricwire.FrameHeaderBytes
 	// MaxFrameBytes bounds one frame body in both directions: 1 MiB, matching
 	// the relay frame cap. A length of 0 or above this bound closes the
 	// connection.
-	MaxFrameBytes = 1 << 20
+	MaxFrameBytes = fabricwire.MaxFrameBytes
 )
 
 // Roles accepted in the authentication frame.
@@ -67,9 +67,10 @@ func (e frameTooLargeError) Error() string {
 // errTruncatedFrame reports a connection that ended inside a frame.
 var errTruncatedFrame = errors.New("agent: truncated frame")
 
-// frameReader decodes length-prefixed frames from one connection. It never
-// allocates more than MaxFrameBytes and rejects larger frames before reading a
-// body.
+// frameReader decodes length-prefixed frames from one connection. The format is
+// fabricwire's, shared with the direct QUIC lane, so both carriers cannot drift
+// apart on the prefix width or the cap; this type only maps its errors onto the
+// diagnostics the session logs.
 type frameReader struct {
 	r *bufio.Reader
 }
@@ -77,19 +78,16 @@ type frameReader struct {
 // read returns the next frame body: either the authentication JSON object or
 // one complete v3 envelope, depending on how far the pipe has progressed.
 func (fr *frameReader) read() ([]byte, error) {
-	var header [LengthPrefixBytes]byte
-	if _, err := io.ReadFull(fr.r, header[:]); err != nil {
-		return nil, err
-	}
-	length := binary.BigEndian.Uint32(header[:])
-	if length < 1 || int64(length) > MaxFrameBytes {
-		return nil, frameTooLargeError{length: length}
-	}
-	body := make([]byte, length)
-	if _, err := io.ReadFull(fr.r, body); err != nil {
-		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
-			return nil, errTruncatedFrame
-		}
+	body, err := fabricwire.ReadFrame(fr.r)
+	var sizeErr fabricwire.FrameSizeError
+	switch {
+	case errors.As(err, &sizeErr):
+		return nil, frameTooLargeError{length: sizeErr.Length}
+	case errors.Is(err, fabricwire.ErrTruncatedFrame):
+		// Preserve the session's existing diagnostics for a carrier that ends
+		// mid-frame; io.EOF on a clean boundary stays io.EOF.
+		return nil, errTruncatedFrame
+	case err != nil:
 		return nil, err
 	}
 	return body, nil
@@ -97,8 +95,5 @@ func (fr *frameReader) read() ([]byte, error) {
 
 // encodeFrame prepends the length prefix to one frame body.
 func encodeFrame(body []byte) []byte {
-	frame := make([]byte, LengthPrefixBytes+len(body))
-	binary.BigEndian.PutUint32(frame, uint32(len(body)))
-	copy(frame[LengthPrefixBytes:], body)
-	return frame
+	return fabricwire.AppendFrame(nil, body)
 }

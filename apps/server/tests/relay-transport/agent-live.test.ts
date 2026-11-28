@@ -230,6 +230,44 @@ describe.runIf(agentBinary)('fabric-agent IPC (real Go agent)', () => {
     expect(closeReasons.length).toBe(1)
   })
 
+  it('keeps the pipe alive when a path message cannot be interpreted', async () => {
+    // Path negotiation is optional: the agent ignores a path message it cannot
+    // parse and keeps carrying envelopes. Only framing defects are fatal.
+    const availability = await probeFabricAgent({ CRADLE_FABRIC_AGENT_LOCATOR: locatorPath })
+    if (!availability.available) {
+      throw new Error(`agent unavailable: ${JSON.stringify(availability)}`)
+    }
+    const received: Uint8Array[] = []
+    const closeReasons: string[] = []
+    const pipe = new AgentEnvelopePipe({
+      locator: availability.locator,
+      target: {
+        mode: 'controller',
+        relayUrl: `http://127.0.0.1:${relayPort}`,
+        fabricId: 'fab-live',
+        nodeId: 'node-live',
+        linkId: 'link-path-control',
+        headers: { 'X-Cradle-Fabric-Proof': 'proof-path' },
+      },
+      onEnvelope: envelope => received.push(envelope),
+      onClose: event => closeReasons.push(event.reason),
+    })
+    await pipe.connect()
+
+    pipe.sendPathControl('link-path-control', new TextEncoder().encode('not-a-path-message'))
+    const outbound = envelopeFor({ fabricId: 'fab-live', nodeId: 'node-live', linkId: 'link-path-control' }, 3, 'after-bad-path-message')
+    pipe.send(outbound)
+
+    const deadline = Date.now() + 5_000
+    while (received.length === 0 && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 10))
+    }
+    expect(closeReasons).toEqual([])
+    expect(received.length).toBeGreaterThan(0)
+    expect(Buffer.from(received[0]!).equals(Buffer.from(outbound))).toBe(true)
+    pipe.close()
+  })
+
   it('refuses a wrong token without answering', async () => {
     const availability = await probeFabricAgent({ CRADLE_FABRIC_AGENT_LOCATOR: locatorPath })
     if (!availability.available) {

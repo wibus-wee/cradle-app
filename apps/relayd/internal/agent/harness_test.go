@@ -33,6 +33,14 @@ const (
 // address. Zero Config fields select the production defaults.
 func startAgent(t *testing.T, cfg Config) string {
 	t.Helper()
+	_, addr := startAgentWithConfig(t, cfg)
+	return addr
+}
+
+// startAgentWithConfig is startAgent for tests that also need the running agent,
+// for instance to observe or break its direct-path runtime.
+func startAgentWithConfig(t *testing.T, cfg Config) (*Agent, string) {
+	t.Helper()
 	cfg.Token = []byte(testToken)
 	if cfg.Logger == nil {
 		cfg.Logger = slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -59,7 +67,7 @@ func startAgent(t *testing.T, cfg Config) string {
 			t.Error("agent did not shut down")
 		}
 	})
-	return listener.Addr().String()
+	return runner, listener.Addr().String()
 }
 
 // nodeAuth is the authentication frame a Node pipe carries.

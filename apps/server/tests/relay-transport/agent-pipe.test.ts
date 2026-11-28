@@ -20,36 +20,40 @@ import { openEnvelopePipe } from '../../src/modules/relay-transport/envelope-pip
 /*
  * The fake agent below speaks apps/relayd/protocol/README.md § "Fabric agent
  * IPC" independently of the client: one length-prefixed JSON auth frame, then
- * length-prefixed v3 envelopes in both directions, plus `GET /healthz` on the
- * same port.
+ * length-prefixed frames whose type byte selects a complete v3 envelope (`3`)
+ * or a path-control message (`1`), plus `GET /healthz` on the same port.
  */
 
 const TOKEN = 'test-ipc-token'
 
-class EnvelopeLog {
-  private readonly items: Buffer[] = []
-  private readonly waiters: Array<(envelope: Buffer) => void> = []
+/** IPC frame type byte for a path-control frame; a v3 envelope starts with `3`. */
+const PATH_CONTROL_FRAME_TYPE = 1
+const ENVELOPE_FRAME_TYPE = 3
 
-  push(envelope: Buffer): void {
+class EnvelopeLog<T = Buffer> {
+  private readonly items: T[] = []
+  private readonly waiters: Array<(item: T) => void> = []
+
+  push(item: T): void {
     const waiter = this.waiters.shift()
     if (waiter) {
-      waiter(envelope)
+      waiter(item)
       return
     }
-    this.items.push(envelope)
+    this.items.push(item)
   }
 
-  wait(label: string): Promise<Buffer> {
+  wait(label: string): Promise<T> {
     const ready = this.items.shift()
-    if (ready) {
+    if (ready !== undefined) {
       return Promise.resolve(ready)
     }
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error(`fake agent never received ${label}`)), 5_000)
       timer.unref?.()
-      this.waiters.push((envelope) => {
+      this.waiters.push((item) => {
         clearTimeout(timer)
-        resolve(envelope)
+        resolve(item)
       })
     })
   }
@@ -58,8 +62,48 @@ class EnvelopeLog {
 interface FakeAgentConnection {
   auth: Record<string, unknown>
   envelopes: EnvelopeLog
+  /** Raw path-control frame bodies as received, for wire-shape assertions. */
+  pathControlFrames: Buffer[]
+  /** Decoded `{ linkId, payload }` per received path-control frame. */
+  pathControl: EnvelopeLog<FakePathMessage>
   socket: net.Socket
   sendEnvelope: (envelope: Uint8Array) => void
+  sendPathControl: (linkId: string, payload: Uint8Array) => void
+}
+
+interface FakePathMessage {
+  linkId: string
+  payload: Buffer
+}
+
+/** One path-control frame body: `type:u8 = 1`, `payloadLength:u16`, UTF-8 JSON. */
+function encodePathControlBody(linkId: string, payload: Uint8Array): Buffer {
+  const json = Buffer.from(JSON.stringify({
+    type: 'path-message',
+    linkId,
+    payload: Buffer.from(payload).toString('base64url'),
+  }), 'utf8')
+  const body = Buffer.allocUnsafe(3 + json.byteLength)
+  body[0] = PATH_CONTROL_FRAME_TYPE
+  body.writeUInt16BE(json.byteLength, 1)
+  json.copy(body, 3)
+  return body
+}
+
+/** Decode one path-control body the fake agent received; throws on broken framing. */
+function decodePathControlBody(body: Buffer): FakePathMessage {
+  if (body[0] !== PATH_CONTROL_FRAME_TYPE) {
+    throw new Error(`not a path-control frame: type ${body[0]}`)
+  }
+  const length = body.readUInt16BE(1)
+  if (3 + length !== body.byteLength) {
+    throw new Error(`path-control frame declares ${length} bytes in ${body.byteLength}`)
+  }
+  const message = JSON.parse(body.subarray(3).toString('utf8')) as { type?: string, linkId?: string, payload?: string }
+  if (message.type !== 'path-message' || typeof message.linkId !== 'string' || typeof message.payload !== 'string') {
+    throw new Error('not a path-message with a link id')
+  }
+  return { linkId: message.linkId, payload: Buffer.from(message.payload, 'base64url') }
 }
 
 interface FakeAgent {
@@ -128,10 +172,17 @@ async function startFakeAgent(options: FakeAgentOptions = {}): Promise<FakeAgent
       const connection: FakeAgentConnection = {
         auth: {},
         envelopes: new EnvelopeLog(),
+        pathControlFrames: [],
+        pathControl: new EnvelopeLog<FakePathMessage>(),
         socket,
         sendEnvelope: (envelope) => {
           if (!socket.destroyed) {
             socket.write(encodeFrame(envelope))
+          }
+        },
+        sendPathControl: (linkId, payload) => {
+          if (!socket.destroyed) {
+            socket.write(encodeFrame(encodePathControlBody(linkId, payload)))
           }
         },
       }
@@ -149,6 +200,11 @@ async function startFakeAgent(options: FakeAgentOptions = {}): Promise<FakeAgent
           }
           connection.auth = auth
           options.onAuth?.(connection, auth)
+          return
+        }
+        if (body[0] === PATH_CONTROL_FRAME_TYPE) {
+          connection.pathControlFrames.push(Buffer.from(body))
+          connection.pathControl.push(decodePathControlBody(body))
           return
         }
         connection.envelopes.push(Buffer.from(body))
@@ -234,6 +290,16 @@ function bytesOf(length: number, seed = 1): Uint8Array {
   return bytes
 }
 
+/**
+ * Bytes the pipe must treat as one complete v3 envelope: the frame type byte
+ * is the version byte `3`. Everything after it is opaque to the agent.
+ */
+function envelopeBytes(length: number, seed = 1): Uint8Array {
+  const bytes = bytesOf(length, seed)
+  bytes[0] = ENVELOPE_FRAME_TYPE
+  return bytes
+}
+
 async function waitUntil(predicate: () => boolean, label: string): Promise<void> {
   const deadline = Date.now() + 5_000
   while (Date.now() < deadline) {
@@ -255,17 +321,25 @@ function withTimeout<T>(promise: Promise<T>, label: string): Promise<T> {
   ])
 }
 
-function closeWatcher(): { callbacks: EnvelopePipeCallbacks, envelopes: Buffer[], closed: () => Promise<EnvelopePipeCloseEvent> } {
+function closeWatcher(): {
+  callbacks: EnvelopePipeCallbacks
+  envelopes: Buffer[]
+  pathControl: Array<{ linkId: string, payload: Buffer }>
+  closed: () => Promise<EnvelopePipeCloseEvent>
+} {
   const envelopes: Buffer[] = []
+  const pathControl: Array<{ linkId: string, payload: Buffer }> = []
   let resolveClose: (event: EnvelopePipeCloseEvent) => void = () => {}
   const closed = new Promise<EnvelopePipeCloseEvent>((resolve) => {
     resolveClose = resolve
   })
   return {
     envelopes,
+    pathControl,
     closed: () => closed,
     callbacks: {
       onEnvelope: envelope => envelopes.push(Buffer.from(envelope)),
+      onPathControl: (linkId, payload) => pathControl.push({ linkId, payload: Buffer.from(payload) }),
       onClose: event => resolveClose(event),
     },
   }
@@ -314,12 +388,12 @@ describe('fabric agent envelope pipe', () => {
       headers: { 'x-cradle-fabric-certificate': 'cert', 'x-cradle-fabric-proof': 'proof' },
     })
 
-    const outbound = bytesOf(4096, 3)
+    const outbound = envelopeBytes(4096, 3)
     pipe.send(outbound)
     const delivered = await connection.envelopes.wait('the outbound envelope')
     expect(delivered.equals(Buffer.from(outbound))).toBe(true)
 
-    const inbound = bytesOf(8192, 7)
+    const inbound = envelopeBytes(8192, 7)
     connection.sendEnvelope(inbound)
     await waitUntil(() => watcher.envelopes.length === 1, 'the inbound envelope')
     expect(watcher.envelopes[0].equals(Buffer.from(inbound))).toBe(true)
@@ -425,7 +499,7 @@ describe('fabric agent envelope pipe', () => {
   it('surfaces a close after envelopes have flowed as a normal link death', async () => {
     const agent = await startFakeAgent({
       onAuth: (connection) => {
-        connection.sendEnvelope(bytesOf(32, 17))
+        connection.sendEnvelope(envelopeBytes(32, 17))
         setTimeout(() => connection.socket.destroy(), 20).unref?.()
       },
     })
@@ -618,6 +692,188 @@ describe('fabric agent envelope pipe', () => {
       expect(present.locator.port).toBe(agent.port)
       expect(present.locator.token).toBe(TOKEN)
     }
+    await agent.close()
+  })
+
+  it('carries path-control payloads byte-identically in both directions', async () => {
+    const agent = await startFakeAgent()
+    const watcher = closeWatcher()
+    const pipe = await openEnvelopePipe({
+      target: nodeTarget('http://127.0.0.1:8787'),
+      callbacks: watcher.callbacks,
+      env: { [FABRIC_AGENT_LOCATOR_ENV]: await writeLocator(agent.port) },
+    })
+    const connection = await waitForAuth(agent)
+
+    const outbound = bytesOf(64, 21)
+    pipe.sendPathControl('link-1', outbound)
+    const delivered = await connection.pathControl.wait('the outbound path-control payload')
+    expect(delivered.linkId).toBe('link-1')
+    expect(delivered.payload.equals(Buffer.from(outbound))).toBe(true)
+
+    // Wire shape: type `1`, big-endian JSON length, UTF-8 JSON wrapper naming
+    // the link whose session must carry the opaque base64url payload.
+    const frame = connection.pathControlFrames[0]!
+    expect(frame[0]).toBe(PATH_CONTROL_FRAME_TYPE)
+    expect(frame.readUInt16BE(1)).toBe(frame.byteLength - 3)
+    expect(JSON.parse(frame.subarray(3).toString('utf8'))).toEqual({
+      type: 'path-message',
+      linkId: 'link-1',
+      payload: Buffer.from(outbound).toString('base64url'),
+    })
+
+    const inbound = bytesOf(96, 22)
+    connection.sendPathControl('link-2', inbound)
+    await waitUntil(() => watcher.pathControl.length === 1, 'the inbound path-control payload')
+    // A node pipe multiplexes links, so the frame's own link id reaches the
+    // caller for routing.
+    expect(watcher.pathControl[0]!.linkId).toBe('link-2')
+    expect(watcher.pathControl[0]!.payload.equals(Buffer.from(inbound))).toBe(true)
+    // A path-control frame is never mistaken for an envelope.
+    expect(watcher.envelopes).toEqual([])
+
+    pipe.close()
+    await agent.close()
+  })
+
+  it('carries a maximum-size path-control payload', async () => {
+    const agent = await startFakeAgent()
+    const pipe = await openEnvelopePipe({
+      target: nodeTarget('http://127.0.0.1:8787'),
+      callbacks: closeWatcher().callbacks,
+      env: { [FABRIC_AGENT_LOCATOR_ENV]: await writeLocator(agent.port) },
+    })
+    const connection = await waitForAuth(agent)
+
+    // 8 KiB of payload becomes ~11 KiB of base64url JSON, which must stay well
+    // inside the frame cap: the JSON length is not the payload bound.
+    const payload = bytesOf(8 * 1024, 31)
+    pipe.sendPathControl('link-1', payload)
+    const delivered = await connection.pathControl.wait('the maximum-size payload')
+    expect(delivered.payload.equals(Buffer.from(payload))).toBe(true)
+
+    const inbound = bytesOf(8 * 1024, 32)
+    const watcher = closeWatcher()
+    const inboundPipe = new AgentEnvelopePipe({
+      ...watcher.callbacks,
+      locator: { path: 'inline', port: agent.port, token: TOKEN },
+      target: nodeTarget('http://127.0.0.1:8787'),
+    })
+    await inboundPipe.connect()
+    await waitUntil(() => agent.connections.length === 2, 'the second IPC connection')
+    agent.connections[1]!.sendPathControl('link-9', inbound)
+    await waitUntil(() => watcher.pathControl.length === 1, 'the maximum-size inbound payload')
+    expect(watcher.pathControl[0]!.linkId).toBe('link-9')
+    expect(watcher.pathControl[0]!.payload.equals(Buffer.from(inbound))).toBe(true)
+
+    pipe.close()
+    inboundPipe.close()
+    await agent.close()
+  })
+
+  it('closes a controller pipe when a path-control frame names another link', async () => {
+    const agent = await startFakeAgent()
+    const watcher = closeWatcher()
+    const pipe = await openEnvelopePipe({
+      target: {
+        mode: 'controller',
+        relayUrl: 'http://127.0.0.1:8787',
+        fabricId: 'fabric-1',
+        nodeId: 'node-1',
+        linkId: 'link-owned',
+        headers: {},
+      },
+      callbacks: watcher.callbacks,
+      env: { [FABRIC_AGENT_LOCATOR_ENV]: await writeLocator(agent.port) },
+    })
+    expect(pipe.transport).toBe('agent')
+    const connection = await waitForAuth(agent)
+
+    connection.sendPathControl('link-owned', bytesOf(32, 41))
+    await waitUntil(() => watcher.pathControl.length === 1, 'the matching path-control payload')
+    expect(watcher.pathControl[0]!.linkId).toBe('link-owned')
+
+    connection.sendPathControl('link-someone-else', bytesOf(32, 42))
+    const event = await withTimeout(watcher.closed(), 'the mismatched link close')
+    expect(event.reason).toContain('names link "link-someone-else" on the "link-owned" pipe')
+    expect(watcher.pathControl).toHaveLength(1)
+
+    await agent.close()
+  })
+
+  it('drops path-control payloads on a direct WebSocket pipe', async () => {
+    const relay = await startMockRelay()
+    const watcher = closeWatcher()
+    const pipe = await openEnvelopePipe({
+      target: nodeTarget(relay.url),
+      callbacks: watcher.callbacks,
+      env: {},
+      logger: { warn: vi.fn() },
+      fallbackState: { lastReportedAt: null },
+    })
+    expect(pipe.transport).toBe('websocket')
+
+    pipe.sendPathControl('link-1', bytesOf(32, 23))
+    const envelope = bytesOf(128, 24)
+    pipe.send(envelope)
+    await waitUntil(() => relay.received.length === 1, 'the relay envelope')
+    // Without an agent there is no direct path, so nothing crosses the socket
+    // and the callback stays silent.
+    expect(relay.received[0]!.equals(Buffer.from(envelope))).toBe(true)
+    await new Promise(resolve => setTimeout(resolve, 20))
+    expect(relay.received).toHaveLength(1)
+    expect(watcher.pathControl).toEqual([])
+
+    pipe.close()
+    await relay.close()
+  })
+
+  it('closes the pipe on an unknown IPC frame type', async () => {
+    const agent = await startFakeAgent({
+      onAuth: (connection) => {
+        connection.socket.write(encodeFrame(Buffer.from([7, 0, 1, 2])))
+      },
+    })
+    const watcher = closeWatcher()
+    const pipe = new AgentEnvelopePipe({
+      ...watcher.callbacks,
+      locator: { path: 'inline', port: agent.port, token: TOKEN },
+      target: nodeTarget('http://127.0.0.1:8787'),
+    })
+
+    await pipe.connect()
+    const event = await withTimeout(watcher.closed(), 'the unknown frame type close')
+    expect(event.reason).toContain('frame type 7 is unknown')
+    expect(watcher.envelopes).toEqual([])
+    expect(watcher.pathControl).toEqual([])
+
+    await agent.close()
+  })
+
+  it('closes the pipe on a malformed path-control payload', async () => {
+    const agent = await startFakeAgent({
+      onAuth: (connection) => {
+        // A well-formed frame whose JSON is not an addressed path-message.
+        const json = Buffer.from('{"type":"something-else"}', 'utf8')
+        const body = Buffer.allocUnsafe(3 + json.byteLength)
+        body[0] = PATH_CONTROL_FRAME_TYPE
+        body.writeUInt16BE(json.byteLength, 1)
+        json.copy(body, 3)
+        connection.socket.write(encodeFrame(body))
+      },
+    })
+    const watcher = closeWatcher()
+    const pipe = new AgentEnvelopePipe({
+      ...watcher.callbacks,
+      locator: { path: 'inline', port: agent.port, token: TOKEN },
+      target: nodeTarget('http://127.0.0.1:8787'),
+    })
+
+    await pipe.connect()
+    const event = await withTimeout(watcher.closed(), 'the malformed path-control close')
+    expect(event.reason).toContain('is not a path-message message with a link id')
+    expect(watcher.pathControl).toEqual([])
+
     await agent.close()
   })
 

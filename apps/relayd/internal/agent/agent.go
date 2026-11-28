@@ -1,7 +1,6 @@
 // Package agent implements the per-machine fabric-agent: a credential-free
 // forwarding hop that copies whole Fabric v3 envelopes between a loopback IPC
-// pipe owned by the Cradle Server and a relayd WebSocket the agent dials
-// itself.
+// pipe owned by the Cradle Server and whichever carrier reaches the peer.
 //
 // The agent never decrypts, never holds Fabric keys, and never signs. It reads
 // only the cleartext v3 header (route, kind, priority, stream, lengths) so it
@@ -10,7 +9,12 @@
 // one length-prefixed JSON authentication frame, then one complete v3 envelope
 // per frame in both directions.
 //
-// Reconnection belongs to the Cradle Server: a pipe that loses either socket
+// Envelopes normally travel over a relayd WebSocket the agent dials itself, but
+// two agents may also negotiate a direct QUIC path and move a link's envelopes
+// there without losing or reordering one; path.go holds that state machine and
+// § "Direct paths" holds the contract.
+//
+// Reconnection belongs to the Cradle Server: a pipe that loses either carrier
 // ends, and the client opens a fresh connection with freshly signed headers.
 package agent
 
@@ -23,10 +27,12 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/netip"
 	"sync"
 	"time"
 
 	"github.com/cradle/relayd/internal/fabricwire"
+	"github.com/cradle/relayd/internal/stunclient"
 )
 
 const (
@@ -62,6 +68,27 @@ type Config struct {
 	// Logger receives operator diagnostics. Nil logs to slog's default.
 	Logger *slog.Logger
 
+	// RelayOnly disables direct paths entirely: the agent never binds UDP,
+	// never negotiates, and every envelope stays on the relayd WebSocket. It is
+	// the CRADLE_FABRIC_AGENT_UDP=off switch, and it reproduces the relayd-only
+	// behaviour the agent had before direct paths existed.
+	RelayOnly bool
+	// UDPListenAddr is the address the shared UDP socket binds to, "host:port"
+	// with ":0" selecting an ephemeral port on every interface. Probing and
+	// every QUIC lane use this one socket, so its port is the port candidates
+	// advertise.
+	UDPListenAddr string
+	// STUNServer overrides the STUN endpoint derived from the relay URL, for a
+	// deployment that serves STUN somewhere else.
+	STUNServer netip.AddrPort
+	// STUNProbe tunes the binding exchange. Zero values select the defaults.
+	STUNProbe stunclient.Config
+	// KeepaliveInterval is how often a link that switched to a direct path
+	// refreshes its relayd socket so relayd's idle window never expires it.
+	// Zero selects one minute. A negative value disables keepalives, which is
+	// only useful in tests that drive the relay path themselves.
+	KeepaliveInterval time.Duration
+
 	// tokenDigest is the SHA-256 of Token, precomputed by normalize so the
 	// per-connection comparison is constant time and length independent.
 	tokenDigest [32]byte
@@ -89,6 +116,9 @@ func (c Config) normalize() (Config, error) {
 	if c.WriteTimeout <= 0 {
 		c.WriteTimeout = defaultWriteTimeout
 	}
+	if c.KeepaliveInterval == 0 {
+		c.KeepaliveInterval = defaultKeepaliveInterval
+	}
 	if c.Logger == nil {
 		c.Logger = slog.Default()
 	}
@@ -109,10 +139,19 @@ func (c Config) tokenMatches(candidate string) bool {
 }
 
 // Agent accepts IPC pipes on one loopback listener and bridges each one to
-// relayd.
+// relayd, or to a direct QUIC lane when both agents negotiate one.
 type Agent struct {
 	cfg    Config
 	logger *slog.Logger
+
+	// rootCtx is the Serve context. The direct-path runtime outlives individual
+	// pipes, so its reachability refresh is bound to the agent's lifetime rather
+	// than to the link that first needed it.
+	rootCtx context.Context
+
+	directMu  sync.Mutex
+	direct    *directRuntime
+	directErr error
 
 	wg sync.WaitGroup
 }
@@ -149,6 +188,9 @@ func Listen() (net.Listener, error) {
 func (a *Agent) Serve(ctx context.Context, listener net.Listener) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	a.directMu.Lock()
+	a.rootCtx = ctx
+	a.directMu.Unlock()
 	stop := context.AfterFunc(ctx, func() { _ = listener.Close() })
 	defer stop()
 
@@ -171,6 +213,8 @@ func (a *Agent) Serve(ctx context.Context, listener net.Listener) error {
 
 	cancel()
 	a.wg.Wait()
+	// Every pipe has ended, so nothing can be using a lane any more.
+	a.closeDirectPaths()
 	return acceptErr
 }
 
@@ -195,7 +239,7 @@ func (a *Agent) handle(ctx context.Context, nc net.Conn) {
 
 	pipeCtx, cancelPipe := context.WithCancel(ctx)
 	defer cancelPipe()
-	s := newSession(a.cfg, nc, reader, cancelPipe)
+	s := newSession(a.cfg, a, nc, reader, cancelPipe)
 	if err := s.serve(pipeCtx); err != nil && !errors.Is(err, errTokenMismatch) {
 		a.logger.Debug("fabric agent pipe ended", "remote", nc.RemoteAddr().String(), "error", err)
 	}

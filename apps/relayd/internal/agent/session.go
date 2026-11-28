@@ -24,8 +24,14 @@ var (
 
 // session is one IPC pipe and the relayd socket it owns. It carries two
 // bounded envelope queues — one per direction — and no reconnection state.
+//
+// The IPC connection is no longer the only carrier: each link may also own a
+// direct QUIC lane, and paths decides which carrier an envelope uses. The
+// relayd socket stays open either way, because revocation and peer-close
+// notification still arrive there.
 type session struct {
-	cfg Config
+	cfg   Config
+	agent *Agent
 
 	nc     net.Conn
 	frames *frameReader
@@ -34,8 +40,14 @@ type session struct {
 	target relayTarget
 	ws     *websocket.Conn
 
-	out *fabricwire.Queue
-	in  *fabricwire.Queue
+	out   *fabricwire.Queue
+	in    *fabricwire.Queue
+	paths *pathManager
+
+	// bg tracks the per-link goroutines a direct path adds: the lane reader,
+	// the outbound switch, the offer loop, and the accept race. They all end
+	// once the session is cancelled, and serve waits for them.
+	bg sync.WaitGroup
 
 	done   chan struct{}
 	once   sync.Once
@@ -44,9 +56,10 @@ type session struct {
 
 // newSession prepares one connection. reader already holds any bytes the
 // dispatcher peeked, so no frame is lost between health probing and IPC.
-func newSession(cfg Config, nc net.Conn, reader *bufio.Reader, cancel context.CancelFunc) *session {
-	return &session{
+func newSession(cfg Config, parent *Agent, nc net.Conn, reader *bufio.Reader, cancel context.CancelFunc) *session {
+	s := &session{
 		cfg:    cfg,
+		agent:  parent,
 		nc:     nc,
 		frames: &frameReader{r: reader},
 		out:    fabricwire.NewQueue(cfg.MaxQueuedEnvelopes, cfg.MaxQueuedBytes, MaxFrameBytes, cfg.Metrics),
@@ -54,6 +67,15 @@ func newSession(cfg Config, nc net.Conn, reader *bufio.Reader, cancel context.Ca
 		done:   make(chan struct{}),
 		cancel: cancel,
 	}
+	s.paths = newPathManager(s)
+	return s
+}
+
+// directRuntime is the shared direct-path runtime for this pipe's relay, or nil
+// when direct paths are disabled or could not be set up. A nil runtime is the
+// relayd-only behaviour: the link never negotiates.
+func (s *session) directRuntime() *directRuntime {
+	return s.agent.directRuntime(s.auth.RelayURL)
 }
 
 // serve runs the pipe from authentication to teardown: one JSON frame in,
@@ -73,10 +95,18 @@ func (s *session) serve(ctx context.Context) error {
 			loop(ctx)
 		}()
 	}
+	if s.cfg.KeepaliveInterval > 0 {
+		s.bg.Add(1)
+		go func() {
+			defer s.bg.Done()
+			s.paths.keepaliveLoop(ctx, s.cfg.KeepaliveInterval)
+		}()
+	}
 	s.readIPC(ctx)
 	s.close()
 	cancel()
 	wg.Wait()
+	s.bg.Wait()
 	return nil
 }
 
@@ -129,8 +159,9 @@ func (s *session) authenticate(ctx context.Context) error {
 	return nil
 }
 
-// readIPC is the only reader of the IPC socket. It forwards envelopes into the
-// relay queue, blocking while that queue is saturated instead of dropping.
+// readIPC is the only reader of the IPC socket. It dispatches on the first body
+// byte — a v3 envelope or a path-control frame — and hands envelopes to their
+// link, blocking while a carrier is saturated instead of dropping.
 func (s *session) readIPC(ctx context.Context) {
 	for {
 		body, err := s.frames.read()
@@ -138,17 +169,30 @@ func (s *session) readIPC(ctx context.Context) {
 			s.fail("ipc_read_failed", err)
 			return
 		}
-		env, err := fabricwire.ParseEnvelope(body, MaxFrameBytes)
-		if err != nil {
-			s.fail("invalid_envelope", err)
-			return
-		}
-		if !s.routeMatches(env) {
-			s.fail("route_mismatch", fmt.Errorf("envelope %s/%s/%s does not belong to this pipe", env.FabricID, env.NodeID, env.LinkID))
-			return
-		}
-		if err := s.out.EnqueueWait(ctx, s.done, fabricwire.NewItem(body), env.Priority, env.StreamID); err != nil {
-			s.fail("ipc_enqueue_failed", err)
+		switch body[0] {
+		case pathFrameType:
+			// A path message the agent cannot interpret is ignored; a framing
+			// defect is fatal, like any other malformed frame.
+			if err := s.handlePathFrame(ctx, body); err != nil {
+				s.fail("invalid_path_frame", err)
+				return
+			}
+		case fabricwire.ProtocolVersion:
+			env, err := fabricwire.ParseEnvelope(body, MaxFrameBytes)
+			if err != nil {
+				s.fail("invalid_envelope", err)
+				return
+			}
+			if !s.routeMatches(env) {
+				s.fail("route_mismatch", fmt.Errorf("envelope %s/%s/%s does not belong to this pipe", env.FabricID, env.NodeID, env.LinkID))
+				return
+			}
+			if err := s.paths.routeOutbound(ctx, env, body); err != nil {
+				s.fail("ipc_route_failed", err)
+				return
+			}
+		default:
+			s.fail("invalid_frame_type", fmt.Errorf("IPC frame type %d is neither a v3 envelope nor path control", body[0]))
 			return
 		}
 	}
@@ -168,6 +212,9 @@ func (s *session) writeRelay(ctx context.Context) {
 			s.fail("relay_write_failed", err)
 			return
 		}
+		// Only now is the envelope behind us: a link's switch barrier may not
+		// be queued before every envelope ahead of it has left this socket.
+		s.paths.relayWrote(item.Tag)
 	}
 }
 
@@ -193,11 +240,22 @@ func (s *session) readRelay(ctx context.Context) {
 			s.fail("route_mismatch", fmt.Errorf("envelope %s/%s/%s does not belong to this pipe", env.FabricID, env.NodeID, env.LinkID))
 			return
 		}
-		if err := s.in.EnqueueWait(ctx, s.done, fabricwire.NewItem(encodeFrame(data)), env.Priority, env.StreamID); err != nil {
+		if env.Kind == fabricwire.KindLinkSwitch {
+			// A barrier is addressed to this agent, never to its Cradle Server.
+			s.paths.peerBarrier(ctx, env)
+			continue
+		}
+		if err := s.enqueueIn(ctx, data, env.Priority, env.StreamID); err != nil {
 			s.fail("relay_enqueue_failed", err)
 			return
 		}
 	}
+}
+
+// enqueueIn queues one envelope body for the IPC writer, length-prefixed on the
+// way out. Both carriers call it, so a body is framed in exactly one place.
+func (s *session) enqueueIn(ctx context.Context, body []byte, priority, streamID string) error {
+	return s.in.EnqueueWait(ctx, s.done, fabricwire.NewItem(encodeFrame(body)), priority, streamID)
 }
 
 // writeIPC is the only writer of the IPC socket.
@@ -246,6 +304,14 @@ func (s *session) fail(reason string, err error) {
 // close tears both sockets down exactly once. The IPC pipe carries no close
 // frame, so ending the connection is the whole signal; the relayd socket is
 // closed with a WebSocket close handshake so relayd reaps the link promptly.
+// close tears both sockets down exactly once. The IPC pipe carries no close
+// frame, so ending the connection is the whole signal; the relayd socket is
+// closed with a WebSocket close handshake so relayd reaps the link promptly.
+//
+// Order matters: the queues and the cancellation go first so every producer
+// blocked on a carrier wakes up, and only then are the lanes closed. Closing a
+// lane first would leave a goroutine holding a link lock while it waits for
+// queue space that this same function is about to stop draining.
 func (s *session) close() {
 	s.once.Do(func() {
 		_ = s.nc.Close()
@@ -254,6 +320,8 @@ func (s *session) close() {
 		s.out.Close()
 		s.in.Close()
 		close(s.done)
+		// Lanes die with the pipe: a path never outlives the link it carries.
+		s.paths.close()
 	})
 }
 

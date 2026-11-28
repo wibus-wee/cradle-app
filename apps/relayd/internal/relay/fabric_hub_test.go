@@ -183,6 +183,43 @@ func TestFabricHubRemoveNodeClosesNodeAndBothLinkDirections(t *testing.T) {
 	}
 }
 
+// The path-switch barrier is an ordinary control envelope to relayd: it routes
+// by link and the payload must reach the Node byte for byte, because only the
+// two agents are allowed to read it.
+func TestFabricHubForwardsPathSwitchEnvelopeUnchanged(t *testing.T) {
+	h := newFabricLifetimeHarness(t, FabricHubConfig{})
+	node := h.connectNode(t)
+	h.openLink(t, "link-switch")
+	controller := h.claimLink(t, "link-switch")
+
+	payload := []byte(`{"version":1,"switchingFromSeq":1024}`)
+	frame, err := fabricwire.Encode(fabricwire.Envelope{
+		Version: fabricwire.ProtocolVersion, FabricID: "fab-a", NodeID: "node-a", LinkID: "link-switch",
+		Seq: 1024, Kind: fabricwire.KindLinkSwitch, Priority: fabricwire.PriorityControl, Payload: payload,
+	}, 1024)
+	if err != nil {
+		t.Fatalf("encoding path switch: %v", err)
+	}
+	if err := controller.Write(t.Context(), websocket.MessageBinary, frame); err != nil {
+		t.Fatalf("controller write: %v", err)
+	}
+
+	got := readFabricFrame(t, node)
+	if got.Kind != fabricwire.KindLinkSwitch {
+		t.Fatalf("kind = %q, want %q", got.Kind, fabricwire.KindLinkSwitch)
+	}
+	if got.Priority != fabricwire.PriorityControl {
+		t.Fatalf("priority = %q, want %q", got.Priority, fabricwire.PriorityControl)
+	}
+	if got.LinkID != "link-switch" || got.Seq != 1024 {
+		t.Fatalf("envelope = %#v", got)
+	}
+	if string(got.Payload) != string(payload) {
+		t.Fatalf("payload = %q, want %q", got.Payload, payload)
+	}
+	h.requireLinkAlive(t, "link-switch")
+}
+
 func dialFabricController(t *testing.T, baseURL, linkID string) *websocket.Conn {
 	t.Helper()
 	ws, _, err := websocket.Dial(t.Context(), baseURL+"/controller/"+linkID, nil)

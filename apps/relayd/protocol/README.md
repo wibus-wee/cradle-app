@@ -123,7 +123,7 @@ payload bytes:
 | Offset | Bytes | Field |
 | --- | ---: | --- |
 | 0 | 1 | Version, always `3`. |
-| 1 | 1 | Kind: `1` link open, `2` link ready, `3` data, `4` peer closed, `5` relay error. |
+| 1 | 1 | Kind: `1` link open, `2` link ready, `3` data, `4` peer closed, `5` relay error, `6` path switch. |
 | 2 | 1 | Priority: `1` control or `2` data. |
 | 3 | 1 | Reserved, zero. |
 | 4 | 2 | Fabric id byte length. |
@@ -190,6 +190,7 @@ Encrypted inner frames use these layouts:
 | Stream acknowledgement | 4 | `streamIdLength:u16`, `ackedBytes:u32`, `streamId` |
 | Stream close | 5 | `streamIdLength:u16`, `reasonLength:u16`, `streamId`, optional `reason` |
 | Zstandard stream data | 7 | `streamIdLength:u16`, `streamByteOffset:u32`, `uncompressedBytes:u32`, `streamId`, compressed data |
+| Path control | 6 | `payloadLength:u16`, opaque agent-to-agent payload |
 
 Each row starts with its one-byte kind code. `streamByteOffset` and
 `ackedBytes` are cumulative uncompressed-byte positions, not frame counters.
@@ -344,3 +345,132 @@ connection whose first four bytes are `GET ` receives
 `HTTP/1.1 200 OK`, `content-length: 2`, `connection: close`, then `ok`, instead
 of being read as IPC. Supervisors restart the agent with backoff; a restarting
 agent drops every link pipe, and clients fall back per their own policy.
+
+## Direct paths
+
+A link's envelopes may travel over a direct QUIC connection instead of the
+relayd WebSocket when both endpoints can reach each other over UDP. relayd
+stays authoritative for link issuance and revocation, and the Fabric Session v2
+handshake is bit-identical on every path: the `linkId` remains the HKDF salt,
+and no path decision changes ciphertext.
+
+Path selection happens once, before any stream data flows. Agents negotiate
+with each other; the Cradle Servers only carry their messages, because the
+agents hold no keys.
+
+### Envelope kind 6, path switch
+
+Kind `6` is a control-priority envelope whose payload is UTF-8 JSON:
+
+```json
+{ "version": 1, "switchingFromSeq": 1024 }
+```
+
+An agent sends it over the path it is leaving, at the sequence number it is
+leaving from, and then sends every later envelope over the new path. A
+receiving agent must not forward this envelope to its Cradle Server. It must
+buffer envelopes that arrive on the new path until the barrier arrives on the
+old path, then release them in order. Because the old path preserves order,
+this makes the switch lossless and keeps the session's strict byte ordering
+intact without any replay or deduplication machinery.
+
+relayd forwards kind `6` like any other envelope: it validates the header and
+routes it by `linkId`, and never inspects the payload.
+
+Buffering on the new path is bounded at 64 envelopes or 4 MiB. A receiver that
+reaches the bound is not merely slow: the barrier is written immediately behind
+the switch point, so a link still waiting for it at that point has an old path
+that died before the barrier crossed. It fails the link closed instead of
+buffering further, because the session tolerates no loss and there is nothing to
+resume from.
+
+### Keeping the old path alive
+
+After a switch the relayd WebSocket carries no data, and relayd expires a
+claimed link that sees no envelope in either direction for `LinkIdleTimeout`
+(five minutes by default). The agent therefore refreshes the path it left: while
+a link's envelopes travel over the direct path, and the relayd socket has been
+idle for one minute, it sends one control-priority kind `6` envelope whose
+payload is `{"version":1,"keepalive":true}`.
+
+A keepalive is a liveness signal for relayd, not a path probe. A receiving agent
+consumes it: it is not a switch barrier, it never reaches the Cradle Server, and
+it does not disturb the switch state in either direction. The interval is far
+shorter than the shortest idle window an operator can configure in practice, so
+a healthy direct-path link is never revoked mid-conversation.
+
+### Agent path control over IPC
+
+Inside the established agent IPC connection (see "Fabric agent IPC"), a frame
+whose first body byte is `1` instead of the v3 version byte `3` is a path
+control frame:
+
+| Offset | Bytes | Field |
+| --- | ---: | --- |
+| 0 | 1 | Frame type, `1` for path control. |
+| 1 | 2 | JSON byte length. |
+| 3 | n | UTF-8 JSON `{ "type": "path-message", "linkId": "...", "payload": "<base64url>" }`. |
+
+Both sides send these frames only after authentication succeeded. `linkId`
+names the Fabric link the payload belongs to; it is required on a node pipe,
+which multiplexes every link, and must match the authenticated link on a
+controller pipe. The Cradle Server relays each payload verbatim through that
+link's encrypted session as inner kind `6`; the peer's Cradle Server relays it
+to its own agent the same way, addressed to the same `linkId`.
+
+Framing defects are protocol errors and close the connection, like any other
+malformed frame. A path *message* the agent cannot interpret is different: the
+agent must ignore it and keep the link on the relayd path.
+
+### Path messages
+
+Payloads carried by inner kind `6` are UTF-8 JSON, at most 8 KiB:
+
+```json
+{
+  "version": 1,
+  "type": "offer" | "accept" | "decline",
+  "natClass": "easy" | "hard" | "unknown",
+  "quicKey": "<base64url Ed25519 public key>",
+  "candidates": [{ "kind": "lan" | "stun" | "ipv6", "addr": "1.2.3.4:5678" }],
+  "switchFromSeq": 1024
+}
+```
+
+The Controller's agent sends `offer` with its candidates and QUIC key once the
+session is ready. The Node's agent answers `accept` while it starts punching,
+or `decline` when it has no usable candidate or is not permitted to use UDP.
+`switchFromSeq` appears on `offer`/`accept` and is only advisory: the sender of
+a direction decides its own switch point, because each direction numbers its
+own envelopes.
+
+`quicKey` is the agent's Ed25519 key for the QUIC handshake, generated per
+agent process. It is delivered only inside an already end-to-end-encrypted
+session frame, so pinning the QUIC certificate to it is as strong as the
+session that carried it. This replaces the X25519-to-Ed25519 birational
+conversion considered in the design notes: no new PKI, no conversion edge
+cases, and the same authenticated-exchange guarantee.
+
+Candidates never reach relayd. Only the two agents and their Cradle Servers
+see them.
+
+### QUIC profile
+
+- One QUIC connection per link: a single bidirectional stream carrying
+  length-prefixed v3 envelopes, preserving the ordering the session requires.
+- TLS 1.3 with a self-signed certificate whose public key must equal the
+  peer's `quicKey`; ALPN `cradle-fabric/1`. A certificate that does not match
+  aborts the path, never the link.
+- No 0-RTT. quic-go connection migration stays enabled for network changes
+  inside a live link.
+- Path death after a successful switch is a link death: the link fails closed
+  under the existing no-replay contract. Re-establishment races all paths
+  again.
+
+### STUN
+
+relayd answers RFC 5389 binding requests on a UDP listener, by default on the
+same port number as its HTTP listener so clients can derive it from
+`relayUrl`. The agent uses it to learn its public mapping and to classify
+whether that mapping varies by destination (easy versus hard NAT). No
+candidate or mapping is published to the relayd directory in this milestone.

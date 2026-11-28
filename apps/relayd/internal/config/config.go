@@ -3,12 +3,22 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net"
+	"strconv"
 	"time"
 )
 
 type Config struct {
-	ListenAddr         string
-	PublicURL          string
+	ListenAddr string
+	PublicURL  string
+	// STUNListen is the UDP address of the STUN binding responder. Empty
+	// selects the ListenAddr host and port over UDP, so agents can derive the
+	// public mapping address from relayUrl without extra configuration.
+	STUNListen string
+	// STUNDisabled turns the STUN responder off. STUN only saves agents a
+	// round trip through a third-party discovery service, so a deployment that
+	// does not want a second listening port can drop it.
+	STUNDisabled       bool
 	FabricDatabasePath string
 	ReadTimeout        time.Duration
 	WriteTimeout       time.Duration
@@ -47,6 +57,26 @@ func (c Config) Validate() error {
 	}
 	if c.MaxQueuedBytes <= 0 {
 		return fmt.Errorf("max queued bytes must be positive")
+	}
+	if !c.STUNDisabled && c.STUNListen != "" {
+		if err := validateUDPListen(c.STUNListen); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateUDPListen rejects a STUN address that cannot be bound. The port is
+// the part clients derive from relayUrl, so a typo in it silently breaks
+// discovery; the host stays unvalidated because a deployment may legitimately
+// bind by name.
+func validateUDPListen(address string) error {
+	_, port, err := net.SplitHostPort(address)
+	if err != nil {
+		return fmt.Errorf("stun listen address %q: %w", address, err)
+	}
+	if _, err := strconv.ParseUint(port, 10, 16); err != nil {
+		return fmt.Errorf("stun listen address %q: port must be a number from 0 to 65535", address)
 	}
 	return nil
 }

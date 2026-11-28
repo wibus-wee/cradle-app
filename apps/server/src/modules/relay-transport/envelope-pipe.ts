@@ -24,6 +24,11 @@ export interface EnvelopePipeCloseEvent {
 export interface EnvelopePipeCallbacks {
   /** One complete Fabric v3 envelope, viewed in place where the transport allows. */
   onEnvelope: (envelope: Uint8Array) => void
+  /**
+   * One opaque path-negotiation payload from the local agent, addressed to the
+   * link it belongs to. Transports with no path-control channel never call it.
+   */
+  onPathControl?: (linkId: string, payload: Uint8Array) => void
   /** Fired at most once, and never after an explicit `close()` or a failed `connect()`. */
   onClose: (event: EnvelopePipeCloseEvent) => void
 }
@@ -40,6 +45,12 @@ export interface EnvelopePipe {
   connect: () => Promise<void>
   /** Queue one complete envelope. No-op before `connect()` resolves or after close. */
   send: (envelope: Uint8Array) => void
+  /**
+   * Queue one opaque path-negotiation payload for `linkId` at the local agent.
+   * A transport without a path-control channel drops it: path negotiation is an
+   * agent-only concern, so losing it never affects the link.
+   */
+  sendPathControl: (linkId: string, payload: Uint8Array) => void
   /**
    * Close now. Callbacks are suppressed afterwards, so a caller that closes on
    * purpose owns whatever state transition follows.

@@ -94,6 +94,13 @@ export class WebSocketEnvelopePipe implements EnvelopePipe {
     ws.send(envelope)
   }
 
+  /**
+   * No-op. Path negotiation exists only between two fabric-agents; a direct
+   * relayd WebSocket has no direct path to negotiate, so there is nothing to
+   * hand on and `onPathControl` is never invoked here.
+   */
+  sendPathControl(_linkId: string, _payload: Uint8Array): void {}
+
   close(code?: number, reason?: string): void {
     this.closeEmitted = true
     const ws = this.ws

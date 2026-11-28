@@ -15,8 +15,14 @@ var (
 
 // Item is one encoded envelope waiting for its outbound socket.
 type Item struct {
-	Data           []byte
-	Size           int64
+	Data []byte
+	Size int64
+	// Tag is opaque to the queue. A hop that has to know what it has already
+	// written can label an item; the fabric agent labels an envelope with its
+	// link so it can tell when that link's relay path has gone quiet, which is
+	// what lets the direct-path barrier be ordered behind everything before it.
+	Tag string
+
 	usesDataBudget bool
 	priority       string
 }

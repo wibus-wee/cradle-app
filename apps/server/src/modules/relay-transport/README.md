@@ -58,8 +58,8 @@ Fabric membership rows, certificates, and directory access remain owned by
 - `websocket-envelope-pipe.ts`: direct relayd WebSocket transport. Unchanged
   behaviour, the fallback, and the only transport in development and tests.
 - `agent-envelope-pipe.ts`: fabric-agent IPC transport — locator discovery, the
-  authentication frame, length-prefixed envelope framing, and write
-  backpressure.
+  authentication frame, length-prefixed envelope and path-control framing, and
+  write backpressure.
 
 ## Relay transport selection
 
@@ -69,6 +69,15 @@ envelopes through one `EnvelopePipe`: async `connect()`, `send(Uint8Array)`,
 control, and reconnect policy stay in the callers, so a dropped pipe is
 indistinguishable from a dropped WebSocket: the Node connector's reconnect
 backoff and the controller's `fireExit` path run exactly as before.
+
+A pipe also carries an optional path-negotiation channel: `sendPathControl`
+hands one opaque payload for a named link to the local agent, and
+`onPathControl` receives one from it. The payload is opaque here; it reaches
+the peer inside that link's encrypted session as inner kind `path_control` and
+only the two agents interpret it. The direct WebSocket pipe has no such channel
+— its `sendPathControl` drops the payload and `onPathControl` is never called —
+because a direct path only exists between agents. Losing a payload therefore
+costs at most an optimization, and the link stays on the relayd path.
 
 When a locator points at a live agent, the pipe is opened over loopback IPC
 first. The locator path is `CRADLE_FABRIC_AGENT_LOCATOR` when set, otherwise
@@ -85,12 +94,26 @@ keys and only forwards headers this server already signed. The wire contract is
 The choice is per connection attempt. The first frame carries a token plus the
 base relay URL, role, and route identity; the agent appends the relayd path and
 holds the upstream socket. After that every frame in both directions is one
-complete v3 envelope, capped at 1 MiB. Because there is no acknowledgement, a
+complete v3 envelope (type byte `3`) or one path-control frame (type byte `1`),
+capped at 1 MiB. Because there is no acknowledgement, a
 connection that dies before the first envelope has been exchanged in either
 direction is a setup failure: the same attempt continues over the direct
 WebSocket, and the reason is logged at most once per minute. A close after
 envelopes have flowed is an ordinary link death and is surfaced to the caller
 exactly like a WebSocket close, with no retry inside the pipe.
+
+A path-control frame encodes `{ "type": "path-message", "linkId": "...",
+"payload": "<base64url>" }` in UTF-8 JSON. `linkId` names the Fabric link the
+payload belongs to: the Node connector routes it into that link's
+`FabricSession` only, and a controller pipe requires it to match the link it
+authenticated. Unknown frame types, a mismatched JSON length, broken JSON, a
+missing `linkId`, or a payload outside 1..8192 bytes close the pipe as a
+protocol error, the same way relayd refuses envelopes it cannot parse. That is
+the framing contract only: a path *message* the agent cannot interpret is its
+own concern and never fails a link there. A frame naming a link whose session
+is not open yet is dropped with one debug log per link, because the peer's
+agent may legitimately speak before the session exists and path negotiation is
+optional.
 
 The optional `transport` field on `RelayControllerPerformanceSnapshot`, and the
 matching `transport` log field on the Node connector, report which hop is
