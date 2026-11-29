@@ -2,6 +2,7 @@ import {
   CalendarTimeAddLine as AutomationIcon,
   ChartBar2Line as UsageIcon,
   Chat1Line as NewChatIcon,
+  EditLine as NewWorkIcon,
   FileNewLine as DiffIcon,
   GitPullRequestLine as WorkIcon,
   SearchLine as SearchIcon,
@@ -48,7 +49,7 @@ export function WorkspaceSidebarNavigationView({
     <TooltipProvider delayDuration={collapsed ? 0 : 600}>
       <nav className="flex flex-col gap-0.5 px-2 pb-2 pt-1">
         <WorkspaceSidebarNavItemView
-          icon={<WorkIcon className="size-3.5" />}
+          icon={<NewWorkIcon className="size-3.5" />}
           label={t('nav.newWork')}
           collapsed={collapsed}
           disabled={githubFeaturesDisabled}

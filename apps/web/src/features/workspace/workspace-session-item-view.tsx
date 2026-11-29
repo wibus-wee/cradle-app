@@ -247,7 +247,6 @@ export function WorkspaceSessionItemView({
                         className={cn(
                           'relative shrink-0',
                           workLeadingIconClass,
-                          work.pullRequest && 'mr-1.5',
                         )}
                         title={workStateLabel ?? undefined}
                         data-testid={`work-status-${work.id}`}
@@ -264,12 +263,6 @@ export function WorkspaceSessionItemView({
                             )}
                             aria-hidden="true"
                           />
-                        )}
-                        {work.pullRequest && (
-                          <span className="absolute -right-2 -bottom-0.5 min-w-3 rounded-full bg-gray-200 dark:bg-gray-800 px-0.5 text-center text-[7px] font-medium leading-2.5 text-muted-foreground tabular-nums">
-                            #
-                            {work.pullRequest.number}
-                          </span>
                         )}
                         {workStateLabel && (
                           <span className="sr-only">{workStateLabel}</span>
@@ -316,6 +309,14 @@ export function WorkspaceSessionItemView({
                 >
                   {sessionTitle}
                 </span>
+                {work?.pullRequest
+                  ? (
+                      <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
+                        #
+                        {work.pullRequest.number}
+                      </span>
+                    )
+                  : null}
                 {remoteHost
                   ? (
                       <HoverCard>
@@ -413,7 +414,7 @@ export function WorkspaceSessionItemView({
               <div className="group/menu absolute right-0.5 top-0.5 z-20 size-6">
                 <button
                   type="button"
-                  className="absolute inset-0 grid place-items-center rounded-md text-muted-foreground/50 opacity-0 hover:bg-accent/80 hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring group-hover:opacity-100"
+                  className="absolute inset-0 grid place-items-center rounded-md text-muted-foreground/50 opacity-0 hover:bg-accent/80 hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring group-hover:opacity-100 group-focus-within:opacity-100"
                   onClick={openButtonMenu}
                   aria-haspopup="menu"
                   aria-label={t('session.aria.menu')}

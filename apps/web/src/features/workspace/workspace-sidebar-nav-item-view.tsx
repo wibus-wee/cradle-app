@@ -81,7 +81,7 @@ export function WorkspaceSidebarNavItemView({
                   'shrink-0 overflow-hidden whitespace-nowrap font-mono text-[10px] text-muted-foreground/40',
                   collapsed
                     ? 'opacity-0'
-                    : 'opacity-0 group-hover:opacity-100',
+                    : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
                 )}
               >
                 {shortcut}
