@@ -51,4 +51,13 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 export const TwoGroups: Story = {}
+export const StackedPanes: Story = {
+  args: {
+    groups: [
+      meta.args.groups[0],
+      { ...meta.args.groups[1], paneIds: ['usage'], tabs: [meta.args.groups[1].tabs[0]] },
+      { ...meta.args.groups[1], id: 'right-below', paneIds: ['automation'], activePaneId: 'automation', tabs: [meta.args.groups[1].tabs[1]] },
+    ],
+  },
+}
 export const Narrow: Story = { decorators: [Story => <div className="w-80"><Story /></div>] }
