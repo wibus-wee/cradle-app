@@ -88,10 +88,9 @@ export function ChatQueueList({
   }
 
   return (
-    <ul
-      className={cn('m-0 list-none rounded-md border border-border/50 bg-background/90 px-2 py-2', className)}
+    <div
+      className={cn('rounded-md border border-border/50 bg-background/90 px-2 py-2', className)}
       data-testid="chat-queue-list"
-      aria-live="polite"
     >
       <div className="mb-1.5 flex items-center justify-between px-1">
         <span className="text-[11px] font-medium text-muted-foreground">
@@ -99,7 +98,7 @@ export function ChatQueueList({
         </span>
         <span className="text-[10px] tabular-nums text-muted-foreground">{visibleItems.length}</span>
       </div>
-      <div className="space-y-1">
+      <ul className="m-0 list-none space-y-1 p-0" aria-live="polite">
         {visibleItems.map((item) => {
           const pendingIndex = pendingItems.findIndex(candidate => candidate.id === item.id)
           const isPending = pendingIndex >= 0
@@ -156,7 +155,7 @@ export function ChatQueueList({
               >
                 {t('continuation.mode.queue')}
               </span>
-              <span className="hidden shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline">
+              <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
                 {runtimeSettingsLabel}
               </span>
               <span className="min-w-0 flex-1 truncate text-foreground/85">
@@ -208,7 +207,7 @@ export function ChatQueueList({
             </li>
           )
         })}
-      </div>
-    </ul>
+      </ul>
+    </div>
   )
 }

@@ -322,12 +322,12 @@ export function ComposerActions({
         )}
       {isStreaming && hasDraft && (
         <Button
-          variant="outline"
+          variant="ghost"
           size={sendButtonSize}
           disabled={disabled || sendDisabled || sendBlocked}
           onClick={() => onSend()}
           aria-label={continuationButtonLabel}
-          className={sendButtonChrome}
+          className="text-muted-foreground hover:text-foreground"
           data-testid={sendButtonTestId}
         >
           <ComposerSendIcon isBangMode={isBangMode} isPlanMode={isPlanMode} isSending={isSending} />

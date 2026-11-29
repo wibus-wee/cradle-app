@@ -78,7 +78,11 @@ export function ChatTranscriptView<Message>({
             keepMounted={keepMountedIndices}
             onScroll={onVirtualScroll}
           >
-            {renderMessage}
+            {message => (
+              <div className="py-2.5">
+                {renderMessage(message)}
+              </div>
+            )}
           </Virtualizer>
 
           {authRecovery}

@@ -8,6 +8,7 @@ import {
 import { m } from 'motion/react'
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/components/ui/button'
 import {
@@ -411,6 +412,7 @@ export function ToolCallBlockView({
   children,
   blobSessionId,
 }: ToolCallBlockViewProps) {
+  const { t } = useTranslation('chat')
   const inputPayload = readToolInputPayload(input, argumentsText)
   const outputPayload = readToolPayload(output)
   const descriptor = (() => {
@@ -697,7 +699,7 @@ export function ToolCallBlockView({
             data-testid="approval-card"
           >
             <div className="min-w-0 text-xs leading-snug text-muted-foreground">
-              {approvalReason ?? 'Approval required'}
+              {approvalReason ?? t('toolApproval.approvalRequired')}
             </div>
             <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
               {approval.options?.map(option => (
@@ -724,7 +726,7 @@ export function ToolCallBlockView({
                 data-testid="approval-deny-btn"
                 onClick={() => onApprovalResponse({ id: approval.id, approved: false })}
               >
-                {planImplementationApproval ? 'Dismiss' : 'Deny'}
+                {planImplementationApproval ? t('toolApproval.dismiss') : t('toolApproval.deny')}
               </Button>
               <Button
                 type="button"
@@ -732,7 +734,7 @@ export function ToolCallBlockView({
                 data-testid="approval-allow-btn"
                 onClick={() => onApprovalResponse({ id: approval.id, approved: true })}
               >
-                {planImplementationApproval ? 'Yes, implement this plan' : 'Approve'}
+                {planImplementationApproval ? t('toolApproval.implementPlan') : t('toolApproval.approve')}
               </Button>
                 </>
               )}

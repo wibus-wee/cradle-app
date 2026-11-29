@@ -30,12 +30,12 @@ export function ChatAwaitBanner({
   const liveStatus = rawLiveStatus as LiveAwaitStatus | UnsupportedLiveAwaitStatus | undefined
   const liveText = describeLiveAwaitStatus(liveStatus)
   const sourceLabel = primarySource === 'github-ci'
-    ? 'GitHub checks'
+    ? t('await.source.githubChecks')
     : primarySource === 'github-review'
-      ? 'GitHub review'
+      ? t('await.source.githubReview')
       : null
   const bannerText = liveText && sourceLabel
-    ? `${sourceLabel}: ${liveText}`
+    ? t('await.liveStatus', { source: sourceLabel, status: liveText })
     : (awaitSummary.reason as string)
       ?? t('await.waitingFor', {
         source: primarySource ?? t('await.source.event'),
