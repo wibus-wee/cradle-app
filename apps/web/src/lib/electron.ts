@@ -275,10 +275,12 @@ export interface AvailableEditor {
 
 export interface CradleDataPaths {
   userDataPath: string
+  homePath: string
   serverDataPath: string
   databasePath: string
   serverLogPath: string
   serverDataSource: 'default' | 'custom'
+  canFactoryReset: boolean
   migration: {
     phase: string
     sourceRoot: string | null
@@ -319,6 +321,7 @@ interface NativeServiceMethods {
   listAvailableEditors: () => Promise<AvailableEditor[]>
   openPathInTerminal: (fullPath: string) => Promise<{ terminal: string }>
   getCradleDataPaths: () => Promise<CradleDataPaths>
+  resetCradleToFactoryDefaults: (confirmation: string) => Promise<{ reset: true }>
   chooseCradleDataDirectory: () => Promise<{ canceled: boolean, filePath?: string }>
   scheduleCradleDataDirectoryMigration: (targetPath: string) => Promise<{
     scheduled: boolean

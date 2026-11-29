@@ -41,6 +41,7 @@ import { createProcessSupervisor } from './process-supervisor'
 
 let serverProcess: ManagedChildProcess | null = null
 let managedRelaySupervisor: ProcessSupervisor | null = null
+let stopServerPromise: Promise<void> | null = null
 let managedRelayUrl: string | null = null
 let fabricAgentSupervisor: ProcessSupervisor | null = null
 let fabricAgentUnavailableLogged = false
@@ -266,6 +267,13 @@ export async function startServer(callbacks?: {
   onBootstrapSnapshot?: (snapshot: DesktopServerBootstrapSnapshot) => void
   onRestarted?: (serverUrl: string) => void
 }): Promise<string> {
+  if (stopServerPromise) {
+    await stopServerPromise
+  }
+  if (serverProcess) {
+    if (currentServerUrl) { return currentServerUrl }
+    throw new Error('The Cradle server is already starting')
+  }
   const onBootstrapSnapshot = callbacks?.onBootstrapSnapshot
   expectedServerExit = null
   lastServerSignalBeforeExit = null
@@ -1337,6 +1345,23 @@ function showServerCrashDialog(exitCode: number | null): void {
  * Stop the server process.
  */
 export async function stopServer(timeoutMs = 5_000): Promise<void> {
+  if (stopServerPromise) {
+    await stopServerPromise
+    return
+  }
+  const operation = stopServerInternal(timeoutMs)
+  stopServerPromise = operation
+  try {
+    await operation
+  }
+  finally {
+    if (stopServerPromise === operation) {
+      stopServerPromise = null
+    }
+  }
+}
+
+async function stopServerInternal(timeoutMs: number): Promise<void> {
   const child = serverProcess
   if (!child) {
     await stopLocatedServer(timeoutMs)
@@ -1344,10 +1369,6 @@ export async function stopServer(timeoutMs = 5_000): Promise<void> {
     await stopManagedRelay()
     return
   }
-
-  serverProcess = null
-  locatedServerPid = null
-  removeCliServerLocator()
 
   markExpectedServerExit({
     pid: readServerTargetPid(child),
@@ -1361,6 +1382,14 @@ export async function stopServer(timeoutMs = 5_000): Promise<void> {
       timer.unref()
     }),
   ])
+  if (child.exitCode === null && child.signalCode === null) {
+    throw new Error('The Cradle server process did not exit after shutdown')
+  }
+  if (serverProcess === child) {
+    serverProcess = null
+  }
+  locatedServerPid = null
+  removeCliServerLocator()
   // The agent only serves traffic that the relayd link carries, so it goes
   // first: relayd keeps its listeners until every agent connection is closed.
   await stopManagedFabricAgent()
@@ -1386,7 +1415,7 @@ async function stopLocatedServer(timeoutMs: number): Promise<void> {
   try {
     process.kill(pid, 'SIGTERM')
   }
- catch {
+  catch {
     // The located server may have already exited.
     removeCliServerLocator()
     return
@@ -1397,7 +1426,7 @@ async function stopLocatedServer(timeoutMs: number): Promise<void> {
     try {
       process.kill(pid, 0)
     }
- catch {
+    catch {
       removeCliServerLocator()
       return
     }
@@ -1407,7 +1436,7 @@ async function stopLocatedServer(timeoutMs: number): Promise<void> {
   try {
     process.kill(pid, 'SIGKILL')
   }
- catch {
+  catch {
     // The located server may have exited after the timeout check.
   }
   removeCliServerLocator()

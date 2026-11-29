@@ -1,6 +1,6 @@
 import type { Dirent } from 'node:fs'
-import { lstat, readdir, rm } from 'node:fs/promises'
-import { isAbsolute, relative, resolve, sep } from 'node:path'
+import { lstat, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
+import { dirname, isAbsolute, parse, relative, resolve, sep } from 'node:path'
 
 const SERVER_DATA_FILES = [
   'cradle.db',
@@ -43,6 +43,7 @@ const DESKTOP_DATA_FILES = [
 ] as const
 
 const DESKTOP_DATA_DIRECTORIES = [
+  'Partitions',
   'download-center',
   'mac-captures',
   'marketplace/plugins',
@@ -57,13 +58,19 @@ const CRADLE_HOME_DIRECTORIES = [
   '.cradle/skills',
 ] as const
 
+const FACTORY_RESET_STORAGE_MARKER = 'bootstrap/factory-reset-pending'
+
 export async function resetCradleOwnedDataFiles(input: {
   serverDataPath: string
   desktopDataPath: string
   homePath: string
 }): Promise<void> {
   await assertSafeResetTargets(input.serverDataPath, [...SERVER_DATA_FILES, ...SERVER_DATA_DIRECTORIES])
-  await assertSafeResetTargets(input.desktopDataPath, [...DESKTOP_DATA_FILES, ...DESKTOP_DATA_DIRECTORIES])
+  await assertSafeResetTargets(input.desktopDataPath, [
+    ...DESKTOP_DATA_FILES,
+    ...DESKTOP_DATA_DIRECTORIES,
+    FACTORY_RESET_STORAGE_MARKER,
+  ])
   await assertSafeResetTargets(input.homePath, [...CRADLE_HOME_DIRECTORIES, '.cradle/agents'])
   await assertSafeAgentSkillTargets(input.homePath)
   await removeEntries(input.serverDataPath, SERVER_DATA_FILES)
@@ -73,6 +80,47 @@ export async function resetCradleOwnedDataFiles(input: {
   await removeEntries(input.desktopDataPath, DESKTOP_DATA_DIRECTORIES)
   await removeEntries(input.homePath, CRADLE_HOME_DIRECTORIES)
   await removeAgentSkills(input.homePath)
+}
+
+export async function markFactoryResetStorageCleanupPending(userDataPath: string): Promise<void> {
+  await assertSafeResetTargets(userDataPath, [FACTORY_RESET_STORAGE_MARKER])
+  const markerPath = resolve(userDataPath, FACTORY_RESET_STORAGE_MARKER)
+  if (await isSymbolicLink(markerPath)) {
+    throw new Error('Factory reset cannot write its marker through a symbolic link')
+  }
+  await mkdir(dirname(markerPath), { recursive: true })
+  await writeFile(markerPath, 'pending\n', 'utf8')
+}
+
+export async function completeFactoryResetStorageCleanup(
+  userDataPath: string,
+  clearDefaultSessionStorage: () => Promise<void>,
+): Promise<boolean> {
+  const markerPath = resolve(userDataPath, FACTORY_RESET_STORAGE_MARKER)
+  let markerStat
+  try {
+    markerStat = await lstat(markerPath)
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return false
+    }
+    throw error
+  }
+  await assertSafeResetTargets(userDataPath, [
+    ...DESKTOP_DATA_FILES,
+    ...DESKTOP_DATA_DIRECTORIES,
+    FACTORY_RESET_STORAGE_MARKER,
+  ])
+  if (!markerStat.isFile() || markerStat.isSymbolicLink()) {
+    throw new Error('Factory reset storage marker is not a regular file')
+  }
+
+  await clearDefaultSessionStorage()
+  await removeEntries(userDataPath, DESKTOP_DATA_FILES)
+  await removeEntries(userDataPath, DESKTOP_DATA_DIRECTORIES)
+  await rm(markerPath, { force: true })
+  return true
 }
 
 async function assertSafeAgentSkillTargets(homePath: string): Promise<void> {
@@ -120,9 +168,7 @@ async function removeAgentSkills(homePath: string): Promise<void> {
 
 async function assertSafeResetTargets(rootPath: string, entries: readonly string[]): Promise<void> {
   const root = resolve(rootPath)
-  if (await isSymbolicLink(root)) {
-    throw new Error('Factory reset cannot remove data through a symbolic-link root')
-  }
+  await assertNoSymbolicLinkAncestors(root)
 
   for (const entry of entries) {
     const target = resolve(root, entry)
@@ -132,8 +178,20 @@ async function assertSafeResetTargets(rootPath: string, entries: readonly string
     for (const part of parentParts) {
       parent = resolve(parent, part)
       if (await isSymbolicLink(parent)) {
-        throw new Error('Factory reset cannot remove data through a symbolic-link path: ' + entry)
+        throw new Error(`Factory reset cannot remove data through a symbolic-link path: ${entry}`)
       }
+    }
+  }
+}
+
+async function assertNoSymbolicLinkAncestors(targetPath: string): Promise<void> {
+  const absolutePath = resolve(targetPath)
+  const root = parse(absolutePath).root
+  let currentPath = root
+  for (const part of relative(root, absolutePath).split(sep).filter(Boolean)) {
+    currentPath = resolve(currentPath, part)
+    if (await isSymbolicLink(currentPath)) {
+      throw new Error(`Factory reset cannot remove data through a symbolic-link path: ${currentPath}`)
     }
   }
 }

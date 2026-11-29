@@ -1,13 +1,14 @@
 import { WarningLine as WarningIcon } from '@mingcute/react'
 import { useState } from 'react'
 
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '~/components/ui/alert-dialog'
 import { Alert, AlertDescription } from '~/components/ui/alert'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '~/components/ui/alert-dialog'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { Spinner } from '~/components/ui/spinner'
 
-import { SettingsGroup, SettingsRow } from './settings-container'
+import { SettingsGroup } from './settings-container'
+import { SettingsRow } from './settings-row'
 
 export interface FactoryResetSettingsViewCopy {
   label: string
@@ -107,9 +108,9 @@ export function FactoryResetSettingsView({
               <li>{copy.affectedDesktop}</li>
             </ul>
             <ul className="space-y-1 break-all font-mono text-xs text-muted-foreground">
-              <li>{copy.serverDataPathLabel}: {serverDataPath ?? copy.unknownPath}</li>
-              <li>{copy.desktopDataPathLabel}: {desktopDataPath ?? copy.unknownPath}</li>
-              <li>{copy.cradleHomePathLabel}: {homePath ? `${homePath}/.cradle` : copy.unknownPath}</li>
+              <li>{`${copy.serverDataPathLabel}: ${serverDataPath ?? copy.unknownPath}`}</li>
+              <li>{`${copy.desktopDataPathLabel}: ${desktopDataPath ?? copy.unknownPath}`}</li>
+              <li>{`${copy.cradleHomePathLabel}: ${homePath ? `${homePath}/.cradle` : copy.unknownPath}`}</li>
             </ul>
             <p className="text-muted-foreground">{copy.preserved}</p>
             <label className="block space-y-2 font-medium" htmlFor="factory-reset-confirmation">

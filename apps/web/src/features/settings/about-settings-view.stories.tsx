@@ -7,10 +7,12 @@ import { AboutSettingsView } from './about-settings-view'
 
 const paths = {
   userDataPath: '/Users/clarity/Library/Application Support/Cradle',
+  homePath: '/Users/clarity',
   serverDataPath: '/Users/clarity/.cradle',
   databasePath: '/Users/clarity/.cradle/cradle.db',
   serverLogPath: '/Users/clarity/.cradle/server.log',
   serverDataSource: 'default',
+  canFactoryReset: true,
   migration: {
     phase: 'idle',
     sourceRoot: null,

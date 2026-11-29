@@ -28,7 +28,7 @@ const copy = {
 
 afterEach(cleanup)
 
-describe('FactoryResetSettingsView', () => {
+describe('factoryResetSettingsView', () => {
   it('discloses affected and preserved data before requiring typed confirmation', () => {
     const onReset = vi.fn()
     render(
@@ -49,11 +49,11 @@ describe('FactoryResetSettingsView', () => {
     expect(screen.getByText('Project files and worktrees remain in place.')).toBeTruthy()
     expect(screen.getByText('Cradle data directory: /tmp/cradle-fixture/data')).toBeTruthy()
     const confirm = screen.getByRole('button', { name: 'Erase all Cradle data' })
-    expect(confirm).toBeDisabled()
+    expect((confirm as HTMLButtonElement).disabled).toBe(true)
     fireEvent.change(screen.getByLabelText('Type RESET to confirm'), { target: { value: 'reset' } })
-    expect(confirm).toBeDisabled()
+    expect((confirm as HTMLButtonElement).disabled).toBe(true)
     fireEvent.change(screen.getByLabelText('Type RESET to confirm'), { target: { value: 'RESET' } })
-    expect(confirm).toBeEnabled()
+    expect((confirm as HTMLButtonElement).disabled).toBe(false)
 
     fireEvent.click(confirm)
 
@@ -97,7 +97,7 @@ describe('FactoryResetSettingsView', () => {
       />,
     )
 
-    expect(screen.getByRole('button', { name: 'Reset Cradle' })).toBeDisabled()
+    expect((screen.getByRole('button', { name: 'Reset Cradle' }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByText('Only available for a local Cradle server.')).toBeTruthy()
   })
 })
