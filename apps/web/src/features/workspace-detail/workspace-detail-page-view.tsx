@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { Workspace } from '~/features/workspace/types'
-import { getWorkspaceLocationLabel } from '~/features/workspace/types'
+import { getWorkspaceLocationLabel, isLocalWorkspace } from '~/features/workspace/types'
 
 import { WorkspaceDetailDocumentView } from './workspace-detail-document-view'
 import { WorkspaceDetailTabsView } from './workspace-detail-tabs-view'
@@ -22,6 +22,7 @@ import type {
 
 export interface WorkspaceDetailPageViewProps {
   workspace: Workspace
+  workspaceHostName: string | null
   activeTab: WorkspaceDetailTab
   agentsDocument: WorkspaceDetailDocumentState
   headings: WorkspaceDetailTocHeading[]
@@ -35,6 +36,7 @@ export interface WorkspaceDetailPageViewProps {
 
 export function WorkspaceDetailPageView({
   workspace,
+  workspaceHostName,
   activeTab,
   agentsDocument,
   headings,
@@ -120,12 +122,42 @@ export function WorkspaceDetailPageView({
                 value={workspace.name}
                 onSave={onRename}
               />
-              <p
-                data-testid="workspace-detail-path"
-                className="mt-1 truncate font-mono text-[12px] text-muted-foreground"
-              >
-                {getWorkspaceLocationLabel(workspace)}
-              </p>
+              {isLocalWorkspace(workspace)
+                ? (
+                    <p
+                      data-testid="workspace-detail-path"
+                      className="mt-1 truncate font-mono text-[12px] text-muted-foreground"
+                    >
+                      {getWorkspaceLocationLabel(workspace)}
+                    </p>
+                  )
+                : (
+                    <div className="mt-1">
+                      <p data-testid="workspace-detail-host" className="text-[12px] text-muted-foreground">
+                        {workspaceHostName
+                          ? t('detail.remoteHost', { name: workspaceHostName })
+                          : t('detail.remoteHostFallback')}
+                      </p>
+                      <details
+                        data-testid="workspace-detail-location-details"
+                        className="mt-1 text-[11px] text-muted-foreground"
+                      >
+                        <summary className="min-h-8 w-fit cursor-pointer content-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/30">
+                          {t('detail.technicalDetails')}
+                        </summary>
+                        <dl className="grid gap-1 pl-2">
+                          <div className="flex flex-wrap gap-x-2">
+                            <dt>{t('detail.nodeId')}</dt>
+                            <dd><code data-testid="workspace-detail-node-id">{workspace.locator.nodeId}</code></dd>
+                          </div>
+                          <div className="flex flex-wrap gap-x-2">
+                            <dt>{t('detail.path')}</dt>
+                            <dd><code data-testid="workspace-detail-path">{workspace.locator.path}</code></dd>
+                          </div>
+                        </dl>
+                      </details>
+                    </div>
+                  )}
             </div>
 
             <WorkspaceDetailTabsView

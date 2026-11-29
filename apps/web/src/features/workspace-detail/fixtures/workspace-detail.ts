@@ -38,6 +38,8 @@ export const remoteWorkspaceDetailFixture = {
   multiFolder: false,
 } satisfies Workspace
 
+export const remoteWorkspaceHostNameFixture = 'Studio Mac'
+
 export const workspaceAgentsFixture = `# Working Agreement
 
 This workspace keeps product code, runtime contracts, and interface fixtures in one repository.

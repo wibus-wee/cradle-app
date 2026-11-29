@@ -12,6 +12,7 @@ import { cn } from '~/lib/cn'
 import {
   localWorkspaceDetailFixture,
   remoteWorkspaceDetailFixture,
+  remoteWorkspaceHostNameFixture,
   workspaceAgentsFixture,
   workspaceAgentsHeadingsFixture,
 } from './fixtures/workspace-detail'
@@ -116,6 +117,7 @@ function WorkspaceDetailStoryScene({
     <main className="h-screen bg-background text-foreground">
       <WorkspaceDetailPageView
         workspace={workspace}
+        workspaceHostName={remote ? remoteWorkspaceHostNameFixture : null}
         activeTab={activeTab}
         agentsDocument={agentsDocument}
         headings={

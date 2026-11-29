@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { DraftChatComposer } from '~/features/chat/composer/containers/draft-chat-composer-container'
+import { useNodes } from '~/features/nodes/use-nodes'
 import type { Workspace } from '~/features/workspace/types'
 import { isLocalWorkspace } from '~/features/workspace/types'
 import { useSurfaceActive } from '~/navigation/surface-activity-context'
@@ -33,6 +34,11 @@ export function WorkspaceDetailPageContainer({
   const { t } = useTranslation('workspace')
   const owner = useWorkspaceDetailOwner(workspaceId, workspace)
   const isActive = useSurfaceActive()
+  const remoteNodeId = owner.workspace && !isLocalWorkspace(owner.workspace)
+    ? owner.workspace.locator.nodeId
+    : null
+  const nodesQuery = useNodes(remoteNodeId !== null)
+  const workspaceHostName = nodesQuery.data?.find(node => node.nodeId === remoteNodeId)?.displayName ?? null
 
   if (!owner.workspace) {
     return <WorkspaceDetailLoadingView />
@@ -94,6 +100,7 @@ export function WorkspaceDetailPageContainer({
   return (
     <WorkspaceDetailPageView
       workspace={owner.workspace}
+      workspaceHostName={workspaceHostName}
       activeTab={owner.activeTab}
       agentsDocument={owner.agents}
       headings={owner.headings}
