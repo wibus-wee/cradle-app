@@ -87,14 +87,14 @@ export const THEME_PREVIEW_DEFAULTS: Record<
     backgroundColor: '#fafafa',
     foregroundColor: '#262626',
     uiFont: '\'Geist Variable\', sans-serif',
-    codeFont: '\'Geist Mono\', monospace',
+    codeFont: '\'Geist Mono Variable\', \'Geist Mono\', ui-monospace, monospace',
   },
   dark: {
     accentColor: '#f5f5f5',
     backgroundColor: '#191919',
     foregroundColor: '#f5f5f5',
     uiFont: '\'Geist Variable\', sans-serif',
-    codeFont: '\'Geist Mono\', monospace',
+    codeFont: '\'Geist Mono Variable\', \'Geist Mono\', ui-monospace, monospace',
   },
 }
 

@@ -58,7 +58,7 @@ export function FileContentsDiffView({
       newFile={newFile}
       options={options}
       className={cn(
-        'max-h-128 overflow-auto [--diffs-font-size:11px] [--diffs-line-height:18px]',
+        'max-h-128 overflow-auto [--diffs-font-size:11px] [--diffs-line-height:18px] [--diffs-font-family:var(--font-mono)]',
         className,
       )}
     />

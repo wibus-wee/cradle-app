@@ -37,6 +37,7 @@
     "@dnd-kit/helpers": "^0.5.0",
     "@dnd-kit/react": "^0.5.0",
     "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
     "@hey-api/client-fetch": "^0.13.1",
     "@lobehub/icons-static-png": "^1.95.0",
     "@mingcute/react": "^1.4.1",

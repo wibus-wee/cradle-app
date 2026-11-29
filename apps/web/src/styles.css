@@ -15,6 +15,7 @@
 @source "../../../plugins/system-info/src/**/*.tsx";
 @source "../../../packages/artifact/src/**/*.{ts,tsx}";
 @import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
 @import "@cradle/streamdown/styles";
 
 @plugin "@tailwindcss/typography";
@@ -635,7 +636,12 @@ body {
 
   --font-heading: 'Geist Variable',
   sans-serif;
-  --font-mono: 'Geist Mono',
+  --font-mono: 'Geist Mono Variable',
+  'Geist Mono',
+  ui-monospace,
+  SFMono-Regular,
+  Menlo,
+  Consolas,
   monospace;
   --font-sans: 'Geist Variable',
   sans-serif;
