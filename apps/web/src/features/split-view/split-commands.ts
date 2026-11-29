@@ -7,6 +7,7 @@ import type { SplitDropPoint } from './dnd/split-drop-target'
 import { resolveSplitDropTarget } from './dnd/split-drop-target'
 import type { SplitDirection } from './model/split-direction'
 import { getSplitDockviewApi } from './runtime/split-dockview-registry'
+import { animateSplitLayout, captureSplitLayout } from './runtime/split-layout-motion'
 import { addSplitPanel } from './runtime/split-panels'
 import {
   isSplitWorkspace,
@@ -29,7 +30,7 @@ import {
  */
 export function openRouteInSplit(
   surfaceId: string,
-  input: { route: SurfaceRoute, direction: SplitDirection, referenceGroup?: DockviewGroupPanel },
+  input: { route: SurfaceRoute, direction: SplitDirection | 'within', referenceGroup?: DockviewGroupPanel },
 ): boolean {
   const store = useSplitWorkspaceStore.getState()
   const api = getSplitDockviewApi(surfaceId)
@@ -47,11 +48,13 @@ export function openRouteInSplit(
     return false
   }
 
-  const added = addSplitPanel(api, paneId, input.direction, input.referenceGroup)
+  const before = captureSplitLayout(api)
+  const added = addSplitPanel(api, paneId, input.direction, input.referenceGroup ?? api.activeGroup)
   if (!added) {
     store.forgetPane(surfaceId, paneId)
     return false
   }
+  animateSplitLayout(api, before)
   return true
 }
 
@@ -75,6 +78,7 @@ export function dropSurfaceRouteAtPoint(point: SplitDropPoint): boolean {
 }
 
 export function focusSplitPane(surfaceId: string, paneId: string): void {
+  getSplitDockviewApi(surfaceId)?.getPanel(paneId)?.api.setActive()
   useSplitWorkspaceStore.getState().focusPane(surfaceId, paneId)
 }
 
@@ -103,7 +107,9 @@ export function closeSplitPaneById(surfaceId: string, paneId: string): boolean {
   if (!api || !panel) {
     return false
   }
+  const before = captureSplitLayout(api)
   api.removePanel(panel)
+  animateSplitLayout(api, before)
   return true
 }
 

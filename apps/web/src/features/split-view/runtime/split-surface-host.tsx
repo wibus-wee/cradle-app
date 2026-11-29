@@ -20,9 +20,12 @@ import { openRouteInSplit } from '../split-commands'
 import { themeCradle } from '../split-view-theme'
 import { readSplitWorkspace, useSplitWorkspaceStore } from '../store/split-workspace-store'
 import { registerSplitDockviewApi } from './split-dockview-registry'
+import { SplitGroupActions } from './split-group-actions'
+import { animateSplitLayout, captureSplitLayout } from './split-layout-motion'
 import { SPLIT_PANE_COMPONENT, SplitPaneContent } from './split-pane-content'
 import { SplitPaneHostProvider } from './split-pane-host-context'
-import { addSplitPanel, lockGroupsToSplitOnly } from './split-panels'
+import { addSplitPanel } from './split-panels'
+import { SplitTabContainer } from './split-tab-container'
 
 const dockviewComponents = { [SPLIT_PANE_COMPONENT]: SplitPaneContent }
 
@@ -62,6 +65,8 @@ export function SplitSurfaceHost({
   const setLayout = useSplitWorkspaceStore(state => state.setLayout)
   const forgetPane = useSplitWorkspaceStore(state => state.forgetPane)
   const focusPane = useSplitWorkspaceStore(state => state.focusPane)
+  const setVisiblePanes = useSplitWorkspaceStore(state => state.setVisiblePanes)
+  const hasTabs = useSplitWorkspaceStore(state => Object.keys(state.workspaces[surfaceId]?.panes ?? {}).length > 1)
   const hover = useSplitDropHover(surfaceId)
 
   const persistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -111,11 +116,15 @@ export function SplitSurfaceHost({
 
     restoreLayout(api, surfaceId, primaryPaneId)
 
-    api.onDidLayoutChange(schedulePersist)
+    const syncSelection = () => setVisiblePanes(surfaceId, api.groups.flatMap(group => group.activePanel ? [group.activePanel.id] : []))
+    syncSelection()
+
+    api.onDidLayoutChange(() => { syncSelection(); schedulePersist() })
     api.onDidRemovePanel(panel => forgetPane(surfaceId, panel.id))
     api.onDidActivePanelChange((active) => {
       if (active.panel) {
         focusPane(surfaceId, active.panel.id)
+        syncSelection()
       }
     })
 
@@ -125,20 +134,24 @@ export function SplitSurfaceHost({
       }
     })
 
+    let beforeDrop: Map<HTMLElement, DOMRect> | null = null
+    api.onWillDrop(() => { beforeDrop = captureSplitLayout(api) })
+
     api.onDidDrop((dropEvent: DockviewDidDropEvent) => {
+      if (beforeDrop) { animateSplitLayout(api, beforeDrop); beforeDrop = null }
       if (!(dropEvent.nativeEvent instanceof DragEvent)) {
         return
       }
       const droppedRoute = readSurfaceRouteDrag(dropEvent.nativeEvent.dataTransfer)
       const direction = positionToDirection(dropEvent.position)
-      if (!droppedRoute || direction === 'within') {
+      if (!droppedRoute) {
         return
       }
       openRouteInSplit(surfaceId, { route: droppedRoute, direction, referenceGroup: dropEvent.group })
     })
 
     return registerSplitDockviewApi(surfaceId, api)
-  }, [focusPane, forgetPane, primaryPaneId, setLayout, surfaceId])
+  }, [focusPane, forgetPane, primaryPaneId, setLayout, setVisiblePanes, surfaceId])
 
   const hostValue = useMemo(
     () => ({ surfaceId, primaryPaneId, primaryContent: children }),
@@ -149,6 +162,7 @@ export function SplitSurfaceHost({
     <SplitPaneHostProvider value={hostValue}>
       <div
         {...{ [SPLIT_SURFACE_ATTRIBUTE]: surfaceId }}
+        data-split-tabs={hasTabs}
         className="relative h-full min-h-0 w-full min-w-0"
       >
         <DockviewReact
@@ -156,6 +170,8 @@ export function SplitSurfaceHost({
           className="dockview-theme-cradle h-full w-full"
           theme={themeCradle}
           components={dockviewComponents}
+          defaultTabComponent={SplitTabContainer}
+          rightHeaderActionsComponent={SplitGroupActions}
           onReady={handleReady}
           noPanelsOverlay="emptyGroup"
         />
@@ -180,7 +196,7 @@ function restoreLayout(api: DockviewApi, surfaceId: string, primaryPaneId: strin
       api.fromJSON(workspace.layout)
       restored = api.panels.length === paneIds.length
         && api.panels.every(panel => paneIds.includes(panel.id))
-        && api.groups.every(group => group.panels.length === 1)
+        && api.groups.every(group => group.panels.length > 0)
     }
     catch {
       restored = false
@@ -196,5 +212,9 @@ function restoreLayout(api: DockviewApi, surfaceId: string, primaryPaneId: strin
     }
   }
 
-  lockGroupsToSplitOnly(api)
+  // Older layouts explicitly locked groups to one visible panel. A restored
+  // group now owns an ordered tab list and its own selection.
+  for (const group of api.groups) { group.api.locked = false }
+  const focused = workspace?.focusedPaneId
+  if (focused) { api.getPanel(focused)?.api.setActive() }
 }

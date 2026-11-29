@@ -1,4 +1,5 @@
-import { closeFocusedSplitPane, closeSplitPaneById } from '~/features/split-view/split-commands'
+import { getSplitDockviewApi } from '~/features/split-view/runtime/split-dockview-registry'
+import { closeFocusedSplitPane, closeSplitPaneById, openRouteInSplit } from '~/features/split-view/split-commands'
 import { readSplitWorkspace, useSplitWorkspaceStore } from '~/features/split-view/store/split-workspace-store'
 import { getI18n } from '~/i18n/instance'
 import { router } from '~/router'
@@ -32,6 +33,12 @@ export function navigateToSurface(surface: AppSurface, options: { replace?: bool
 }
 
 function openSurface(surface: SurfaceDraft, options: { replace?: boolean } = {}): void {
+  const ownerId = readActiveSurfaceId()
+  const workspace = ownerId ? readSplitWorkspace(ownerId) : undefined
+  if (ownerId && workspace && getSplitDockviewApi(ownerId) && Object.keys(workspace.panes).length > 1 && surface.kind !== 'settings') {
+    openRouteInSplit(ownerId, { route: surface.route, direction: 'within' })
+    return
+  }
   clearRouteSurfaceSyncSuppressionForSurface(surface.id)
   if (options.replace) {
     useSurfaceStore.getState().replaceSurface(readActiveSurfaceId(), surface)

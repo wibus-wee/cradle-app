@@ -4,7 +4,7 @@ import { useFocusedSplitPane } from '~/features/split-view/store/split-workspace
 import { router } from '~/router'
 
 import type { SurfaceDraft } from './surface-identity'
-import { surfaceDraftFromRoute } from './surface-identity'
+import { surfaceDraftFromRoute, surfaceIdForRoute } from './surface-identity'
 
 interface RouterSurfaceState {
   location: {
@@ -60,7 +60,7 @@ export function useIsActiveSurfaceId(surfaceId: string): boolean {
   // sidebar active states following focus across panes.
   const focusedPane = useFocusedSplitPane(activeSurfaceId)
   if (focusedPane) {
-    return focusedPane.id === surfaceId
+    return surfaceIdForRoute(focusedPane.route) === surfaceId
   }
   return activeSurfaceId === surfaceId
 }

@@ -36,6 +36,8 @@ export interface SplitWorkspace {
   panes: Record<string, SplitPane>
   focusedPaneId: string
   layout: SerializedDockview | null
+  /** Selected tab of each group, distinct from the globally focused tab. */
+  visiblePaneIds?: string[]
 }
 
 interface SplitWorkspaceStoreState {
@@ -52,6 +54,7 @@ interface SplitWorkspaceStoreState {
   forgetPane: (surfaceId: string, paneId: string) => void
   focusPane: (surfaceId: string, paneId: string) => void
   setLayout: (surfaceId: string, layout: SerializedDockview | null) => void
+  setVisiblePanes: (surfaceId: string, paneIds: string[]) => void
   pruneWorkspace: (surfaceId: string) => void
 }
 
@@ -246,6 +249,15 @@ export const useSplitWorkspaceStore = create<SplitWorkspaceStoreState>()(
           }
         }),
 
+      setVisiblePanes: (surfaceId, paneIds) =>
+        set((state) => {
+          const workspace = state.workspaces[surfaceId]
+          if (!workspace || JSON.stringify(workspace.visiblePaneIds) === JSON.stringify(paneIds)) {
+            return state
+          }
+          return { workspaces: { ...state.workspaces, [surfaceId]: { ...workspace, visiblePaneIds: paneIds } } }
+        }),
+
       setLayout: (surfaceId, layout) =>
         set((state) => {
           const existing = state.workspaces[surfaceId]
@@ -345,7 +357,8 @@ export function useSplitPaneRoutes(surfaceId: string | null): readonly SurfaceRo
       if (!workspace || !isSplitWorkspace(workspace)) {
         return EMPTY_ROUTES
       }
-      return Object.values(workspace.panes).map(pane => pane.route)
+      return (workspace.visiblePaneIds ?? Object.keys(workspace.panes))
+        .flatMap(id => workspace.panes[id] ? [workspace.panes[id].route] : [])
     }),
   )
 }
