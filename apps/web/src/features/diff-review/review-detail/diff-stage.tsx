@@ -165,7 +165,9 @@ export function DiffStage({
     if (item?.collapsed === true) {
       viewer.updateItem({ ...item, collapsed: false, version: typeof item.version === 'number' ? item.version + 1 : 1 })
     }
-    viewer.scrollTo({ type: 'item', id: itemId, align: 'start', behavior: 'smooth' })
+    // Instant, not smooth: keyboard file navigation (j/k) fires this repeatedly,
+    // and overlapping smooth-scroll animations race ahead of the viewport.
+    viewer.scrollTo({ type: 'item', id: itemId, align: 'start', behavior: 'instant' })
   })
 
   const scrollToThread = useStableCallback((thread: ReviewThread) => {

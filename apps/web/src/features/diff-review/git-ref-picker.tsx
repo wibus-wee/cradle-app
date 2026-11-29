@@ -98,7 +98,10 @@ export function GitRefPicker({
   }, [quickRefs, branchesQuery.data, graphQuery.data])
 
   const filtered = useMemo(() => {
-    if (!deferredSearch) {
+    // The input doubles as the free-form ref value. Once a ref is picked the
+    // input mirrors that value — treating it as a filter would hide everything
+    // else, so only filter while the text diverges from the committed value.
+    if (!deferredSearch || deferredSearch === value.trim().toLowerCase()) {
       return items
     }
     return items.filter(item =>
@@ -164,7 +167,9 @@ export function GitRefPicker({
                           variant="ghost"
                           onClick={() => {
                             onValueChange(item.value)
-                            setSearch('')
+                            // Keep the picked ref visible in the input — clearing
+                            // it read as the selection being rejected.
+                            setSearch(item.value)
                           }}
                           className={cn(
                             'h-auto w-full justify-start gap-2 rounded-none px-2 py-1.5 text-left text-[12px] font-normal hover:bg-accent/60',
