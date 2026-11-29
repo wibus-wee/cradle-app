@@ -27,8 +27,11 @@ const OptionalEnvStringSchema = z.string()
  *
  * This is a server-local setting rather than a client preference: the donor
  * owns the decision and the spend, and relayd only distributes the capability.
- * Every default keeps this server a non-donor, so nothing is advertised until
- * an operator opts in and names the endpoints peers can reach.
+ * These values are the **initial default** for a Node that has never saved a
+ * posture; once it has, `modules/fabric`'s own settings document is the source
+ * of truth and an operator edits it through `PATCH /fabric/relay` without a
+ * restart. Every default keeps this server a non-donor, so nothing is
+ * advertised until an operator opts in and names the endpoints peers can reach.
  */
 const fabricRelayEnvSchema = z.object({
   CRADLE_FABRIC_RELAY_VOLUNTEER: z.enum(['true', 'false']).default('false'),

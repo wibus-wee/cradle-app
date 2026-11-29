@@ -1,6 +1,6 @@
 import type { Command } from 'commander'
 
-export const generatedCommandGroups = ["acp", "agent", "automation", "background-activity", "background-job", "board", "chat", "chronicle", "codex", "download-center", "external-issue-source", "external-session-import", "health", "issue", "issue-agent-session", "kimi", "link-preview", "managed-resources", "mcp-server", "observability", "opencode", "plugin", "preferences", "profile", "provider", "pull-request", "search", "secret", "session", "session-group", "skill", "usage", "work", "workflow-rule", "workspace"] as const
+export const generatedCommandGroups = ["acp", "agent", "automation", "background-activity", "background-job", "board", "chat", "chronicle", "codex", "download-center", "external-issue-source", "external-session-import", "fabric", "health", "issue", "issue-agent-session", "kimi", "link-preview", "managed-resources", "mcp-server", "observability", "opencode", "plugin", "preferences", "profile", "provider", "pull-request", "search", "secret", "session", "session-group", "skill", "usage", "work", "workflow-rule", "workspace"] as const
 
 const groupLoaders: Record<string, () => Promise<{ registerGeneratedCommands: (program: Command) => void }>> = {
   "acp": () => import('./groups.generated/acp'),
@@ -15,6 +15,7 @@ const groupLoaders: Record<string, () => Promise<{ registerGeneratedCommands: (p
   "download-center": () => import('./groups.generated/download-center'),
   "external-issue-source": () => import('./groups.generated/external-issue-source'),
   "external-session-import": () => import('./groups.generated/external-session-import'),
+  "fabric": () => import('./groups.generated/fabric'),
   "health": () => import('./groups.generated/health'),
   "issue": () => import('./groups.generated/issue'),
   "issue-agent-session": () => import('./groups.generated/issue-agent-session'),
@@ -53,6 +54,7 @@ const groupDescriptions: Record<string, string> = {
   "download-center": "Manage download-center commands.",
   "external-issue-source": "Manage external-issue-source commands.",
   "external-session-import": "Manage external-session-import commands.",
+  "fabric": "Manage Fabric membership, Nodes, and this Node peer-relay donor settings.",
   "health": "Check server health.",
   "issue": "Manage Kanban issues, comments, relations, delegation, and context refs.",
   "issue-agent-session": "Inspect and control issue agent sessions.",

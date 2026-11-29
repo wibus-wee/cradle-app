@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { WebSocketServer } from 'ws'
 
+import type { RelayStatusSnapshot } from '../../src/modules/fabric/relay-accounting'
 import {
   AgentEnvelopePipe,
   FABRIC_AGENT_LOCATOR_ENV,
@@ -362,11 +363,15 @@ function closeWatcher(): {
   envelopes: Buffer[]
   pathControl: Array<{ linkId: string, payload: Buffer }>
   relayRequests: string[]
+  relayStatuses: RelayStatusSnapshot[]
+  ignoredControl: string[]
   closed: () => Promise<EnvelopePipeCloseEvent>
 } {
   const envelopes: Buffer[] = []
   const pathControl: Array<{ linkId: string, payload: Buffer }> = []
   const relayRequests: string[] = []
+  const relayStatuses: RelayStatusSnapshot[] = []
+  const ignoredControl: string[] = []
   let resolveClose: (event: EnvelopePipeCloseEvent) => void = () => {}
   const closed = new Promise<EnvelopePipeCloseEvent>((resolve) => {
     resolveClose = resolve
@@ -375,11 +380,15 @@ function closeWatcher(): {
     envelopes,
     pathControl,
     relayRequests,
+    relayStatuses,
+    ignoredControl,
     closed: () => closed,
     callbacks: {
       onEnvelope: envelope => envelopes.push(Buffer.from(envelope)),
       onPathControl: (linkId, payload) => pathControl.push({ linkId, payload: Buffer.from(payload) }),
       onRelayRequest: linkId => relayRequests.push(linkId),
+      onRelayStatus: snapshot => relayStatuses.push(snapshot),
+      onIgnoredControl: type => ignoredControl.push(type),
       onClose: event => resolveClose(event),
     },
   }
@@ -1175,6 +1184,139 @@ describe('fabric peer-relay control frames', () => {
     await waitUntil(() => envelopes.length === 1, 'the envelope after the ignored request')
     expect(envelopes[0]!.equals(Buffer.from(inbound))).toBe(true)
     expect(closed).toBe(false)
+
+    pipe.close()
+    await agent.close()
+  })
+
+  it('reads an inbound relay-status as the donor accounting report', async () => {
+    const agent = await startFakeAgent()
+    const watcher = closeWatcher()
+    const pipe = await openEnvelopePipe({
+      target: nodeTarget('http://127.0.0.1:8787'),
+      callbacks: watcher.callbacks,
+      env: { [FABRIC_AGENT_LOCATOR_ENV]: await writeLocator(agent.port) },
+    })
+    const connection = await waitForAuth(agent)
+
+    // The donor's own numbers, straight off the wire.
+    const STATUS = {
+      type: 'relay-status',
+      nodeId: 'node-donor',
+      uptimeSeconds: 42,
+      active: 1,
+      expired: 2,
+      rejected: 3,
+      bytesForwarded: 65_536,
+      datagramsForwarded: 32,
+      datagramsDropped: 5,
+      allocations: [{
+        allocationId: 'alr_1',
+        fabricId: 'fabric-1',
+        linkId: 'link-1',
+        bytes: 65_536,
+        forwarded: 32,
+        throttled: 5,
+        byteCap: 10_737_418_240,
+        maxBytesPerSecond: 8_388_608,
+        expiresAt: 1_764_007_200,
+      }],
+    }
+    connection.sendControl(STATUS)
+    await waitUntil(() => watcher.relayStatuses.length === 1, 'the relay-status frame')
+    expect(watcher.relayStatuses).toEqual([{
+      nodeId: 'node-donor',
+      uptimeSeconds: 42,
+      active: 1,
+      expired: 2,
+      rejected: 3,
+      bytesForwarded: 65_536,
+      datagramsForwarded: 32,
+      datagramsDropped: 5,
+      allocations: STATUS.allocations,
+    }])
+    // Accounting is not a path payload and names no link.
+    expect(watcher.pathControl).toEqual([])
+
+    // The link keeps working: a report never takes the place of an envelope.
+    const outbound = envelopeBytes(48, 66)
+    pipe.send(outbound)
+    const delivered = await connection.envelopes.wait('the envelope after the report')
+    expect(delivered.equals(Buffer.from(outbound))).toBe(true)
+
+    pipe.close()
+    await agent.close()
+  })
+
+  it('ignores a relay-status that is not a donor snapshot', async () => {
+    const malformed: Array<Record<string, unknown>> = [
+      // No node id, a negative byte count, and counters as strings: none of
+      // these can describe real forwarding.
+      { type: 'relay-status', uptimeSeconds: 1, active: 0, expired: 0, rejected: 0, bytesForwarded: 0, datagramsForwarded: 0, datagramsDropped: 0, allocations: [] },
+      { type: 'relay-status', nodeId: 'node-donor', uptimeSeconds: 1, active: 0, expired: 0, rejected: 0, bytesForwarded: -1, datagramsForwarded: 0, datagramsDropped: 0, allocations: [] },
+      { type: 'relay-status', nodeId: 'node-donor', uptimeSeconds: '1', active: 0, expired: 0, rejected: 0, bytesForwarded: 0, datagramsForwarded: 0, datagramsDropped: 0, allocations: [] },
+    ]
+
+    for (const body of malformed) {
+      const agent = await startFakeAgent()
+      const watcher = closeWatcher()
+      const pipe = await openEnvelopePipe({
+        target: nodeTarget('http://127.0.0.1:8787'),
+        callbacks: watcher.callbacks,
+        env: { [FABRIC_AGENT_LOCATOR_ENV]: await writeLocator(agent.port) },
+      })
+      const connection = await waitForAuth(agent)
+
+      connection.sendControl(body)
+      const inbound = envelopeBytes(64, 67)
+      connection.sendEnvelope(inbound)
+      await waitUntil(() => watcher.envelopes.length === 1, 'the envelope after the ignored report')
+      expect(watcher.relayStatuses).toEqual([])
+      expect(watcher.ignoredControl).toEqual(['relay-status'])
+      expect(watcher.envelopes[0]!.equals(Buffer.from(inbound))).toBe(true)
+
+      pipe.close()
+      await agent.close()
+    }
+  })
+
+  it('accepts a relay-status on a controller pipe, which names no link', async () => {
+    const agent = await startFakeAgent()
+    const watcher = closeWatcher()
+    const pipe = await openEnvelopePipe({
+      target: {
+        mode: 'controller',
+        relayUrl: 'http://127.0.0.1:8787',
+        fabricId: 'fabric-1',
+        nodeId: 'node-1',
+        linkId: 'link-owned',
+        headers: {},
+      },
+      callbacks: watcher.callbacks,
+      env: { [FABRIC_AGENT_LOCATOR_ENV]: await writeLocator(agent.port) },
+    })
+    const connection = await waitForAuth(agent)
+
+    // A controller pipe carries one link and checks every path frame against
+    // it; accounting describes the donor, so it is exempt.
+    connection.sendControl({
+      type: 'relay-status',
+      nodeId: 'node-donor',
+      uptimeSeconds: 0,
+      active: 0,
+      expired: 0,
+      rejected: 0,
+      bytesForwarded: 0,
+      datagramsForwarded: 0,
+      datagramsDropped: 0,
+      allocations: [],
+    })
+    await waitUntil(() => watcher.relayStatuses.length === 1, 'the controller pipe report')
+
+    const outbound = envelopeBytes(32, 68)
+    pipe.send(outbound)
+    const delivered = await connection.envelopes.wait('the envelope after the controller report')
+    expect(delivered.equals(Buffer.from(outbound))).toBe(true)
 
     pipe.close()
     await agent.close()

@@ -1,5 +1,6 @@
 import type { Logger } from '../../logging/logger'
 import { getLogger } from '../../logging/logger'
+import type { RelayStatusSnapshot } from '../fabric/relay-accounting'
 import { AgentEnvelopePipe, probeFabricAgent } from './agent-envelope-pipe'
 import { WebSocketEnvelopePipe } from './websocket-envelope-pipe'
 
@@ -37,6 +38,12 @@ export interface EnvelopePipeCallbacks {
    * Only the controller's agent asks, because only it initiates the race.
    */
   onRelayRequest?: (linkId: string) => void
+  /**
+   * One `relay-status` snapshot from the donor's agent: what it is forwarding,
+   * for how long, and how much its caps dropped. Only the donor agent sends it,
+   * every reporting interval while it relays and once when it starts.
+   */
+  onRelayStatus?: (snapshot: RelayStatusSnapshot) => void
   /**
    * One agent-only control message (`relay-config`, `relay-grant`) this pipe
    * ignored, at most once per type. Diagnostic only: the Cradle Server never

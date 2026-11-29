@@ -121,7 +121,7 @@ optional.
 
 ### Peer-relay control messages
 
-Three messages share that lane, distinguished by `type`.
+Four messages share that lane, distinguished by `type`.
 
 ```json
 { "type": "relay-config", "enabled": true, "relayPublicKey": "<base64url>",
@@ -132,6 +132,14 @@ Three messages share that lane, distinguished by `type`.
   "endpoints": ["203.0.113.7:8787"] }
 
 { "type": "relay-request", "linkId": "..." }
+
+{ "type": "relay-status", "nodeId": "...", "uptimeSeconds": 42,
+  "active": 1, "expired": 2, "rejected": 3, "bytesForwarded": 65536,
+  "datagramsForwarded": 32, "datagramsDropped": 5,
+  "allocations": [{ "allocationId": "...", "fabricId": "...", "linkId": "...",
+                    "bytes": 65536, "forwarded": 32, "throttled": 5,
+                    "byteCap": 10737418240, "maxBytesPerSecond": 8388608,
+                    "expiresAt": 1764007200 }] }
 ```
 
 `relay-config` is pushed once per agent-carried pipe while the Node volunteers,
@@ -158,6 +166,17 @@ has a handler for them — but harmless: the pipe ignores the message (one debug
 log per type per pipe) and keeps the link. Any other unrecognised `type`, and a
 `relay-request` without a usable `linkId`, remains a framing defect and closes
 the pipe, as above.
+
+`relay-status` is the donor agent's accounting report and the only message here
+that describes the donor rather than a link. It reaches
+`EnvelopePipeCallbacks.onRelayStatus`, which the Node connector forwards to
+`modules/fabric` as the latest snapshot behind `GET /fabric/relay`, and it
+bypasses the controller pipe's single-link check for that reason. Every counter
+must be a non-negative integer: a frame that fails that test is ignored once per
+pipe like an out-of-contract type, because a lost accounting frame may never
+cost a link. The donor reports once as soon as `relay-config` enables it and
+every 15 seconds after that, so a `relay-status` that stops arriving is itself
+the signal that the donation ended.
 
 ### Relay allocation limits
 

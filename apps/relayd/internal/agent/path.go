@@ -1157,7 +1157,7 @@ func (s *session) handlePathFrame(ctx context.Context, body []byte) error {
 	case pathMessageType:
 		return s.handlePathMessageFrame(ctx, frame)
 	case relayConfigType:
-		s.handleRelayConfig(frame.JSON)
+		s.handleRelayConfig(ctx, frame.JSON)
 	case relayGrantType:
 		s.handleRelayGrant(ctx, frame.JSON)
 	default:

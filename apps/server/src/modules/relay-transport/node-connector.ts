@@ -6,7 +6,8 @@ import { CRADLE_RELAY_TOKEN_HEADER } from '../../http/auth'
 import { getLogger } from '../../logging/logger'
 import type { MembershipCertificate } from '../fabric/protocol'
 import { assertFabricCertificate, fabricAuthHeaders, fabricHeadersRecord } from '../fabric/protocol'
-import { completeNodeEnrollment, fetchRelayKey, getFabricMembership, getRelayVolunteerConfig, hasPendingNodeEnrollment, registerLocalFabricController, registerRelayCapacity, requireFabricMembershipSecretRefs } from '../fabric/service'
+import { recordRelayStatus } from '../fabric/relay-accounting'
+import { completeNodeEnrollment, fetchRelayKey, getFabricMembership, getRelayVolunteerConfig, hasPendingNodeEnrollment, registerLocalFabricController, registerRelayCapacity, registerRelaySettingsListener, requireFabricMembershipSecretRefs } from '../fabric/service'
 import { readSecret, upsertSecret } from '../secrets/service'
 import type { EnvelopePipe } from './envelope-pipe'
 import { openEnvelopePipe } from './envelope-pipe'
@@ -34,6 +35,8 @@ export class FabricNodeConnector {
   private relayCapacityRegistered = false
   /** Whether the current agent was told this Node volunteers. */
   private relayConfiguredAgent = false
+  /** Detaches this connector from Fabric relay settings changes. */
+  private unregisterRelaySettingsListener: (() => void) | null = null
   private readonly streams = new Map<string, Map<string, ActiveStream>>()
   private readonly logger = getLogger().child({ module: 'fabric-node-connector' })
 
@@ -41,11 +44,12 @@ export class FabricNodeConnector {
 
   start(): void {
     this.stopped = false
+    this.unregisterRelaySettingsListener ??= registerRelaySettingsListener(() => this.applyRelayPosture())
     if (getFabricMembership()) { void readFabricNodeAuthToken(); void this.connectAfterControllerRegistration(); return }
     if (hasPendingNodeEnrollment()) { void this.completeEnrollment() }
   }
 
-  stop(): void { this.stopped = true; if (this.reconnectTimer) { clearTimeout(this.reconnectTimer) } if (this.enrollmentTimer) { clearTimeout(this.enrollmentTimer) } this.reconnectTimer = null; this.enrollmentTimer = null; this.pipe?.close(); this.pipe = null; this.sessions.clear(); this.lastUnroutedPathControlLinkId = null; for (const streams of this.streams.values()) { for (const stream of streams.values()) { stream.socket.destroy() } } this.streams.clear() }
+  stop(): void { this.stopped = true; this.unregisterRelaySettingsListener?.(); this.unregisterRelaySettingsListener = null; if (this.reconnectTimer) { clearTimeout(this.reconnectTimer) } if (this.enrollmentTimer) { clearTimeout(this.enrollmentTimer) } this.reconnectTimer = null; this.enrollmentTimer = null; this.pipe?.close(); this.pipe = null; this.sessions.clear(); this.lastUnroutedPathControlLinkId = null; for (const streams of this.streams.values()) { for (const stream of streams.values()) { stream.socket.destroy() } } this.streams.clear() }
 
   /** Publish this Node's donor posture once its pipe is up. */
   private async publishRelayPosture(pipe: EnvelopePipe): Promise<void> {
@@ -57,24 +61,7 @@ export class FabricNodeConnector {
     }
     const volunteer = getRelayVolunteerConfig()
     if (!volunteer.enabled) {
-      if (!this.relayCapacityRegistered) {
-        return
-      }
-      // Withdrawal is the same route with no endpoints, so relayd stops
-      // advertising this Node as a donor instead of keeping stale capacity.
-      this.relayCapacityRegistered = false
-      await registerRelayCapacity({
-        enabled: false,
-        endpoints: [],
-        byteCap: volunteer.caps.byteCap,
-        durationSeconds: volunteer.caps.durationSeconds,
-        maxBytesPerSecond: volunteer.caps.maxBytesPerSecond,
-        maxAllocations: volunteer.caps.maxAllocations,
-      })
-      if (this.relayConfiguredAgent && this.relayPublicKey) {
-        this.relayConfiguredAgent = false
-        pipe.sendRelayConfig({ enabled: false, relayPublicKey: this.relayPublicKey, caps: volunteer.caps })
-      }
+      await this.withdrawRelayCapacity(pipe)
       return
     }
     const relayKey = await fetchRelayKey()
@@ -97,6 +84,61 @@ export class FabricNodeConnector {
     this.logger.info('Fabric Node volunteers as a peer relay', {
       endpoints: volunteer.endpoints,
       maxAllocations: volunteer.caps.maxAllocations,
+    })
+  }
+
+  /**
+   * Stop offering this Node as a donor.
+   *
+   * Withdrawal is the same route with no endpoints, so relayd stops advertising
+   * this Node instead of keeping stale capacity, and an agent that was told to
+   * relay is told to stop on the same pipe that told it to start. `pipe` is
+   * null when the caller has no live agent left to configure.
+   */
+  private async withdrawRelayCapacity(pipe: EnvelopePipe | null): Promise<void> {
+    if (!this.relayCapacityRegistered) {
+      return
+    }
+    const { caps } = getRelayVolunteerConfig()
+    this.relayCapacityRegistered = false
+    await registerRelayCapacity({
+      enabled: false,
+      endpoints: [],
+      byteCap: caps.byteCap,
+      durationSeconds: caps.durationSeconds,
+      maxBytesPerSecond: caps.maxBytesPerSecond,
+      maxAllocations: caps.maxAllocations,
+    })
+    if (this.relayConfiguredAgent && this.relayPublicKey && pipe) {
+      this.relayConfiguredAgent = false
+      pipe.sendRelayConfig({ enabled: false, relayPublicKey: this.relayPublicKey, caps })
+    }
+  }
+
+  /**
+   * Apply a saved donor posture to the live transport.
+   *
+   * The settings route has already persisted the change; this only tells the two
+   * things that consume it. Application stays best-effort for the same reason
+   * `publishRelayPosture` is: a Relay that refuses the call costs peer relaying
+   * only, and the next connect publishes whatever is saved by then.
+   */
+  private applyRelayPosture(): void {
+    if (this.stopped) {
+      return
+    }
+    const pipe = this.pipe
+    const applying = pipe && pipe.transport === 'agent'
+      ? this.publishRelayPosture(pipe)
+      // Nothing to configure without a local agent, but relayd may still hold
+      // capacity registered through an earlier agent pipe: withdraw it.
+      : this.withdrawRelayCapacity(null)
+    void applying.catch((error) => {
+      this.logger.warn('Fabric peer-relay posture was not applied', {
+        transport: pipe?.transport,
+        error: error instanceof Error ? error.message : String(error),
+        code: error instanceof AppError ? error.code : undefined,
+      })
     })
   }
 
@@ -181,6 +223,7 @@ export class FabricNodeConnector {
             }
           },
           onPathControl: (linkId, payload) => this.relayPathControlToSession(fabricId, linkId, payload),
+          onRelayStatus: snapshot => recordRelayStatus(snapshot),
           onIgnoredControl: type => this.logger.debug('Fabric Node ignored an agent-only control message', {
             fabricId,
             nodeId,

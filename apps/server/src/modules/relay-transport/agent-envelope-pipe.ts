@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path'
 
 import { base64UrlToBytes, bytesToBase64Url, RELAY_MAX_PATH_CONTROL_BYTES } from '@cradle/fabric-protocol'
 
+import type { RelayStatusAllocation, RelayStatusSnapshot } from '../fabric/relay-accounting'
 import type { EnvelopePipe, EnvelopePipeCallbacks, EnvelopePipeCloseEvent, EnvelopePipeTransport, FabricRelayTarget, RelayAgentConfig } from './envelope-pipe'
 import { FABRIC_ENVELOPE_VERSION } from './fabric-envelope'
 
@@ -51,6 +52,14 @@ const AGENT_ONLY_CONTROL_TYPES = new Set(['relay-config', 'relay-grant'])
  * allocation because a direct path failed inside the race window.
  */
 const RELAY_REQUEST_TYPE = 'relay-request'
+/**
+ * The agent's own accounting report: what its donor role is relaying right now.
+ *
+ * It is the only source for donated bytes — neither this process nor relayd
+ * forwards a datagram — so it is parsed here rather than trusted, and it
+ * carries no link id because one donor serves every link on this pipe.
+ */
+const RELAY_STATUS_TYPE = 'relay-status'
 const PATH_CONTROL_DECODER = new TextDecoder('utf8', { fatal: true })
 
 /** Inclusive bound for one envelope frame, matching the relay frame cap. */
@@ -176,6 +185,7 @@ type AgentPathControlFrame
   = | { ignored: string }
     | { message: AgentPathControlMessage }
     | { relayRequest: string }
+    | { relayStatus: RelayStatusSnapshot }
 
 export interface AgentEnvelopePipeOptions extends EnvelopePipeCallbacks {
   locator: FabricAgentLocator
@@ -358,6 +368,13 @@ export class AgentEnvelopePipe implements EnvelopePipe {
         this.reportedInboundControlTypes.add(frame.ignored)
         this.options.onIgnoredControl?.(frame.ignored)
       }
+      return
+    }
+    if ('relayStatus' in frame) {
+      // Accounting describes the donor, not a link, so it bypasses the
+      // controller pipe's single-link check: a donor's counters are the same
+      // for every link it serves.
+      this.options.onRelayStatus?.(frame.relayStatus)
       return
     }
     const linkId = 'relayRequest' in frame ? frame.relayRequest : frame.message.linkId
@@ -664,6 +681,12 @@ function decodePathControlFrame(body: Uint8Array): AgentPathControlFrame {
     }
     return { relayRequest: linkId }
   }
+  if (type === RELAY_STATUS_TYPE) {
+    const snapshot = parseRelayStatus(message)
+    // A snapshot this side cannot read is an agent defect, and accounting is
+    // diagnostic: ignore it once rather than fail a healthy link over counters.
+    return snapshot ? { relayStatus: snapshot } : { ignored: RELAY_STATUS_TYPE }
+  }
   if (
     type !== PATH_CONTROL_MESSAGE_TYPE
     || typeof (message as { linkId?: unknown }).linkId !== 'string'
@@ -683,6 +706,99 @@ function decodePathControlFrame(body: Uint8Array): AgentPathControlFrame {
     throw new Error(`fabric agent path-control payload of ${payload.byteLength} bytes is outside 1..${RELAY_MAX_PATH_CONTROL_BYTES}`)
   }
   return { message: { linkId: (message as { linkId: string }).linkId, payload } }
+}
+
+/**
+ * Read one `relay-status` snapshot, or `null` when the frame is not one.
+ *
+ * Every counter must be a non-negative integer and every identifier a
+ * non-empty string: a donor that reports `NaN`, a negative total, or a
+ * fractional byte count cannot be describing real forwarding, and those numbers
+ * reach a user-facing surface. Allocation entries that fail the same test drop
+ * out individually, because one unreadable entry says nothing about the rest of
+ * the snapshot.
+ */
+function parseRelayStatus(message: unknown): RelayStatusSnapshot | null {
+  if (!isRecord(message)) {
+    return null
+  }
+  const nodeId = message.nodeId
+  const uptimeSeconds = readCounter(message.uptimeSeconds)
+  const active = readCounter(message.active)
+  const expired = readCounter(message.expired)
+  const rejected = readCounter(message.rejected)
+  const bytesForwarded = readCounter(message.bytesForwarded)
+  const datagramsForwarded = readCounter(message.datagramsForwarded)
+  const datagramsDropped = readCounter(message.datagramsDropped)
+  if (
+    typeof nodeId !== 'string'
+    || nodeId === ''
+    || uptimeSeconds === null
+    || active === null
+    || expired === null
+    || rejected === null
+    || bytesForwarded === null
+    || datagramsForwarded === null
+    || datagramsDropped === null
+  ) {
+    return null
+  }
+  const rawAllocations = Array.isArray(message.allocations) ? message.allocations : []
+  const allocations: RelayStatusAllocation[] = []
+  for (const entry of rawAllocations) {
+    const allocation = parseRelayStatusAllocation(entry)
+    if (allocation) {
+      allocations.push(allocation)
+    }
+  }
+  return {
+    nodeId,
+    uptimeSeconds,
+    active,
+    expired,
+    rejected,
+    bytesForwarded,
+    datagramsForwarded,
+    datagramsDropped,
+    allocations,
+  }
+}
+
+function parseRelayStatusAllocation(value: unknown): RelayStatusAllocation | null {
+  if (!isRecord(value)) {
+    return null
+  }
+  const { allocationId, fabricId, linkId } = value
+  const bytes = readCounter(value.bytes)
+  const forwarded = readCounter(value.forwarded)
+  const throttled = readCounter(value.throttled)
+  const byteCap = readCounter(value.byteCap)
+  const maxBytesPerSecond = readCounter(value.maxBytesPerSecond)
+  const expiresAt = readCounter(value.expiresAt)
+  if (
+    typeof allocationId !== 'string'
+    || allocationId === ''
+    || typeof fabricId !== 'string'
+    || typeof linkId !== 'string'
+    || bytes === null
+    || forwarded === null
+    || throttled === null
+    || byteCap === null
+    || maxBytesPerSecond === null
+    || expiresAt === null
+  ) {
+    return null
+  }
+  return { allocationId, fabricId, linkId, bytes, forwarded, throttled, byteCap, maxBytesPerSecond, expiresAt }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** A counter on the wire: a finite, non-negative integer. */
+function readCounter(value: unknown): number | null {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null
 }
 
 function isProcessAlive(pid: number): boolean {

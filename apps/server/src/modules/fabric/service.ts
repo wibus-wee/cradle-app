@@ -7,7 +7,7 @@ import { asc, eq } from 'drizzle-orm'
 
 import { AppError } from '../../errors/app-error'
 import { currentUnixSeconds } from '../../helpers/time'
-import { db, getServerConfig } from '../../infra'
+import { db } from '../../infra'
 import { readProcessTreeResourceUsage } from '../../infra/process-resources'
 import { readSecret, removeSecret, upsertSecret } from '../secrets/service'
 import { FabricDirectoryClient } from './directory-client'
@@ -32,6 +32,10 @@ import {
   signFabricCreateRequest,
   signFabricJoinRequest,
 } from './protocol'
+import type { FabricRelayAccounting } from './relay-accounting'
+import { clearRelayAccounting, readRelayAccounting } from './relay-accounting'
+import type { FabricRelayCapsDocument, FabricRelaySettingsDocument } from './relay-settings'
+import { readRelaySettings, relaySettingsDocumentSchema, writeRelaySettings } from './relay-settings'
 
 interface StoredCertificates {
   node: MembershipCertificate
@@ -689,12 +693,7 @@ export async function removeNode(nodeId: string): Promise<void> {
   await new FabricDirectoryClient(membership.relayUrl).removeNode(nodeId, ownerProofHeaders(ownerPrivateKey, 'DELETE', path))
 }
 
-export interface FabricRelayCaps {
-  byteCap: number
-  durationSeconds: number
-  maxBytesPerSecond: number
-  maxAllocations: number
-}
+export type FabricRelayCaps = FabricRelayCapsDocument
 
 /** What this Node offers as a peer relay, in the shape relayd and the agent both need. */
 export interface FabricRelayVolunteerConfig {
@@ -704,7 +703,7 @@ export interface FabricRelayVolunteerConfig {
 }
 
 /**
- * Read this Server's donor posture from its own configuration.
+ * Read this Server's donor posture from its saved settings.
  *
  * Volunteering needs both the operator's intent and the endpoints peers dial:
  * a Node cannot discover its own reachable addresses, so a volunteer with no
@@ -713,12 +712,108 @@ export interface FabricRelayVolunteerConfig {
  * it.
  */
 export function getRelayVolunteerConfig(): FabricRelayVolunteerConfig {
-  const { fabricRelay } = getServerConfig()
+  const settings = readRelaySettings()
   return {
-    enabled: fabricRelay.volunteer && fabricRelay.endpoints.length > 0,
-    endpoints: [...fabricRelay.endpoints],
-    caps: { ...fabricRelay.caps },
+    enabled: settings.volunteer && settings.endpoints.length > 0,
+    endpoints: [...settings.endpoints],
+    caps: { ...settings.caps },
   }
+}
+
+/** What `GET /fabric/relay` answers: the saved posture plus what the donor reports. */
+export interface FabricRelaySettingsView extends FabricRelaySettingsDocument {
+  accounting: FabricRelayAccounting | null
+}
+
+/**
+ * What `PATCH /fabric/relay` accepts. Every field is optional, and `caps`
+ * merges into the saved caps so an operator changing one limit does not have to
+ * restate the other three.
+ */
+export interface FabricRelaySettingsPatch {
+  volunteer?: boolean
+  endpoints?: string[]
+  caps?: Partial<FabricRelayCaps>
+}
+
+/**
+ * A runtime that can (re)publish this Node's donor posture.
+ *
+ * Registering instead of importing is what keeps the dependency pointing one
+ * way: the Node connector already reads Fabric state, and the settings route
+ * must reach the live agent pipe without this module learning about transports.
+ */
+type FabricRelaySettingsListener = () => void | Promise<void>
+
+const relaySettingsListeners = new Set<FabricRelaySettingsListener>()
+
+/** Register a donor runtime that re-publishes posture whenever settings change. */
+export function registerRelaySettingsListener(listener: FabricRelaySettingsListener): () => void {
+  relaySettingsListeners.add(listener)
+  return () => relaySettingsListeners.delete(listener)
+}
+
+/**
+ * Tell every registered donor runtime to re-read its posture.
+ *
+ * Applying is best-effort by contract: a Relay that refuses the capacity call
+ * or an agent pipe that is down costs peer relaying only, and the next
+ * reconnect republishes from the same saved settings. Failing the `PATCH`
+ * instead would report a setting as unsaved that a restart would apply anyway.
+ */
+async function notifyRelaySettingsChanged(): Promise<void> {
+  for (const listener of relaySettingsListeners) {
+    try {
+      await listener()
+    }
+    catch { /* Best-effort: see above. */ }
+  }
+}
+
+/** The saved donor posture and the latest accounting the donor reported. */
+export function getRelaySettings(): FabricRelaySettingsView {
+  const settings = readRelaySettings()
+  return { ...settings, caps: { ...settings.caps }, accounting: readRelayAccounting() }
+}
+
+/**
+ * Save a donor posture and apply it to the live transport.
+ *
+ * Validation runs on the resulting document rather than on the patch, because
+ * the interesting rules span fields: an enabled donor with no endpoints has
+ * nothing to advertise, so it is refused instead of saved as a silent no-op.
+ */
+export async function updateRelaySettings(patch: FabricRelaySettingsPatch): Promise<FabricRelaySettingsView> {
+  const current = readRelaySettings()
+  const next = relaySettingsDocumentSchema.safeParse({
+    volunteer: patch.volunteer ?? current.volunteer,
+    endpoints: patch.endpoints ?? current.endpoints,
+    caps: { ...current.caps, ...patch.caps },
+  })
+  if (!next.success) {
+    throw new AppError({
+      code: 'fabric_relay_settings_invalid',
+      status: 400,
+      message: next.error.issues[0]?.message ?? 'Fabric relay settings are invalid.',
+      details: { issues: next.error.issues.map(issue => `${issue.path.join('.')}: ${issue.message}`) },
+    })
+  }
+  if (next.data.volunteer && next.data.endpoints.length === 0) {
+    throw new AppError({
+      code: 'fabric_relay_endpoints_required',
+      status: 400,
+      message: 'A volunteering Node must publish at least one reachable host:port endpoint.',
+    })
+  }
+
+  writeRelaySettings(next.data)
+  if (!(next.data.volunteer && next.data.endpoints.length > 0)) {
+    // Withdrawing retires the last donation, so the counters that described it
+    // no longer describe this Node.
+    clearRelayAccounting()
+  }
+  await notifyRelaySettingsChanged()
+  return getRelaySettings()
 }
 
 /**

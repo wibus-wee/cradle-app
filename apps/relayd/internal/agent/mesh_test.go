@@ -304,6 +304,8 @@ type mesh struct {
 	// onRelayRequest answers the agent's relay-request, exactly as a Cradle
 	// Server would: mint an allocation or refuse by returning ok false.
 	onRelayRequest func(linkID string) (grant string, endpoints []string, ok bool)
+	// relayStatuses is every donor accounting frame the harness read, in order.
+	relayStatuses []relayStatusFrame
 }
 
 // startMesh brings up two agents with the given configurations. Zero fields
@@ -464,10 +466,26 @@ func (m *mesh) handleControl(t *testing.T, side *meshSide, body []byte) {
 			return
 		}
 		m.sendRelayGrant(t, side, control.LinkID, grant, endpoints)
+	case relayStatusType:
+		var status relayStatusFrame
+		if err := json.Unmarshal(frame.JSON, &status); err != nil {
+			t.Errorf("%s agent wrote an unreadable relay-status: %v", side.name, err)
+			return
+		}
+		m.mu.Lock()
+		m.relayStatuses = append(m.relayStatuses, status)
+		m.mu.Unlock()
 	default:
 		// relay-config and relay-grant are server-to-agent; an agent that sends
 		// one is a defect, and the pipe is the wrong place to fail it.
 	}
+}
+
+// relayStatusFrames reports every donor accounting frame the harness read.
+func (m *mesh) relayStatusFrames() []relayStatusFrame {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return append([]relayStatusFrame(nil), m.relayStatuses...)
 }
 
 // meshControl is any control frame the harness may have to read. The agent and

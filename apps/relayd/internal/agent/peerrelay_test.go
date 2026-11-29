@@ -326,3 +326,74 @@ func TestRelayRequestIsSentAtMostOncePerLink(t *testing.T) {
 	m.controller.send(t, meshEnvelope(t, 2, meshPayload(2)))
 	m.node.expectEnvelope(t, meshEnvelope(t, 2, meshPayload(2)))
 }
+
+// TestDonorReportsRelayStatus covers the accounting frame: enabling the donor
+// role reports immediately, so the Cradle Server can show the donation without
+// waiting for a tick, and the numbers describe the role that is actually
+// running.
+func TestDonorReportsRelayStatus(t *testing.T) {
+	m := startDonorMesh(t, Config{}, Config{})
+	m.openDonor(t, relayCapsFrame{})
+
+	waitForMesh(t, "the donor's first accounting report", func() bool {
+		return len(m.relayStatusFrames()) > 0
+	})
+	first := m.relayStatusFrames()[0]
+	if first.Type != relayStatusType {
+		t.Fatalf("frame type %q, want %q", first.Type, relayStatusType)
+	}
+	if first.NodeID != meshDonorNodeID {
+		t.Fatalf("frame names node %q, want %q", first.NodeID, meshDonorNodeID)
+	}
+	// Nothing has been allocated yet: a fresh donor reports an empty table, not
+	// invented numbers, and its totals start at zero.
+	if first.Active != 0 || first.Expired != 0 || first.Rejected != 0 {
+		t.Fatalf("fresh donor reports active=%d expired=%d rejected=%d, want all zero",
+			first.Active, first.Expired, first.Rejected)
+	}
+	if first.BytesForwarded != 0 || first.DatagramsForwarded != 0 || first.DatagramsDropped != 0 {
+		t.Fatalf("fresh donor reports bytes=%d forwarded=%d dropped=%d, want all zero",
+			first.BytesForwarded, first.DatagramsForwarded, first.DatagramsDropped)
+	}
+	if first.UptimeSeconds < 0 {
+		t.Fatalf("frame reports a negative uptime of %d seconds", first.UptimeSeconds)
+	}
+	if first.Allocations == nil {
+		t.Fatal("frame omits its allocation table, want an empty list")
+	}
+
+	// A second configuration replaces the role, and the replacement reports on
+	// its own: the counters belong to the donor that is running now.
+	m.configureDonor(t, true, relayCapsFrame{})
+	waitForMesh(t, "a report from the replaced donor role", func() bool {
+		return len(m.relayStatusFrames()) >= 2
+	})
+}
+
+// TestDonorStopsReportingWhenDisabled covers the other half of the contract:
+// withdrawal ends the reports, so the Cradle Server sees the donation stop
+// instead of a stale table that looks live.
+func TestDonorStopsReportingWhenDisabled(t *testing.T) {
+	previous := relayStatusInterval
+	relayStatusInterval = 20 * time.Millisecond
+	t.Cleanup(func() { relayStatusInterval = previous })
+
+	m := startDonorMesh(t, Config{}, Config{})
+	m.openDonor(t, relayCapsFrame{})
+	waitForMesh(t, "repeated accounting reports", func() bool {
+		return len(m.relayStatusFrames()) >= 2
+	})
+
+	m.configureDonor(t, false, relayCapsFrame{})
+	waitForMesh(t, "the donor role to stop", func() bool {
+		runtime := m.donorAgent.directState()
+		return runtime == nil || runtime.relayState() == nil
+	})
+	// Let any report already in flight land before counting.
+	time.Sleep(100 * time.Millisecond)
+	settled := len(m.relayStatusFrames())
+	time.Sleep(200 * time.Millisecond)
+	if after := len(m.relayStatusFrames()); after != settled {
+		t.Fatalf("a disabled donor sent %d more accounting frames", after-settled)
+	}
+}

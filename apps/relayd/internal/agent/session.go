@@ -52,6 +52,11 @@ type session struct {
 	done   chan struct{}
 	once   sync.Once
 	cancel context.CancelFunc
+
+	// relayStatusMu guards the donor accounting reporter. The loop itself runs
+	// on bg, and a new relay-config replaces it rather than adding a second one.
+	relayStatusMu     sync.Mutex
+	relayStatusCancel context.CancelFunc
 }
 
 // newSession prepares one connection. reader already holds any bytes the

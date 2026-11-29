@@ -619,10 +619,18 @@ memory-only, which the donor-facing copy must say.
 
 ### Control messages between Cradle Server and agent
 
-Donor configuration and allocation grants reach the agent over the same IPC
-path-control frame (`type:u8 = 1`, `u16` JSON length) that carries path
-messages, distinguished by their `type` field. The Cradle Server sends these
-locally; they never enter the Fabric session.
+Donor configuration, allocation grants, the agent's requests, and its
+accounting report reach the agent over the same IPC path-control frame
+(`type:u8 = 1`, `u16` JSON length) that carries path messages, distinguished by
+their `type` field. They all stay local to one machine; none of them ever enters
+the Fabric session.
+
+| Type | Direction | Purpose |
+| --- | --- | --- |
+| `relay-config` | Server → agent | Volunteer posture, the key grants are verified with, and the donor's caps. |
+| `relay-grant` | Server → agent | One allocation for one link, with the donor endpoints to bind. |
+| `relay-request` | Agent → server | "This link has no direct path; I want an allocation." |
+| `relay-status` | Agent → server | What the donor role is forwarding, every 15 seconds and once on enable. |
 
 ```json
 { "type": "relay-config", "enabled": true,
@@ -632,12 +640,37 @@ locally; they never enter the Fabric session.
 
 { "type": "relay-grant", "linkId": "...", "grant": "<base64url>",
   "endpoints": ["203.0.113.7:8787"] }
+
+{ "type": "relay-request", "linkId": "..." }
+
+{ "type": "relay-status", "nodeId": "...", "uptimeSeconds": 42,
+  "active": 1, "expired": 2, "rejected": 3, "bytesForwarded": 65536,
+  "datagramsForwarded": 32, "datagramsDropped": 5,
+  "allocations": [{ "allocationId": "...", "fabricId": "...", "linkId": "...",
+                    "bytes": 65536, "forwarded": 32, "throttled": 5,
+                    "byteCap": 10737418240, "maxBytesPerSecond": 8388608,
+                    "expiresAt": 1764007200 }] }
 ```
 
 `relay-config` tells a donor agent whether it volunteers, with which key it
 verifies grants, and what it may spend. `relay-grant` hands one side of a
 link its allocation. Both are advisory: an agent that never receives them
 simply never relays and never uses a relayed path.
+
+`relay-status` is the donor's own accounting, and the only statement about
+donated bytes anywhere in the system: relayd counts allocations, the Cradle
+Server counts requests, and neither sees a forwarded datagram. It is emitted
+once as soon as `relay-config` enables the role — so a fresh volunteer is
+visible without waiting for a tick — then every 15 seconds until the role
+stops. `uptimeSeconds` counts from the enabling frame, `active` counts
+allocations holding at least one bound slot, `expired` and `rejected` count
+retired allocations and refused binds, `bytesForwarded` counts data bytes a
+bound peer sent (including bytes a rate cap then dropped), and
+`datagramsDropped` counts the ones the rate bucket dropped. The per-allocation
+list follows the donor's own allocation snapshots, sorted by id and bounded.
+All counters are memory-only and reset with the donor role. The Cradle Server
+keeps the latest frame only, marks it stale after three missed intervals, and
+reports it as `accounting` from `GET /fabric/relay`.
 
 ### Asking for an allocation
 

@@ -54,11 +54,12 @@ const (
 )
 
 // Control message types of the IPC path-control channel that belong to peer
-// relays. They are server-to-agent except relay-request.
+// relays. They are server-to-agent except relay-request and relay-status.
 const (
 	relayConfigType  = "relay-config"
 	relayGrantType   = "relay-grant"
 	relayRequestType = "relay-request"
+	relayStatusType  = "relay-status"
 
 	relayBindType     = "bind"
 	relayBindOKType   = "bind-ok"
@@ -72,6 +73,52 @@ type relayConfigFrame struct {
 	Enabled        bool           `json:"enabled"`
 	RelayPublicKey string         `json:"relayPublicKey"`
 	Caps           relayCapsFrame `json:"caps"`
+}
+
+// relayStatusFrame is the donor's accounting report: what this agent forwards
+// right now, whether a cap dropped any of it, and how long it has been
+// donating. It is the only honest source for donated bytes, because neither the
+// Cradle Server nor relayd ever sees a forwarded datagram.
+//
+// It names no link: one donor serves every link on its pipe, and the totals it
+// reports outlive the links that produced them.
+type relayStatusFrame struct {
+	Type string `json:"type"`
+	// NodeID is the relay node id this donor serves grants for.
+	NodeID string `json:"nodeId"`
+	// UptimeSeconds counts from the relay-config that started this role.
+	UptimeSeconds int64 `json:"uptimeSeconds"`
+	// Active is the number of allocations holding at least one bound slot.
+	Active int `json:"active"`
+	// Expired counts allocations retired by their clock or by a cap.
+	Expired uint64 `json:"expired"`
+	// Rejected counts binds the donor refused.
+	Rejected uint64 `json:"rejected"`
+	// BytesForwarded sums every data byte a bound peer sent, including bytes a
+	// rate cap then dropped: the donor paid to receive those too.
+	BytesForwarded uint64 `json:"bytesForwarded"`
+	// DatagramsForwarded counts datagrams written to a peer.
+	DatagramsForwarded uint64 `json:"datagramsForwarded"`
+	// DatagramsDropped counts datagrams the rate bucket dropped.
+	DatagramsDropped uint64 `json:"datagramsDropped"`
+	// Allocations is sorted by allocation id and truncated to the first
+	// maxRelayStatusAllocations; the totals above still count every allocation.
+	Allocations []relayStatusAllocation `json:"allocations"`
+}
+
+// relayStatusAllocation is one live allocation's budget and counters. Peer
+// addresses are deliberately absent: they describe the relaying peers, not this
+// donor, and nothing upstream needs them.
+type relayStatusAllocation struct {
+	AllocationID      string `json:"allocationId"`
+	FabricID          string `json:"fabricId"`
+	LinkID            string `json:"linkId"`
+	Bytes             uint64 `json:"bytes"`
+	Forwarded         uint64 `json:"forwarded"`
+	Throttled         uint64 `json:"throttled"`
+	ByteCap           int64  `json:"byteCap"`
+	MaxBytesPerSecond int64  `json:"maxBytesPerSecond"`
+	ExpiresAt         int64  `json:"expiresAt"`
 }
 
 // relayCapsFrame is what the donor is willing to spend, in the contract's units.
@@ -128,7 +175,7 @@ type relayBindReply struct {
 
 // handleRelayConfig starts or stops the donor role. Every failure is logged and
 // dropped: donor posture is advisory and may never fail a link.
-func (s *session) handleRelayConfig(body []byte) {
+func (s *session) handleRelayConfig(ctx context.Context, body []byte) {
 	var frame relayConfigFrame
 	if err := json.Unmarshal(body, &frame); err != nil {
 		// A relay-config the agent cannot read is a Cradle Server defect, but it
@@ -141,6 +188,9 @@ func (s *session) handleRelayConfig(body []byte) {
 		return
 	}
 	if !frame.Enabled {
+		// Stop reporting before the role ends, so no frame claims an uptime the
+		// donor no longer has.
+		s.stopRelayStatus()
 		if err := runtime.stopRelay(); err != nil {
 			s.cfg.Logger.Debug("fabric agent stopping the relay role", "error", err)
 		}
@@ -158,6 +208,10 @@ func (s *session) handleRelayConfig(body []byte) {
 		s.cfg.Logger.Warn("fabric agent cannot volunteer as a peer relay", "error", err)
 		return
 	}
+	// The Cradle Server shows what this Node donates, and it only learns that
+	// from here. The first report goes out before the donor forwards anything,
+	// so a fresh volunteer is visible without waiting for a tick.
+	s.startRelayStatus(ctx)
 	s.cfg.Logger.Info("fabric agent volunteering as a peer relay",
 		"nodeId", s.auth.NodeID, "endpoint", address.String(),
 		"byteCap", frame.Caps.ByteCap, "maxAllocations", frame.Caps.MaxAllocations)
@@ -199,6 +253,137 @@ func (s *session) sendRelayRequest(ctx context.Context, linkID string) error {
 		return err
 	}
 	return s.in.EnqueueWait(ctx, s.done, fabricwire.NewItem(encodeFrame(frame)), fabricwire.PriorityControl, "")
+}
+
+// relayStatusInterval is how often a donating agent reports its counters. The
+// Cradle Server treats the last report as stale after three missed intervals,
+// so the two sides agree on what "still donating" means.
+var relayStatusInterval = 15 * time.Second
+
+// maxRelayStatusAllocations bounds one frame's per-allocation detail. The
+// donor's own concurrency cap is higher, and a frame is a control message on a
+// pipe that also carries link traffic.
+const maxRelayStatusAllocations = 16
+
+// startRelayStatus begins reporting what this donor forwards: once immediately,
+// so a fresh volunteer is visible without waiting, then every
+// relayStatusInterval. A second configuration replaces the first reporter, the
+// same way it replaces the first relay role.
+func (s *session) startRelayStatus(ctx context.Context) {
+	s.relayStatusMu.Lock()
+	previous := s.relayStatusCancel
+	loopCtx, cancel := context.WithCancel(ctx)
+	s.relayStatusCancel = cancel
+	s.relayStatusMu.Unlock()
+	if previous != nil {
+		previous()
+	}
+	s.spawn(ctx, func(context.Context) { s.relayStatusLoop(loopCtx) })
+}
+
+// stopRelayStatus ends the reporting loop. It is idempotent and safe before
+// startRelayStatus.
+func (s *session) stopRelayStatus() {
+	s.relayStatusMu.Lock()
+	cancel := s.relayStatusCancel
+	s.relayStatusCancel = nil
+	s.relayStatusMu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+}
+
+// relayStatusLoop reports until the donor role ends or the pipe does.
+func (s *session) relayStatusLoop(ctx context.Context) {
+	started := time.Now()
+	ticker := time.NewTicker(relayStatusInterval)
+	defer ticker.Stop()
+	for {
+		if !s.sendRelayStatus(ctx, started) {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-s.done:
+			return
+		case <-ticker.C:
+		}
+	}
+}
+
+// sendRelayStatus writes one accounting frame and reports whether this agent is
+// still donating. A closed pipe or a stopped donor role both end the loop; the
+// next relay-config starts it again.
+func (s *session) sendRelayStatus(ctx context.Context, started time.Time) bool {
+	runtime := s.agent.directRuntime()
+	if runtime == nil {
+		return false
+	}
+	snapshot, serving := runtime.relaySnapshot()
+	if !serving {
+		return false
+	}
+	body, err := json.Marshal(relayStatusFor(snapshot, time.Since(started)))
+	if err != nil {
+		return true
+	}
+	frame, err := encodePathFrameJSON(body)
+	if err != nil {
+		return true
+	}
+	// Accounting shares the control priority with path frames: it must never
+	// wait behind the bulk data it is counting. A queue that refuses it is a
+	// pipe under pressure, and a lost report is a lost number, not a lost link.
+	_ = s.in.EnqueueWait(ctx, s.done, fabricwire.NewItem(encodeFrame(frame)), fabricwire.PriorityControl, "")
+	return true
+}
+
+// relayStatusFor renders one snapshot in the contract's shape. Totals cover
+// every allocation; the per-allocation list is truncated.
+func relayStatusFor(snapshot relayrole.Snapshot, uptime time.Duration) relayStatusFrame {
+	frame := relayStatusFrame{
+		Type:          relayStatusType,
+		NodeID:        snapshot.NodeID,
+		UptimeSeconds: int64(uptime.Seconds()),
+		Active:        snapshot.Active,
+		Expired:       snapshot.Expired,
+		Rejected:      snapshot.Rejected,
+		Allocations:   make([]relayStatusAllocation, 0, len(snapshot.Allocations)),
+	}
+	for _, allocation := range snapshot.Allocations {
+		frame.BytesForwarded += allocation.Bytes
+		frame.DatagramsForwarded += allocation.Forwarded
+		frame.DatagramsDropped += allocation.Throttled
+		if len(frame.Allocations) >= maxRelayStatusAllocations {
+			continue
+		}
+		frame.Allocations = append(frame.Allocations, relayStatusAllocation{
+			AllocationID:      allocation.AllocationID,
+			FabricID:          allocation.FabricID,
+			LinkID:            allocation.LinkID,
+			Bytes:             allocation.Bytes,
+			Forwarded:         allocation.Forwarded,
+			Throttled:         allocation.Throttled,
+			ByteCap:           allocation.ByteCap,
+			MaxBytesPerSecond: allocation.MaxBytesPerSecond,
+			ExpiresAt:         allocation.Deadline.Unix(),
+		})
+	}
+	return frame
+}
+
+// relaySnapshot reports the donor's current counters, or false when this agent
+// is not volunteering. relayrole.Snapshot is safe for concurrent use, so the
+// reporting goroutine reads it off the forwarding read loop.
+func (r *directRuntime) relaySnapshot() (relayrole.Snapshot, bool) {
+	r.mu.Lock()
+	relay := r.relay
+	r.mu.Unlock()
+	if relay == nil {
+		return relayrole.Snapshot{}, false
+	}
+	return relay.Snapshot(), true
 }
 
 // decodeRelayKey reads the relayd public key a donor verifies grants with.
