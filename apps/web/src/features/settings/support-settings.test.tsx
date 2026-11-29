@@ -8,10 +8,12 @@ import { SupportSettings } from './support-settings'
 const native = vi.hoisted(() => ({
   getCradleDataPaths: vi.fn(async () => ({
     userDataPath: 'C:/Users/test/AppData/Roaming/Cradle',
+    homePath: 'C:/Users/test',
     serverDataPath: 'C:/Users/test/AppData/Roaming/Cradle/data',
     databasePath: 'C:/Users/test/AppData/Roaming/Cradle/data/cradle.db',
     serverLogPath: 'C:/Users/test/AppData/Roaming/Cradle/data/server.log',
     serverDataSource: 'default' as const,
+    canFactoryReset: true,
     migration: { phase: 'idle', sourceRoot: null, targetRoot: null, backupRoot: null, errorMessage: null },
   })),
   showItemInFolder: vi.fn(async () => {}),

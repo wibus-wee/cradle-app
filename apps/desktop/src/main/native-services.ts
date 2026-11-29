@@ -3,7 +3,7 @@ import { extname, isAbsolute, join, relative } from 'node:path'
 
 import type { DownloadTaskView } from '@cradle/download-center'
 import { createServices, getIpcContext, IpcMethod, IpcService } from '@cradle/ipc'
-import { app, BrowserWindow, dialog, nativeImage, screen, shell as nativeLauncher, systemPreferences } from 'electron'
+import { app, BrowserWindow, dialog, nativeImage, screen, session, shell as nativeLauncher, systemPreferences } from 'electron'
 
 import { resolveWindowControlsSafeArea } from '../shared/window-controls-safe-area'
 import type {
@@ -34,6 +34,7 @@ import {
   scheduleDesktopDataDirectoryMigration,
   validateDesktopDataDirectoryTarget,
 } from './data-directory'
+import { resetCradleOwnedDataFiles } from './factory-reset'
 import type { DesktopCliStatus } from './desktop-cli-manager'
 import {
   installDesktopCliCommand,
@@ -72,6 +73,7 @@ import type { DesktopUpdateManager, DesktopUpdateStatus } from './update-manager
 import type { TearoffSurfaceRoute, WindowManager } from './window-manager'
 import type { CaptionButtonRectsInput } from './windows-caption-buttons'
 import { applyWindowsCaptionButtonRects } from './windows-caption-buttons'
+import { isDesktopServerProcessManaged, startServer, stopServer } from './server-process'
 
 const DEFAULT_PRIVACY_SENSITIVE_APP_BUNDLE_IDS = [
   'com.apple.keychainaccess',
@@ -264,10 +266,12 @@ class NativeService extends IpcService {
   @IpcMethod()
   async getCradleDataPaths(): Promise<{
     userDataPath: string
+    homePath: string
     serverDataPath: string
     databasePath: string
     serverLogPath: string
     serverDataSource: 'default' | 'custom'
+    canFactoryReset: boolean
     migration: ReturnType<typeof getDesktopDataMigrationStatus>
   }> {
     const userDataPath = app.getPath('userData')
@@ -275,12 +279,65 @@ class NativeService extends IpcService {
     const serverDataPath = state.serverDataRoot
     return {
       userDataPath,
+      homePath: app.getPath('home'),
       serverDataPath,
       databasePath: join(serverDataPath, 'cradle.db'),
       serverLogPath: join(serverDataPath, 'server.log'),
       serverDataSource: state.source,
+      canFactoryReset: isDesktopServerProcessManaged() && !state.pendingMigration && getDesktopDownloadCenter() !== null,
       migration: getDesktopDataMigrationStatus(),
     }
+  }
+
+  @IpcMethod()
+  async resetCradleToFactoryDefaults(confirmation: string): Promise<{ reset: true }> {
+    if (confirmation !== 'RESET') {
+      throw new Error('Factory reset requires explicit confirmation')
+    }
+    if (!isDesktopServerProcessManaged()) {
+      throw new Error('Factory reset is only available for a Cradle-managed local server')
+    }
+
+    const state = getDesktopDataDirectoryState()
+    if (state.pendingMigration) {
+      throw new Error('Factory reset is unavailable while the Cradle data directory is migrating')
+    }
+    const requestRestart = nativeServicesContext?.requestDataRestart
+    if (!requestRestart) {
+      throw new Error('Desktop restart service is not initialized')
+    }
+    const downloadCenter = getDesktopDownloadCenter()
+    if (!downloadCenter) {
+      throw new Error('Factory reset is unavailable while the desktop download center is starting')
+    }
+
+    await stopServer()
+    let resetComplete = false
+    try {
+      await downloadCenter.resetAndPause()
+      await resetCradleOwnedDataFiles({
+        serverDataPath: state.serverDataRoot,
+        desktopDataPath: app.getPath('userData'),
+        homePath: app.getPath('home'),
+      })
+      await session.defaultSession.clearStorageData({
+        storages: ['cookies', 'localstorage', 'indexdb', 'serviceworkers', 'cachestorage'],
+      })
+      requestRestart('factory reset')
+      resetComplete = true
+    }
+    finally {
+      if (!resetComplete) {
+        try {
+          await startServer()
+        }
+        finally {
+          downloadCenter.resume()
+        }
+      }
+    }
+
+    return { reset: true }
   }
 
   @IpcMethod()

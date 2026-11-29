@@ -288,6 +288,41 @@ export class DesktopDownloadCenterService {
     await Promise.allSettled([...this.promises.values()])
   }
 
+  async resetAndPause(): Promise<void> {
+    await this.boot()
+    this.acceptingWork = false
+    const taskIds = new Set([
+      ...this.queue.map(item => item.taskId),
+      ...this.promises.keys(),
+      ...this.active.keys(),
+      ...this.externalCancels.keys(),
+    ])
+    const pending = [...this.promises.values()]
+
+    try {
+      await Promise.all([...taskIds].map(taskId => this.cancel(taskId)))
+      await Promise.allSettled(pending)
+      for (const timer of this.progressTimers.values()) {
+        clearTimeout(timer)
+      }
+      this.progressTimers.clear()
+      this.pendingProgress.clear()
+      this.queue.length = 0
+      this.active.clear()
+      this.promises.clear()
+      this.externalCancels.clear()
+      await this.store.reset()
+    }
+    catch (error) {
+      this.acceptingWork = true
+      throw error
+    }
+  }
+
+  resume(): void {
+    this.acceptingWork = true
+  }
+
   private async bootTasks(): Promise<void> {
     const records = await this.store.load()
     for (const record of records) {

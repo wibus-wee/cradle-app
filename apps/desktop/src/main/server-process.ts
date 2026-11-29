@@ -326,6 +326,10 @@ export async function startServer(callbacks?: {
   return currentServerUrl
 }
 
+export function isDesktopServerProcessManaged(): boolean {
+  return serverProcess !== null
+}
+
 async function readHealthyLocatedServerUrl(
   dataDir: string,
 ): Promise<{ serverUrl: string, pid: number | null } | null> {
