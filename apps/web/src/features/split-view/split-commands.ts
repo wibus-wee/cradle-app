@@ -1,6 +1,8 @@
 import type { DockviewGroupPanel } from 'dockview-react'
 
 import type { SurfaceRoute } from '~/navigation/surface-identity'
+import { surfaceIdForRoute } from '~/navigation/surface-identity'
+import { useSurfaceStore } from '~/navigation/surface-store'
 
 import { clearSplitDropHover } from './dnd/split-drop-hover'
 import type { SplitDropPoint } from './dnd/split-drop-target'
@@ -36,6 +38,19 @@ export function openRouteInSplit(
   const api = getSplitDockviewApi(surfaceId)
   if (!api) {
     return false
+  }
+
+  // Existing top-level tabs become the first group's tabs on the first split.
+  // The window keeps a single tab row rather than adding pane-local headers.
+  const workspace = readSplitWorkspace(surfaceId)
+  if (input.direction !== 'within' && workspace && Object.keys(workspace.panes).length === 1) {
+    const primaryGroup = api.getPanel(workspace.primaryPaneId)?.group
+    for (const surface of useSurfaceStore.getState().surfaces) {
+      if (surface.id === surfaceId || surface.kind === 'settings' || surfaceIdForRoute(surface.route) === surfaceIdForRoute(input.route)) { continue }
+      const id = store.registerPane(surfaceId, surface.route)
+      if (id) { addSplitPanel(api, id, 'within', primaryGroup) }
+    }
+    api.getPanel(workspace.primaryPaneId)?.api.setActive()
   }
 
   const paneId = store.registerPane(surfaceId, input.route)
@@ -109,6 +124,7 @@ export function closeSplitPaneById(surfaceId: string, paneId: string): boolean {
   }
   const before = captureSplitLayout(api)
   api.removePanel(panel)
+  useSurfaceStore.getState().closeSurface(surfaceIdForRoute(workspace.panes[paneId].route))
   animateSplitLayout(api, before)
   return true
 }

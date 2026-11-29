@@ -25,6 +25,7 @@ export interface SplitDropPoint {
   clientY: number
   /** Route being dragged. A route cannot be dropped into itself. */
   route: SurfaceRoute
+  allowExisting?: boolean
 }
 
 /**
@@ -59,7 +60,7 @@ export function resolveSplitDropTarget(point: SplitDropPoint): SplitDropTarget |
 
   // Already on screen in this surface: dropping it again would be a no-op, so
   // do not offer a target at all.
-  if (readSplitPaneByRoute(surfaceId, point.route)) {
+  if (!point.allowExisting && readSplitPaneByRoute(surfaceId, point.route)) {
     return null
   }
 

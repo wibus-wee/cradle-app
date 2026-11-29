@@ -20,12 +20,10 @@ import { openRouteInSplit } from '../split-commands'
 import { themeCradle } from '../split-view-theme'
 import { readSplitWorkspace, useSplitWorkspaceStore } from '../store/split-workspace-store'
 import { registerSplitDockviewApi } from './split-dockview-registry'
-import { SplitGroupActions } from './split-group-actions'
 import { animateSplitLayout, captureSplitLayout } from './split-layout-motion'
 import { SPLIT_PANE_COMPONENT, SplitPaneContent } from './split-pane-content'
 import { SplitPaneHostProvider } from './split-pane-host-context'
 import { addSplitPanel } from './split-panels'
-import { SplitTabContainer } from './split-tab-container'
 
 const dockviewComponents = { [SPLIT_PANE_COMPONENT]: SplitPaneContent }
 
@@ -66,7 +64,6 @@ export function SplitSurfaceHost({
   const forgetPane = useSplitWorkspaceStore(state => state.forgetPane)
   const focusPane = useSplitWorkspaceStore(state => state.focusPane)
   const setVisiblePanes = useSplitWorkspaceStore(state => state.setVisiblePanes)
-  const hasTabs = useSplitWorkspaceStore(state => Object.keys(state.workspaces[surfaceId]?.panes ?? {}).length > 1)
   const hover = useSplitDropHover(surfaceId)
 
   const persistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -82,7 +79,7 @@ export function SplitSurfaceHost({
     return subscribeSurfaceDrag((sample) => {
       updateSplitDropHover(
         sample.route && sample.clientX !== null && sample.clientY !== null
-          ? { clientX: sample.clientX, clientY: sample.clientY, route: sample.route }
+          ? { clientX: sample.clientX, clientY: sample.clientY, route: sample.route, allowExisting: sample.allowExisting }
           : null,
       )
     })
@@ -162,7 +159,6 @@ export function SplitSurfaceHost({
     <SplitPaneHostProvider value={hostValue}>
       <div
         {...{ [SPLIT_SURFACE_ATTRIBUTE]: surfaceId }}
-        data-split-tabs={hasTabs}
         className="relative h-full min-h-0 w-full min-w-0"
       >
         <DockviewReact
@@ -170,8 +166,6 @@ export function SplitSurfaceHost({
           className="dockview-theme-cradle h-full w-full"
           theme={themeCradle}
           components={dockviewComponents}
-          defaultTabComponent={SplitTabContainer}
-          rightHeaderActionsComponent={SplitGroupActions}
           onReady={handleReady}
           noPanelsOverlay="emptyGroup"
         />

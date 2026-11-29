@@ -74,7 +74,7 @@ drag system and reads that id directly.
 | Runtime | `runtime/split-surface-host.tsx` | Mounts dockview, wires persistence & drops |
 | Runtime | `runtime/split-pane-content.tsx` | Per-panel: primary outlet vs. pane router |
 | Runtime | `runtime/split-pane-router.tsx` | Isolated memory router for a secondary pane |
-| Runtime | `runtime/split-panels.ts` | Add/lock dockview panels |
+| Runtime | `runtime/split-panels.ts` | Add panels within or beside a group |
 | Runtime | `runtime/split-dockview-registry.ts` | Live `DockviewApi` lookup by surface |
 | Model | `model/split-direction.ts` | Diagonal drop-point → direction (no dead centre) |
 | DnD | `dnd/*` | Payload, pointer stream, hover state, hit-testing, overlay |
@@ -85,5 +85,11 @@ drag system and reads that id directly.
 - A route already on screen is focused, not duplicated.
 - A partially restorable persisted layout is discarded for a clean single pane —
   half a layout is worse than none.
-- Panes never stack as hidden tabs: groups are locked to split-only, so every
-  pane the workspace knows about is visible.
+- Dockview owns tab membership, order, and each group's selected panel. The
+  existing window `SurfaceBar` renders those groups with short separators;
+  Dockview's internal tab headers stay hidden, so there is only one tab row.
+- Opening a destination targets the focused group. Selecting a tab in one
+  group leaves the other groups' selected panels unchanged. The store's
+  `visiblePaneIds` projects only those selected routes into pane-aware chrome.
+- On the first split, existing window tabs join the primary group. Pointer
+  drags can reorder tabs, transfer them between groups, or split at an edge.

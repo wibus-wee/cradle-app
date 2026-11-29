@@ -53,45 +53,8 @@
   --dv-active-sash-color: var(--primary);
 }
 
-[data-split-tabs="false"] .dockview-theme-cradle .dv-tabs-and-actions-container {
-  display: none;
-}
-
 .dockview-theme-cradle .dv-tabs-and-actions-container {
-  padding: 3px 2px;
-  box-sizing: border-box;
-}
-
-.dockview-theme-cradle .dv-tab {
-  min-width: 72px;
-  max-width: 176px;
-  border-radius: var(--radius-md);
-}
-
-.dockview-theme-cradle .dv-tab.dv-active-tab {
-  background: transparent;
-}
-
-@keyframes split-tab-enter {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-[data-split-tabs="true"] .dv-tabs-and-actions-container {
-  animation: split-tab-enter var(--duration-standard) var(--ease-standard);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-split-tabs="true"] .dv-tabs-and-actions-container,
-  .split-drop-indicator {
-    animation: none;
-    transition: none;
-  }
-
-  .dockview-theme-cradle .dv-tab,
-  .dockview-theme-cradle .dv-drop-target-dropzone {
-    transition: none;
-  }
+  display: none;
 }
 
 .dockview-theme-cradle .dv-groupview {
@@ -148,4 +111,15 @@
   z-index: 50;
   pointer-events: none;
   overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .split-drop-indicator {
+    animation: none;
+    transition: none;
+  }
+
+  .dockview-theme-cradle .dv-drop-target-dropzone {
+    transition: none;
+  }
 }
