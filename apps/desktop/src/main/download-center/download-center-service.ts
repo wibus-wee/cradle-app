@@ -300,7 +300,7 @@ export class DesktopDownloadCenterService {
     const pending = [...this.promises.values()]
 
     try {
-      await Promise.all([...taskIds].map(taskId => this.cancel(taskId)))
+      await Promise.all(Array.from(taskIds, taskId => this.cancel(taskId)))
       await Promise.allSettled(pending)
       for (const timer of this.progressTimers.values()) {
         clearTimeout(timer)
