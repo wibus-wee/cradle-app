@@ -768,11 +768,9 @@ export async function registerRelayCapacity(input: RelayCapacity): Promise<void>
 /**
  * Ask relayd to mint one peer-relay allocation for a Fabric link.
  *
- * Nothing calls this yet. The allocation belongs to the path establishment
- * race that runs in the next step: once a direct path has failed, the link
- * asks for an allocation, hands it to its local agent, and lets the relayed
- * path compete for the switch. Keeping it unallocated here means this step
- * adds no background work and no relay spend on its own.
+ * Callers normally reach this through `requestPeerRelayAllocation`, which
+ * selects the donor and bounds the spend; this is the unguarded call for a
+ * caller that already knows its relay node.
  */
 export async function allocatePeerRelay(input: {
   relayNodeId: string
@@ -786,6 +784,166 @@ export async function allocatePeerRelay(input: {
     { fabricId: membership.fabricId, linkId: input.linkId, targetNodeId: input.targetNodeId },
     controllerHeaders(membership, 'POST', path),
   )
+}
+
+/**
+ * How many allocations this process will try for in one window, per link's
+ * first attempt. A link asks once (see `relay-request`), so the only way to
+ * exceed this is an agent that ignores the contract; the budget keeps such an
+ * agent from consuming a donor's `maxAllocations` slots.
+ */
+const RELAY_ALLOCATION_BUDGET = 8
+const RELAY_ALLOCATION_WINDOW_MS = 60_000
+
+/** Successful allocations per relay node inside the current window. */
+const relayAllocationTimes = new Map<string, number[]>()
+/** Successful allocations by this process inside the current window, any donor. */
+let relayAllocationBudgetUsed: number[] = []
+/** The relay a link already used, so a retry for the same link stays on it. */
+const relayNodeByLink = new Map<string, string>()
+
+/**
+ * Choose the donor for one link.
+ *
+ * Candidates are directory Nodes that currently volunteer with at least one
+ * reachable endpoint, excluding this Node and the link's target. A link that
+ * already used a donor keeps it while that donor still volunteers, because one
+ * link is one donation and spreading it across donors would cost two of them.
+ *
+ * Otherwise the order is: fewest allocations this process has made on that
+ * donor inside the current window, then Node id in code-point order. It is
+ * deterministic on purpose — two Cradle Servers with the same directory pick
+ * the same donor for the same link, and a test can assert the choice without
+ * depending on directory iteration order.
+ *
+ * Throws only when the directory itself cannot be read (no membership, Relay
+ * unreachable); "nothing volunteers" is `null`. Callers that must not throw use
+ * `requestPeerRelayAllocation`.
+ */
+export async function selectPeerRelay(input: {
+  linkId: string
+  targetNodeId: string
+}): Promise<string | null> {
+  const membership = requireFabricMembership()
+  const nodes = await listNodes()
+  const candidates = nodes.filter(node =>
+    node.relay?.enabled === true
+    && node.relay.endpoints.length > 0
+    && node.nodeId !== membership.localNodeId
+    && node.nodeId !== input.targetNodeId)
+
+  const remembered = relayNodeByLink.get(input.linkId)
+  if (remembered && candidates.some(node => node.nodeId === remembered)) {
+    return remembered
+  }
+  if (candidates.length === 0) {
+    return null
+  }
+
+  const now = Date.now()
+  let best: { nodeId: string, recent: number } | null = null
+  for (const node of candidates) {
+    const recent = recentAllocationCount(node.nodeId, now)
+    if (
+      best === null
+      || recent < best.recent
+      || (recent === best.recent && node.nodeId < best.nodeId)
+    ) {
+      best = { nodeId: node.nodeId, recent }
+    }
+  }
+  return best?.nodeId ?? null
+}
+
+/** What one `relay-request` from the agent produced. */
+export type PeerRelayAllocationResult
+  = | { status: 'allocated', relayNodeId: string, grant: string, endpoints: string[] }
+    | { status: 'no-candidate' }
+    | { status: 'rate-limited' }
+    | { status: 'rejected', relayNodeId: string | null, code: string, detail: string }
+    | { status: 'invalid-response', relayNodeId: string, detail: string }
+
+/**
+ * Answer one agent request for a relay allocation.
+ *
+ * Never throws: a failure here must leave the link on the relayd path, so every
+ * outcome is reported as a value the caller can log and drop. Selection reads
+ * the node directory, the allocation call is bounded by the directory client's
+ * own timeout, and success is what counts against the per-process budget.
+ */
+export async function requestPeerRelayAllocation(input: {
+  linkId: string
+  targetNodeId: string
+}): Promise<PeerRelayAllocationResult> {
+  const now = Date.now()
+  if (pruneAllocationBudget(now) >= RELAY_ALLOCATION_BUDGET) {
+    return { status: 'rate-limited' }
+  }
+
+  let relayNodeId: string | null
+  try {
+    relayNodeId = await selectPeerRelay(input)
+  }
+  catch (error) {
+    return { status: 'rejected', relayNodeId: null, code: appErrorCode(error), detail: errorMessage(error) }
+  }
+  if (!relayNodeId) {
+    return { status: 'no-candidate' }
+  }
+
+  try {
+    const allocation = await allocatePeerRelay({ relayNodeId, linkId: input.linkId, targetNodeId: input.targetNodeId })
+    recordRelayAllocation(relayNodeId, input.linkId, Date.now())
+    return { status: 'allocated', relayNodeId, grant: allocation.grant, endpoints: allocation.endpoints }
+  }
+  catch (error) {
+    if (error instanceof AppError && error.code === 'fabric_relay_response_invalid') {
+      return { status: 'invalid-response', relayNodeId, detail: error.message }
+    }
+    return { status: 'rejected', relayNodeId, code: appErrorCode(error), detail: errorMessage(error) }
+  }
+}
+
+/** Forget every allocation counter and remembered donor. Tests and Relay changes use it. */
+export function resetPeerRelayAllocationState(): void {
+  relayAllocationTimes.clear()
+  relayAllocationBudgetUsed = []
+  relayNodeByLink.clear()
+}
+
+function recentAllocationCount(relayNodeId: string, now: number): number {
+  const times = relayAllocationTimes.get(relayNodeId)
+  if (!times) {
+    return 0
+  }
+  const recent = times.filter(time => now - time < RELAY_ALLOCATION_WINDOW_MS)
+  if (recent.length === 0) {
+    relayAllocationTimes.delete(relayNodeId)
+    return 0
+  }
+  relayAllocationTimes.set(relayNodeId, recent)
+  return recent.length
+}
+
+function pruneAllocationBudget(now: number): number {
+  relayAllocationBudgetUsed = relayAllocationBudgetUsed.filter(time => now - time < RELAY_ALLOCATION_WINDOW_MS)
+  return relayAllocationBudgetUsed.length
+}
+
+function recordRelayAllocation(relayNodeId: string, linkId: string, now: number): void {
+  relayAllocationBudgetUsed.push(now)
+  const times = relayAllocationTimes.get(relayNodeId) ?? []
+  times.push(now)
+  relayAllocationTimes.set(relayNodeId, times)
+  relayNodeByLink.set(linkId, relayNodeId)
+}
+
+function appErrorCode(error: unknown): string {
+  return error instanceof AppError ? error.code : 'relay_request_failed'
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
 }
 
 export async function openNodeLink(nodeId: string): Promise<{ linkId: string, expiresAt: string, nodeCertificate: MembershipCertificate }> {

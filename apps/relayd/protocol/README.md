@@ -444,6 +444,11 @@ or `decline` when it has no usable candidate or is not permitted to use UDP.
 a direction decides its own switch point, because each direction numbers its
 own envelopes.
 
+`offer` and `accept` may also carry `"relay": { "grant": "...",
+"endpoints": ["..."] }`, which is how the controller's agent hands the node's
+agent the allocation it obtained; both sides then bind the same grant and run
+the lane against the donor's endpoint instead of a punched address.
+
 `quicKey` is the agent's Ed25519 key for the QUIC handshake, generated per
 agent process. It is delivered only inside an already end-to-end-encrypted
 session frame, so pinning the QUIC certificate to it is as strong as the
@@ -634,6 +639,23 @@ verifies grants, and what it may spend. `relay-grant` hands one side of a
 link its allocation. Both are advisory: an agent that never receives them
 simply never relays and never uses a relayed path.
 
+### Asking for an allocation
+
+The agent does not hold Fabric keys, so it cannot ask relayd for anything. When
+a direct path fails inside the race window, the controller's agent sends one
+local IPC control frame to its Cradle Server:
+
+```json
+{ "type": "relay-request", "linkId": "..." }
+```
+
+The Cradle Server picks a volunteering relay from the node directory (never
+itself, never the link's target), calls the allocation endpoint, and answers
+with the `relay-grant` frame above. It may refuse; the agent then simply stays
+on the relayd path. Requests are per link and are not retried automatically:
+one attempt inside the race window, which is what keeps a donor's
+`maxAllocations` from being consumed by a link that already has a direct path.
+
 ### Using a relayed path
 
 Both endpoints bind, then run the same pinned-key QUIC lane as a direct path,
@@ -642,3 +664,10 @@ between them inside the encrypted session's path messages, so the grant is
 never visible outside the two Cradle Servers' session. A relayed path ranks
 below any direct path and above the relayd WebSocket: it is chosen when
 punching failed and an allocation bound inside the same race window.
+
+The bind must leave from the socket the lane's datagrams will leave from. The
+donor pins a slot to the source address it observed and forwards nothing else,
+so a bind and a handshake from two different ports describe two different
+peers and the lane never comes up. An agent that gives each relayed lane its own
+socket satisfies this by construction: it binds, then hands that same socket to
+its QUIC transport for the handshake.

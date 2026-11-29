@@ -25,6 +25,9 @@ import {
   fetchRelayKey,
   listNodes,
   registerRelayCapacity,
+  requestPeerRelayAllocation,
+  resetPeerRelayAllocationState,
+  selectPeerRelay,
 } from './service'
 
 /*
@@ -48,6 +51,8 @@ interface FakeRelaydState {
   relayKey: unknown
   allocation: unknown
   nodes: unknown[]
+  /** Allocation answer per relay node id; absent means `allocation`. */
+  allocationByNode: Record<string, { status: number, body: unknown }>
 }
 
 const ownerKeys = generateFabricSigningKeyPair()
@@ -84,12 +89,19 @@ function startFakeRelayd(state: FakeRelaydState): Promise<{ baseUrl: string, clo
       response.end()
       return
     }
-    if (url.pathname === '/v1/nodes/node-relay/relay-allocations' && request.method === 'POST') {
+    const allocationMatch = /^\/v1\/nodes\/(?<nodeId>[^/]+)\/relay-allocations$/u.exec(url.pathname)
+    if (allocationMatch && request.method === 'POST') {
+      const nodeId = allocationMatch.groups!.nodeId!
+      if (nodeId === 'node-forbidden') {
+        writeJson(403, { error: 'fabric access denied' })
+        return
+      }
+      const answer = state.allocationByNode[nodeId]
+      if (answer) {
+        writeJson(answer.status, answer.body)
+        return
+      }
       writeJson(200, state.allocation)
-      return
-    }
-    if (url.pathname === '/v1/nodes/node-forbidden/relay-allocations' && request.method === 'POST') {
-      writeJson(403, { error: 'fabric access denied' })
       return
     }
     writeJson(404, { error: 'not found' })
@@ -158,9 +170,38 @@ describe('fabric peer-relay control plane', () => {
     relayKey: { algorithm: 'ed25519', publicKey: 'relay-authority-key', issuedAt: 1_764_000_000 },
     allocation: { grant: 'signed-grant', endpoints: ['203.0.113.7:8787'] },
     nodes: [],
+    allocationByNode: {},
   }
   const previousDataDir = process.env.CRADLE_DATA_DIR
   const previousCredentialSecret = process.env.CRADLE_CREDENTIAL_SECRET
+
+  /** One directory record; `relay` is always present in relayd's records. */
+  function nodeRecord(nodeId: string, relay: { enabled: boolean, endpoints: string[] }): Record<string, unknown> {
+    return {
+      nodeId,
+      fabricId: 'fabric-relay',
+      displayName: nodeId,
+      platform: 'linux',
+      version: '1.0.0',
+      capabilities: [],
+      status: 'online',
+      lastSeenAt: '2026-08-16T12:00:00.000Z',
+      revision: 7,
+      relay,
+    }
+  }
+
+  /** A directory with two donors, a plain Node, and this Node and the target. */
+  function volunteerDirectory(): void {
+    state.nodes = [
+      nodeRecord('node-local', { enabled: true, endpoints: ['10.0.0.1:8787'] }),
+      nodeRecord('node-target', { enabled: true, endpoints: ['10.0.0.2:8787'] }),
+      nodeRecord('donor-b', { enabled: true, endpoints: ['203.0.113.9:8787'] }),
+      nodeRecord('donor-a', { enabled: true, endpoints: ['203.0.113.7:8787'] }),
+      nodeRecord('donor-off', { enabled: false, endpoints: [] }),
+      nodeRecord('donor-no-endpoints', { enabled: true, endpoints: [] }),
+    ]
+  }
 
   async function setup(): Promise<void> {
     dataDir = mkdtempSync(join(tmpdir(), 'cradle-fabric-relay-'))
@@ -170,12 +211,15 @@ describe('fabric peer-relay control plane', () => {
     state.relayKey = { algorithm: 'ed25519', publicKey: 'relay-authority-key', issuedAt: 1_764_000_000 }
     state.allocation = { grant: 'signed-grant', endpoints: ['203.0.113.7:8787'] }
     state.nodes = []
+    state.allocationByNode = {}
+    resetPeerRelayAllocationState()
     relayd = await startFakeRelayd(state)
     seedFabricMembership(relayd.baseUrl)
   }
 
   afterEach(async () => {
     clearRelayKeyCache()
+    resetPeerRelayAllocationState()
     shutdownInfra()
     await relayd?.close()
     relayd = undefined
@@ -407,6 +451,115 @@ describe('fabric peer-relay control plane', () => {
         maxBytesPerSecond: 2048,
         maxAllocations: 2,
       },
+    })
+  })
+
+  it('selects a donor deterministically and never this Node or the target', async () => {
+    await setup()
+    volunteerDirectory()
+
+    // Both donors are unallocated, so the tie breaks on Node id.
+    expect(await selectPeerRelay({ linkId: 'link-1', targetNodeId: 'node-target' })).toBe('donor-a')
+    expect(await selectPeerRelay({ linkId: 'link-2', targetNodeId: 'node-target' })).toBe('donor-a')
+
+    // One allocation on donor-a moves the next new link to donor-b.
+    const first = await requestPeerRelayAllocation({ linkId: 'link-3', targetNodeId: 'node-target' })
+    expect(first).toMatchObject({ status: 'allocated', relayNodeId: 'donor-a' })
+    expect(await selectPeerRelay({ linkId: 'link-4', targetNodeId: 'node-target' })).toBe('donor-b')
+
+    // A link that already used a donor keeps it while it still volunteers.
+    expect(await selectPeerRelay({ linkId: 'link-3', targetNodeId: 'node-target' })).toBe('donor-a')
+
+    // Self and target are excluded even though both volunteer.
+    const used = state.requests
+      .filter(entry => entry.path.endsWith('/relay-allocations'))
+      .map(entry => entry.path)
+    expect(used).toEqual(['/v1/nodes/donor-a/relay-allocations'])
+  })
+
+  it('returns no candidate when nothing volunteers besides this Node and the target', async () => {
+    await setup()
+    state.nodes = [
+      nodeRecord('node-local', { enabled: true, endpoints: ['10.0.0.1:8787'] }),
+      nodeRecord('node-target', { enabled: true, endpoints: ['10.0.0.2:8787'] }),
+      nodeRecord('donor-off', { enabled: false, endpoints: ['203.0.113.7:8787'] }),
+      nodeRecord('donor-no-endpoints', { enabled: true, endpoints: [] }),
+    ]
+    expect(await selectPeerRelay({ linkId: 'link-1', targetNodeId: 'node-target' })).toBeNull()
+    expect(await requestPeerRelayAllocation({ linkId: 'link-1', targetNodeId: 'node-target' }))
+      .toEqual({ status: 'no-candidate' })
+    expect(state.requests.some(entry => entry.path.endsWith('/relay-allocations'))).toBe(false)
+  })
+
+  it('allocates through the selected donor and reports the grant', async () => {
+    await setup()
+    volunteerDirectory()
+    state.allocationByNode = {
+      'donor-a': { status: 200, body: { grant: 'grant-from-a', endpoints: ['203.0.113.7:8787'] } },
+    }
+
+    const result = await requestPeerRelayAllocation({ linkId: 'link-1', targetNodeId: 'node-target' })
+    expect(result).toEqual({
+      status: 'allocated',
+      relayNodeId: 'donor-a',
+      grant: 'grant-from-a',
+      endpoints: ['203.0.113.7:8787'],
+    })
+    const request = state.requests.find(entry => entry.path === '/v1/nodes/donor-a/relay-allocations')!
+    expect(JSON.parse(request.body)).toEqual({
+      fabricId: 'fabric-relay',
+      linkId: 'link-1',
+      targetNodeId: 'node-target',
+    })
+  })
+
+  it('reports a relayd rejection and an unusable response without throwing', async () => {
+    await setup()
+    volunteerDirectory()
+    state.allocationByNode = { 'donor-a': { status: 403, body: { error: 'relay_capacity_exhausted' } } }
+
+    expect(await requestPeerRelayAllocation({ linkId: 'link-1', targetNodeId: 'node-target' })).toEqual({
+      status: 'rejected',
+      relayNodeId: 'donor-a',
+      code: 'fabric_directory_request_failed',
+      detail: 'relay_capacity_exhausted',
+    })
+
+    state.allocationByNode = { 'donor-a': { status: 200, body: { grant: 'grant-without-endpoints' } } }
+    expect(await requestPeerRelayAllocation({ linkId: 'link-2', targetNodeId: 'node-target' })).toMatchObject({
+      status: 'invalid-response',
+      relayNodeId: 'donor-a',
+    })
+  })
+
+  it('caps the process at eight allocations per minute', async () => {
+    await setup()
+    volunteerDirectory()
+    // Both donors answer, so the budget is what limits the run, not selection.
+    state.allocationByNode = {
+      'donor-a': { status: 200, body: { grant: 'grant-a', endpoints: ['203.0.113.7:8787'] } },
+      'donor-b': { status: 200, body: { grant: 'grant-b', endpoints: ['203.0.113.9:8787'] } },
+    }
+
+    for (let index = 0; index < 8; index += 1) {
+      const result = await requestPeerRelayAllocation({ linkId: `link-budget-${index}`, targetNodeId: 'node-target' })
+      expect(result.status).toBe('allocated')
+    }
+    const capped = await requestPeerRelayAllocation({ linkId: 'link-budget-overflow', targetNodeId: 'node-target' })
+    expect(capped).toEqual({ status: 'rate-limited' })
+    expect(state.requests.filter(entry => entry.path.endsWith('/relay-allocations'))).toHaveLength(8)
+  })
+
+  it('reports a refused allocation instead of throwing when the Fabric is gone', async () => {
+    dataDir = mkdtempSync(join(tmpdir(), 'cradle-fabric-relay-'))
+    process.env.CRADLE_DATA_DIR = dataDir
+    resetPeerRelayAllocationState()
+    process.env.CRADLE_CREDENTIAL_SECRET = 'fabric-relay-test-secret'
+    expect(await requestPeerRelayAllocation({ linkId: 'link-1', targetNodeId: 'node-target' })).toEqual({
+      status: 'rejected',
+      relayNodeId: null,
+      code: 'fabric_membership_required',
+      detail: 'This Cradle Server has not joined a Fabric yet.',
     })
   })
 

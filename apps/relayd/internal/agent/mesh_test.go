@@ -1,14 +1,17 @@
 package agent
 
-// A two-agent mesh: two real agents, driven through their IPC pipes the way two
-// Cradle Servers drive them, with a relayd stand-in between their WebSockets.
+// A mesh of real agents, driven through their IPC pipes the way Cradle Servers
+// drive them, with a relayd stand-in between their WebSockets.
 //
-// The harness plays the two things the agents talk to:
+// The harness plays the three things the agents talk to:
 //
-//   - relayd, which forwards whole envelopes between the two WebSocket sockets
-//     and counts what it forwards;
+//   - relayd, which forwards whole envelopes between the Node and Controller
+//     sockets and counts what it forwards;
 //   - the Cradle Servers, which carry path-control frames from one pipe to the
-//     other and hand envelopes to and from the tests.
+//     other, answer relay-requests with signed allocations, and hand envelopes
+//     to and from the tests;
+//   - relayd's allocation authority, which mints the grants a relayed path
+//     runs on.
 //
 // Everything else is production code on loopback.
 
@@ -33,6 +36,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/cradle/relayd/internal/fabricwire"
+	"github.com/cradle/relayd/internal/relayalloc"
 )
 
 const (
@@ -41,6 +45,14 @@ const (
 	meshNodeID   = "node-a"
 	// meshLinkID is the one link the harness opens.
 	meshLinkID = "link-one"
+	// meshDonorNodeID is the identity of the volunteering node, which is the
+	// relayNodeId every grant for it must name.
+	meshDonorNodeID = "node-donor"
+	// meshWaitTimeout bounds a mesh test's waits. It is longer than the harness's
+	// own timeout because a mesh test drives three agents and a negotiation over
+	// real sockets, and the whole repository's suite runs these in parallel with
+	// other packages' work.
+	meshWaitTimeout = 20 * time.Second
 )
 
 // meshRelay is relayd's forwarding half, with the two behaviours the tests need
@@ -63,6 +75,7 @@ type meshRelay struct {
 	barriers     map[string]int
 	keepalives   int
 	lastActivity time.Time
+	wired        bool
 	closed       bool
 }
 
@@ -89,11 +102,20 @@ func newMeshRelay(t *testing.T) *meshRelay {
 // url is the base relay URL both agents authenticate against.
 func (r *meshRelay) url() string { return r.server.URL }
 
-// handle upgrades one agent socket and, once both exist, wires them together.
+// handle upgrades one agent socket and, once a Node and a Controller socket
+// exist, wires those two together.
+//
+// A mesh may carry a third socket — a donor Node that relays for the other two —
+// and that one is deliberately left unwired: it relays UDP, it does not carry
+// the link. Tests name their pipes with X-Test-Pipe because two Node pipes are
+// otherwise indistinguishable on the wire.
 func (r *meshRelay) handle(w http.ResponseWriter, req *http.Request) {
-	role := "controller"
+	name := "controller"
 	if strings.HasSuffix(req.URL.Path, "/v1/ws/nodes") {
-		role = "node"
+		name = "node"
+	}
+	if named := req.Header.Get("X-Test-Pipe"); named != "" {
+		name = named
 	}
 	ws, err := websocket.Accept(w, req, nil)
 	if err != nil {
@@ -102,10 +124,11 @@ func (r *meshRelay) handle(w http.ResponseWriter, req *http.Request) {
 	ws.SetReadLimit(MaxFrameBytes)
 
 	r.mu.Lock()
-	r.conns[role] = ws
+	r.conns[name] = ws
 	r.lastActivity = time.Now()
-	ready := len(r.conns) == 2 && !r.closed
 	node, controller := r.conns["node"], r.conns["controller"]
+	ready := node != nil && controller != nil && !r.wired && !r.closed
+	r.wired = ready || r.wired
 	idleWindow := r.idleWindow
 	r.mu.Unlock()
 	if !ready {
@@ -234,11 +257,15 @@ type meshSide struct {
 	gone  chan struct{}
 }
 
-// mesh is one negotiated pair of agents plus the pipes a test drives.
+// mesh is a negotiated pair of agents, optionally a donor, plus the pipes a test
+// drives.
 type mesh struct {
 	t *testing.T
 
 	relay *meshRelay
+	// controllerAddr and nodeAddr are the agents' IPC listeners.
+	controllerAddr string
+	nodeAddr       string
 	// controller is the Controller-role pipe, node the Node-role one. The
 	// Controller's agent negotiates; the Node's agent answers.
 	controller     *meshSide
@@ -250,9 +277,33 @@ type mesh struct {
 	controllerAgent *Agent
 	nodeAgent       *Agent
 
+	// donor is a third node that volunteers relay capacity, when a test asked
+	// for one. It carries no link.
+	donor     *meshSide
+	donorAuth authFrame
+	// donorAgent is the volunteering agent.
+	donorAgent *Agent
+
 	// rewrite, when set, can change a path message on its way from one pipe to
 	// the other: the harness is the Cradle Server that carries it.
 	rewrite func(*pathMessage)
+	// dropRelayedOffers makes the peer silent on relayed rounds, which is how a
+	// test exercises a peer that never answers.
+	dropRelayedOffers bool
+
+	// authority is relayd's allocation key, so the harness can mint the grants
+	// a real Cradle Server would obtain. relayKey is its published form.
+	authority *relayalloc.Authority
+	relayKey  string
+
+	mu            sync.Mutex
+	relayRequests map[string]int
+	// droppedOffers counts relayed offers the harness swallowed, which is how a
+	// test proves the negotiating side kept retrying.
+	droppedOffers int
+	// onRelayRequest answers the agent's relay-request, exactly as a Cradle
+	// Server would: mint an allocation or refuse by returning ok false.
+	onRelayRequest func(linkID string) (grant string, endpoints []string, ok bool)
 }
 
 // startMesh brings up two agents with the given configurations. Zero fields
@@ -260,17 +311,57 @@ type mesh struct {
 // so candidates stay reachable on a machine with no usable interface.
 func startMesh(t *testing.T, controllerCfg, nodeCfg Config) *mesh {
 	t.Helper()
+	m := newMesh(t, controllerCfg, nodeCfg)
+	m.controller = m.openSide(t, "controller", m.controllerAddr)
+	m.controllerAuth = controllerAuth(m.relay.url(), meshLinkID, nil)
+	m.node = m.openSide(t, "node", m.nodeAddr)
+	m.nodeAuth = nodeAuth(m.relay.url(), nil)
+	return m
+}
+
+// startDonorMesh is startMesh plus a third agent that volunteers relay
+// capacity for the other two.
+func startDonorMesh(t *testing.T, controllerCfg, nodeCfg Config) *mesh {
+	t.Helper()
+	m := newMesh(t, controllerCfg, nodeCfg)
+	donorCfg := meshConfig(Config{UDPListenAddr: "127.0.0.1:0"})
+	donorAgent, donorAddr := startAgentWithConfig(t, donorCfg)
+	m.donorAgent = donorAgent
+	// The donor's pipe carries no link; it only receives relay-config.
+	m.donor = m.openSide(t, "donor", donorAddr)
+	m.donorAuth = nodeAuth(m.relay.url(), map[string]string{"X-Test-Pipe": "donor"})
+	m.donorAuth.NodeID = meshDonorNodeID
+
+	m.controller = m.openSide(t, "controller", m.controllerAddr)
+	m.controllerAuth = controllerAuth(m.relay.url(), meshLinkID, nil)
+	m.node = m.openSide(t, "node", m.nodeAddr)
+	m.nodeAuth = nodeAuth(m.relay.url(), nil)
+	return m
+}
+
+// newMesh prepares the relayd stand-in and the two agents behind a mesh.
+func newMesh(t *testing.T, controllerCfg, nodeCfg Config) *mesh {
+	t.Helper()
 	controllerCfg, nodeCfg = meshConfig(controllerCfg), meshConfig(nodeCfg)
 	controllerAgent, controllerAddr := startAgentWithConfig(t, controllerCfg)
 	nodeAgent, nodeAddr := startAgentWithConfig(t, nodeCfg)
 
+	authority, err := relayalloc.NewAuthority(relayalloc.Config{})
+	if err != nil {
+		t.Fatalf("minting the relay authority: %v", err)
+	}
 	relay := newMeshRelay(t)
-	m := &mesh{t: t, relay: relay, controllerAgent: controllerAgent, nodeAgent: nodeAgent}
-	m.controller = m.openSide(t, "controller", controllerAddr)
-	m.controllerAuth = controllerAuth(relay.url(), meshLinkID, nil)
-	m.node = m.openSide(t, "node", nodeAddr)
-	m.nodeAuth = nodeAuth(relay.url(), nil)
-	return m
+	return &mesh{
+		t:               t,
+		relay:           relay,
+		controllerAgent: controllerAgent,
+		nodeAgent:       nodeAgent,
+		controllerAddr:  controllerAddr,
+		nodeAddr:        nodeAddr,
+		authority:       authority,
+		relayKey:        authority.PublicKey(),
+		relayRequests:   map[string]int{},
+	}
 }
 
 // meshConfig prepares one agent's test configuration.
@@ -314,33 +405,160 @@ func (m *mesh) pump(side *meshSide) {
 			return
 		}
 		if body[0] == pathFrameType {
-			frame, err := decodePathFrame(body)
-			if err != nil {
-				m.t.Errorf("%s agent wrote an invalid path frame: %v", side.name, err)
-				return
-			}
-			payload, err := base64.RawURLEncoding.DecodeString(frame.Payload)
-			if err != nil {
-				return
-			}
-			var message pathMessage
-			if err := json.Unmarshal(payload, &message); err != nil {
-				return
-			}
-			select {
-			case side.paths <- message:
-			default:
-			}
-			// The Cradle Server relays each payload verbatim to the peer's
-			// agent, addressed to the same link.
-			if m.rewrite != nil {
-				m.rewrite(&message)
-			}
-			m.relayPath(side, message)
+			m.handleControl(m.t, side, body)
 			continue
 		}
 		side.envelopes <- body
 	}
+}
+
+// handleControl plays the Cradle Server's half of one path-control frame: a
+// path message is relayed to the peer, and a relay-request is answered with a
+// signed allocation the test defines.
+func (m *mesh) handleControl(t *testing.T, side *meshSide, body []byte) {
+	t.Helper()
+	frame, err := decodePathFrame(body)
+	if err != nil {
+		t.Errorf("%s agent wrote an invalid path frame: %v", side.name, err)
+		return
+	}
+	var control meshControl
+	if err := json.Unmarshal(frame.JSON, &control); err != nil {
+		return
+	}
+	switch control.Type {
+	case pathMessageType:
+		payload, err := base64.RawURLEncoding.DecodeString(control.Payload)
+		if err != nil {
+			return
+		}
+		var message pathMessage
+		if err := json.Unmarshal(payload, &message); err != nil {
+			return
+		}
+		select {
+		case side.paths <- message:
+		default:
+		}
+		if m.dropRelayedOffers && message.Relay != nil {
+			m.mu.Lock()
+			m.droppedOffers++
+			m.mu.Unlock()
+			return
+		}
+		if m.rewrite != nil {
+			m.rewrite(&message)
+		}
+		m.relayPath(side, message)
+	case relayRequestType:
+		m.mu.Lock()
+		m.relayRequests[side.name]++
+		handler := m.onRelayRequest
+		m.mu.Unlock()
+		if handler == nil {
+			return
+		}
+		grant, endpoints, ok := handler(control.LinkID)
+		if !ok {
+			// A refusal is the Cradle Server's right; the agent stays on relayd.
+			return
+		}
+		m.sendRelayGrant(t, side, control.LinkID, grant, endpoints)
+	default:
+		// relay-config and relay-grant are server-to-agent; an agent that sends
+		// one is a defect, and the pipe is the wrong place to fail it.
+	}
+}
+
+// meshControl is any control frame the harness may have to read. The agent and
+// its Cradle Server share one frame type byte, so the JSON body decides.
+type meshControl struct {
+	Type           string         `json:"type"`
+	LinkID         string         `json:"linkId"`
+	Payload        string         `json:"payload"`
+	Enabled        bool           `json:"enabled"`
+	RelayPublicKey string         `json:"relayPublicKey"`
+	Caps           relayCapsFrame `json:"caps"`
+	Grant          string         `json:"grant"`
+	Endpoints      []string       `json:"endpoints"`
+}
+
+// sendRelayGrant hands one allocation to a pipe, as the Cradle Server does on
+// behalf of an agent that asked for it.
+func (m *mesh) sendRelayGrant(t *testing.T, side *meshSide, linkID, grant string, endpoints []string) {
+	t.Helper()
+	m.writeControl(t, side, relayGrantFrame{Type: relayGrantType, LinkID: linkID, Grant: grant, Endpoints: endpoints})
+}
+
+// configureDonor pushes one donor posture to the volunteering agent's pipe.
+func (m *mesh) configureDonor(t *testing.T, enabled bool, caps relayCapsFrame) {
+	t.Helper()
+	m.writeControl(t, m.donor, relayConfigFrame{
+		Type:           relayConfigType,
+		Enabled:        enabled,
+		RelayPublicKey: m.relayKey,
+		Caps:           caps,
+	})
+}
+
+// writeControl serializes one control frame onto a pipe.
+func (m *mesh) writeControl(t *testing.T, side *meshSide, value any) {
+	t.Helper()
+	body, err := json.Marshal(value)
+	if err != nil {
+		t.Fatalf("encoding control frame: %v", err)
+	}
+	frame, err := encodePathFrameJSON(body)
+	if err != nil {
+		t.Fatalf("framing control message: %v", err)
+	}
+	side.writeMu.Lock()
+	defer side.writeMu.Unlock()
+	_ = side.conn.SetWriteDeadline(time.Now().Add(testTimeout))
+	if _, err := side.conn.Write(encodeFrame(frame)); err != nil {
+		t.Fatalf("writing control frame to the %s pipe: %v", side.name, err)
+	}
+}
+
+// droppedRelayedOffers reports how many relayed offers the harness swallowed.
+func (m *mesh) droppedRelayedOffers() int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.droppedOffers
+}
+
+// relayRequestCount reports how many allocation requests a pipe sent.
+func (m *mesh) relayRequestCount(side string) int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.relayRequests[side]
+}
+
+// mintGrant signs one allocation the way relayd would, for the donor node the
+// harness volunteers.
+func (m *mesh) mintGrant(t *testing.T, mutate func(*relayalloc.Grant)) string {
+	t.Helper()
+	grant := relayalloc.Grant{
+		Version:           relayalloc.GrantVersion,
+		AllocationID:      "alr_harness_" + t.Name(),
+		FabricID:          meshFabricID,
+		LinkID:            meshLinkID,
+		RelayNodeID:       meshDonorNodeID,
+		RequesterNodeID:   meshNodeID,
+		TargetNodeID:      meshNodeID,
+		ExpiresAt:         time.Now().Add(time.Hour).Unix(),
+		ByteCap:           8 << 20,
+		DurationSeconds:   600,
+		MaxBytesPerSecond: 8 << 20,
+	}
+	if mutate != nil {
+		mutate(&grant)
+	}
+	encoded, err := m.authority.Sign(grant)
+	if err != nil {
+		t.Fatalf("signing an allocation: %v", err)
+	}
+	return encoded
 }
 
 // relayPath delivers one path message to the other agent's pipe.
@@ -536,7 +754,7 @@ func envelopeSeq(t *testing.T, body []byte) uint32 {
 // waitForMesh polls until condition holds.
 func waitForMesh(t *testing.T, what string, condition func() bool) {
 	t.Helper()
-	deadline := time.Now().Add(testTimeout)
+	deadline := time.Now().Add(meshWaitTimeout)
 	for !condition() {
 		if time.Now().After(deadline) {
 			t.Fatalf("timed out waiting for %s", what)

@@ -71,11 +71,26 @@ func newSession(cfg Config, parent *Agent, nc net.Conn, reader *bufio.Reader, ca
 	return s
 }
 
-// directRuntime is the shared direct-path runtime for this pipe's relay, or nil
-// when direct paths are disabled or could not be set up. A nil runtime is the
-// relayd-only behaviour: the link never negotiates.
-func (s *session) directRuntime() *directRuntime {
-	return s.agent.directRuntime(s.auth.RelayURL)
+// lanes returns the QUIC half of this agent's UDP runtime, for a pipe that
+// wants to race a path. An error means "no lanes": direct paths are disabled,
+// the socket is owned by the relay role, or the transport could not be set up.
+// None of those is a link failure — the link stays on relayd.
+func (s *session) lanes() (*laneRuntime, error) {
+	runtime := s.agent.directRuntime()
+	if runtime == nil {
+		return nil, errors.New("agent: direct paths are disabled")
+	}
+	return runtime.lanesFor(s.auth.RelayURL)
+}
+
+// spawn runs one piece of per-link work on the session's background set, so
+// serve waits for it and the pipe's cancellation ends it.
+func (s *session) spawn(ctx context.Context, work func(context.Context)) {
+	s.bg.Add(1)
+	go func() {
+		defer s.bg.Done()
+		work(ctx)
+	}()
 }
 
 // serve runs the pipe from authentication to teardown: one JSON frame in,

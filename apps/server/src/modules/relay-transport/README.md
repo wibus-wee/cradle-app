@@ -60,6 +60,8 @@ Fabric membership rows, certificates, and directory access remain owned by
 - `agent-envelope-pipe.ts`: fabric-agent IPC transport — locator discovery, the
   authentication frame, length-prefixed envelope and control-frame framing, and
   write backpressure.
+- `relay-allocation.ts`: the per-pipe at-most-once guard that answers an agent's
+  `relay-request` by asking the Fabric module for one allocation.
 
 ## Relay transport selection
 
@@ -119,8 +121,7 @@ optional.
 
 ### Peer-relay control messages
 
-Two more messages share that lane, distinguished by `type` and consumed only by
-the local agent. The Cradle Server writes both; it never reads them.
+Three messages share that lane, distinguished by `type`.
 
 ```json
 { "type": "relay-config", "enabled": true, "relayPublicKey": "<base64url>",
@@ -129,21 +130,48 @@ the local agent. The Cradle Server writes both; it never reads them.
 
 { "type": "relay-grant", "linkId": "...", "grant": "<base64url>",
   "endpoints": ["203.0.113.7:8787"] }
+
+{ "type": "relay-request", "linkId": "..." }
 ```
 
 `relay-config` is pushed once per agent-carried pipe while the Node volunteers,
 with the key relayd signs allocations with and the donor's own caps.
-`relay-grant` carries one relayd-minted allocation for a named link; nothing
-sends it yet, because allocation happens in the path establishment race.
-`EnvelopePipe.sendRelayConfig` and `sendRelayGrant` are advisory in the same
-way as path payloads: a direct WebSocket pipe drops both, a pipe that has not
-connected yet drops both, and a settled or closed pipe drops both. Losing
-either costs a relayed path, never a link.
+`relay-grant` carries one relayd-minted allocation for a named link.
+`EnvelopePipe.sendRelayConfig`, `sendRelayGrant`, and the answering flow for
+`relay-request` are advisory in the same way as path payloads: a direct
+WebSocket pipe drops them, a pipe that has not connected yet drops them, and a
+settled or closed pipe drops them. Losing any of them costs a relayed path,
+never a link.
+
+`relay-request` is the one relay control message the agent may send. The pipe
+validates it — `linkId` must be a non-empty string, and on a controller pipe it
+must be the link that pipe authenticated — then calls
+`EnvelopePipeCallbacks.onRelayRequest`. The controller transport is the only
+subscriber, because only the controller's agent starts the race: it asks
+`PeerRelayAllocator`, which enforces the at-most-once rule for the pipe
+lifetime, and answers `relay-grant` on the same pipe. A Node pipe has no
+subscriber and drops the request, which is also what a caller that cannot
+allocate does.
 
 An inbound `relay-config` or `relay-grant` is out of contract — only the agent
 has a handler for them — but harmless: the pipe ignores the message (one debug
-log per type per pipe) and keeps the link. Any other unrecognised `type`
-remains a framing defect and closes the pipe, as above.
+log per type per pipe) and keeps the link. Any other unrecognised `type`, and a
+`relay-request` without a usable `linkId`, remains a framing defect and closes
+the pipe, as above.
+
+### Relay allocation limits
+
+Allocation is bounded twice, and both counters are memory-only:
+
+| Limit | Value | Owner |
+| --- | --- | --- |
+| Allocations per link | 1 | `PeerRelayAllocator`, recreated per pipe. A repeated request for the same link is a skip with reason `duplicate`. |
+| Allocations per window | 8 in 60 seconds, successes only | `modules/fabric` service, per process, across every pipe and donor. |
+
+A skip is logged at debug with its reason (`duplicate`, `no-candidate`,
+`rate-limited`, `rejected`, `invalid-response`); only a granted allocation
+produces a frame. Nothing here retries: the contract allows one attempt inside
+the race window, and a link without an allocation stays on the relayd path.
 
 The optional `transport` field on `RelayControllerPerformanceSnapshot`, and the
 matching `transport` log field on the Node connector, report which hop is

@@ -361,10 +361,12 @@ function closeWatcher(): {
   callbacks: EnvelopePipeCallbacks
   envelopes: Buffer[]
   pathControl: Array<{ linkId: string, payload: Buffer }>
+  relayRequests: string[]
   closed: () => Promise<EnvelopePipeCloseEvent>
 } {
   const envelopes: Buffer[] = []
   const pathControl: Array<{ linkId: string, payload: Buffer }> = []
+  const relayRequests: string[] = []
   let resolveClose: (event: EnvelopePipeCloseEvent) => void = () => {}
   const closed = new Promise<EnvelopePipeCloseEvent>((resolve) => {
     resolveClose = resolve
@@ -372,10 +374,12 @@ function closeWatcher(): {
   return {
     envelopes,
     pathControl,
+    relayRequests,
     closed: () => closed,
     callbacks: {
       onEnvelope: envelope => envelopes.push(Buffer.from(envelope)),
       onPathControl: (linkId, payload) => pathControl.push({ linkId, payload: Buffer.from(payload) }),
+      onRelayRequest: linkId => relayRequests.push(linkId),
       onClose: event => resolveClose(event),
     },
   }
@@ -1059,6 +1063,118 @@ describe('fabric peer-relay control frames', () => {
     const delivered = await connection.envelopes.wait('the still-open outbound envelope')
     expect(delivered.equals(Buffer.from(outbound))).toBe(true)
     expect(watcher.pathControl).toEqual([])
+
+    pipe.close()
+    await agent.close()
+  })
+
+  it('answers a relay-request with the exact relay-grant frame', async () => {
+    const agent = await startFakeAgent()
+    const watcher = closeWatcher()
+    const pipe = await openEnvelopePipe({
+      target: nodeTarget('http://127.0.0.1:8787'),
+      callbacks: watcher.callbacks,
+      env: { [FABRIC_AGENT_LOCATOR_ENV]: await writeLocator(agent.port) },
+    })
+    const connection = await waitForAuth(agent)
+
+    // The agent asks for one allocation for its link.
+    connection.sendControl({ type: 'relay-request', linkId: 'link-1' })
+    await waitUntil(() => watcher.relayRequests.length === 1, 'the relay request')
+    expect(watcher.relayRequests).toEqual(['link-1'])
+    // A request is never mistaken for a path payload or an envelope.
+    expect(watcher.pathControl).toEqual([])
+    expect(watcher.envelopes).toEqual([])
+
+    // The Server answers on the same pipe. This is the whole wire shape the
+    // agent consumes to bind the relayed path.
+    pipe.sendRelayGrant('link-1', 'signed-grant', ['203.0.113.7:8787'])
+    await waitUntil(() => connection.controlMessages.length === 1, 'the relay-grant answer')
+    const frame = connection.pathControlFrames[0]!
+    expect(frame[0]).toBe(PATH_CONTROL_FRAME_TYPE)
+    expect(frame.readUInt16BE(1)).toBe(frame.byteLength - 3)
+    expect(frame.subarray(3).toString('utf8')).toBe(
+      '{"type":"relay-grant","linkId":"link-1","grant":"signed-grant","endpoints":["203.0.113.7:8787"]}',
+    )
+
+    pipe.close()
+    await agent.close()
+  })
+
+  it('closes the pipe on a relay-request without a usable link id', async () => {
+    const cases: Array<{ body: Record<string, unknown>, expected: RegExp }> = [
+      { body: { type: 'relay-request' }, expected: /relay-request frame has no link id/u },
+      { body: { type: 'relay-request', linkId: '' }, expected: /relay-request frame has no link id/u },
+      { body: { type: 'relay-request', linkId: 42 }, expected: /relay-request frame has no link id/u },
+    ]
+
+    for (const { body, expected } of cases) {
+      const agent = await startFakeAgent({
+        onAuth: connection => connection.sendControl(body),
+      })
+      const watcher = closeWatcher()
+      const pipe = new AgentEnvelopePipe({
+        ...watcher.callbacks,
+        locator: { path: 'inline', port: agent.port, token: TOKEN },
+        target: nodeTarget('http://127.0.0.1:8787'),
+      })
+
+      await pipe.connect()
+      const event = await withTimeout(watcher.closed(), 'the malformed relay-request close')
+      expect(event.reason).toMatch(expected)
+      expect(watcher.relayRequests).toEqual([])
+
+      await agent.close()
+    }
+  })
+
+  it('closes a controller pipe when a relay-request names another link', async () => {
+    const agent = await startFakeAgent()
+    const watcher = closeWatcher()
+    await openEnvelopePipe({
+      target: {
+        mode: 'controller',
+        relayUrl: 'http://127.0.0.1:8787',
+        fabricId: 'fabric-1',
+        nodeId: 'node-1',
+        linkId: 'link-owned',
+        headers: {},
+      },
+      callbacks: watcher.callbacks,
+      env: { [FABRIC_AGENT_LOCATOR_ENV]: await writeLocator(agent.port) },
+    })
+    const connection = await waitForAuth(agent)
+
+    connection.sendControl({ type: 'relay-request', linkId: 'link-someone-else' })
+    const event = await withTimeout(watcher.closed(), 'the mismatched relay-request close')
+    expect(event.reason).toContain('names link "link-someone-else" on the "link-owned" pipe')
+    expect(watcher.relayRequests).toEqual([])
+
+    await agent.close()
+  })
+
+  it('ignores a relay-request on a pipe whose caller does not allocate', async () => {
+    const agent = await startFakeAgent()
+    let closed = false
+    const envelopes: Buffer[] = []
+    const pipe = await openEnvelopePipe({
+      target: nodeTarget('http://127.0.0.1:8787'),
+      callbacks: {
+        onEnvelope: envelope => envelopes.push(Buffer.from(envelope)),
+        onClose: () => { closed = true },
+      },
+      env: { [FABRIC_AGENT_LOCATOR_ENV]: await writeLocator(agent.port) },
+    })
+    const connection = await waitForAuth(agent)
+
+    // A Node pipe has no relay requester, and an unsupported request must not
+    // cost the link either.
+    connection.sendControl({ type: 'relay-request', linkId: 'link-1' })
+    const inbound = envelopeBytes(64, 65)
+    connection.sendEnvelope(inbound)
+    await waitUntil(() => envelopes.length === 1, 'the envelope after the ignored request')
+    expect(envelopes[0]!.equals(Buffer.from(inbound))).toBe(true)
+    expect(closed).toBe(false)
 
     pipe.close()
     await agent.close()

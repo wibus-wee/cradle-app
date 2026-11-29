@@ -319,6 +319,26 @@ func (r *Reachability) lanCandidates() []Candidate {
 	return slices.CompactFunc(candidates, func(a, b Candidate) bool { return a.Addr == b.Addr })
 }
 
+// boundCandidate is the address the shared socket is explicitly bound to, when
+// it is bound to one address rather than to the wildcard. It is not part of the
+// report because a wildcard bind must not advertise loopback, but a socket the
+// operator pinned to one address should advertise exactly that address.
+func (r *Reachability) boundCandidate() (Candidate, bool) {
+	udpAddr, ok := r.config.Socket.LocalAddr().(*net.UDPAddr)
+	if !ok || udpAddr.IP == nil || udpAddr.IP.IsUnspecified() || udpAddr.Port == 0 {
+		return Candidate{}, false
+	}
+	address, ok := netip.AddrFromSlice(udpAddr.IP)
+	if !ok {
+		return Candidate{}, false
+	}
+	address = address.Unmap()
+	if address.IsLinkLocalUnicast() && udpAddr.Zone != "" {
+		address = address.WithZone(udpAddr.Zone)
+	}
+	return Candidate{Kind: CandidateLAN, Addr: netip.AddrPortFrom(address, uint16(udpAddr.Port)).String()}, true
+}
+
 // classify compares the observed mapping with this machine's own addresses.
 func (r *Reachability) classify(mapped netip.AddrPort) NATClass {
 	if mapped.Port() != r.port {

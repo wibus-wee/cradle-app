@@ -70,7 +70,9 @@ signed relayd requests as the directory calls:
 | --- | --- | --- |
 | `fetchRelayKey({ refresh })` | `GET /v1/relay-key` | Controller certificate and proof; cached for five minutes per Relay URL and cleared whenever the membership changes. |
 | `registerRelayCapacity({ enabled, endpoints, byteCap, durationSeconds, maxBytesPerSecond, maxAllocations })` | `POST /v1/nodes/{localNodeId}/relay-capacity` | Owner proof, no certificate header: the donor's spend is owner authority, so a Node without the owner key cannot volunteer. |
-| `allocatePeerRelay({ relayNodeId, linkId, targetNodeId })` | `POST /v1/nodes/{relayNodeId}/relay-allocations` | Controller certificate and proof; returns the signed grant plus the donor's endpoints. |
+| `selectPeerRelay({ linkId, targetNodeId })` | `GET /v1/fabrics/{fabricId}/nodes` | Controller certificate and proof; returns the chosen donor id, or `null` when no Node volunteers. |
+| `requestPeerRelayAllocation({ linkId, targetNodeId })` | select, then `POST /v1/nodes/{relayNodeId}/relay-allocations` | Controller certificate and proof; returns the signed grant plus the donor's endpoints, or a typed refusal. |
+| `allocatePeerRelay({ relayNodeId, linkId, targetNodeId })` | `POST /v1/nodes/{relayNodeId}/relay-allocations` | Controller certificate and proof; the unguarded call for a caller that already chose its donor. |
 
 `GET /fabric/relay-key` returns the cached key so an operator or the desktop
 app can inspect it, and `?refresh=true` forces a re-read after a Relay restart
@@ -104,11 +106,42 @@ advertises capacity nor accepts grants. A Node that stops volunteering
 withdraws with `enabled: false` instead of leaving stale capacity at the Relay.
 Errors on this path are logged and never fail the Fabric link.
 
-`allocatePeerRelay` is exposed but not called yet. Allocation belongs to the
-path establishment race: once a direct path has failed, the link asks for one
-allocation, hands it to its local agent as `relay-grant`, and lets the relayed
-path compete for the switch. Nothing allocates on its own in this milestone, so
-enabling a donor spends nothing until that race exists.
+### Allocating for a link
+
+When a direct path fails inside the race window, the controller's agent sends
+one `relay-request` over its IPC pipe. The controller transport answers by
+asking `requestPeerRelayAllocation`, which picks a donor, calls the allocation
+endpoint, and hands the answer back as one `relay-grant` frame. The agent never
+holds Fabric keys, so it can only ask; the Cradle Server owns the choice and the
+spend.
+
+`selectPeerRelay` picks the donor from the node directory:
+
+1. Candidates are Nodes whose record says `relay.enabled` with at least one
+   endpoint.
+2. This Node and the link's target are never candidates.
+3. A link that already used a donor keeps it while that donor still
+   volunteers: one link is one donation, and re-picking would spend two.
+4. Otherwise the choice is fewest allocations this process has made on that
+   donor in the last minute, then Node id in code-point order. The order is
+   deterministic so two Cradle Servers with the same directory agree, and a
+   test can assert the pick without depending on directory iteration.
+
+`requestPeerRelayAllocation` never throws. It reports one of `allocated`,
+`no-candidate`, `rate-limited`, `rejected` (relayd refused or the request
+failed, with relayd's own error text), or `invalid-response`. Every non-grant
+outcome means the link stays on relayd.
+
+Two limits keep a misbehaving agent from draining a donor:
+
+| Limit | Value | Scope |
+| --- | --- | --- |
+| Allocations per link | 1 | Pipe lifetime: a repeated `relay-request` for the same link is skipped. |
+| Allocations per window | 8 | Per process, counted on success only, over a rolling 60 seconds. |
+
+Both are memory-only, like the donor's own counters. The per-link limit is the
+contract's "one attempt inside the race window"; the window budget is the
+backstop for an agent that ignores it.
 
 ## Routing and recovery
 

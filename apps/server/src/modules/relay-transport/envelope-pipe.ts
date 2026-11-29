@@ -30,6 +30,14 @@ export interface EnvelopePipeCallbacks {
    */
   onPathControl?: (linkId: string, payload: Uint8Array) => void
   /**
+   * One `relay-request` from the local agent: it wants an allocation for
+   * `linkId` because a direct path failed. The pipe validates the frame only;
+   * selection, allocation, and the `relay-grant` answer belong to the caller.
+   *
+   * Only the controller's agent asks, because only it initiates the race.
+   */
+  onRelayRequest?: (linkId: string) => void
+  /**
    * One agent-only control message (`relay-config`, `relay-grant`) this pipe
    * ignored, at most once per type. Diagnostic only: the Cradle Server never
    * consumes them, and ignoring one never affects the link.

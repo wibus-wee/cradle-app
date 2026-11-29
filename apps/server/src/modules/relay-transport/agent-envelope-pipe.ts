@@ -39,13 +39,18 @@ const PATH_CONTROL_HEADER_BYTES = 3
 /** The only path-message envelope the IPC layer understands; the payload inside is opaque. */
 const PATH_CONTROL_MESSAGE_TYPE = 'path-message'
 /**
- * Control messages the agent consumes but the Cradle Server never reads.
+ * Control messages the agent consumes and the Cradle Server only writes.
  *
  * They are part of the same contract and travel the same frame lane, so a local
  * agent that echoes or replays one must not cost a Fabric link: they are
  * ignored once per type rather than treated as a framing defect.
  */
 const AGENT_ONLY_CONTROL_TYPES = new Set(['relay-config', 'relay-grant'])
+/**
+ * The one relay control message the agent may send: it asks this Server for an
+ * allocation because a direct path failed inside the race window.
+ */
+const RELAY_REQUEST_TYPE = 'relay-request'
 const PATH_CONTROL_DECODER = new TextDecoder('utf8', { fatal: true })
 
 /** Inclusive bound for one envelope frame, matching the relay frame cap. */
@@ -164,12 +169,13 @@ interface AgentPathControlMessage {
 }
 
 /**
- * One decoded path-control frame. `ignored` names an agent-only control
- * message this side has no handler for; it is not a path message.
+ * One decoded control frame: an opaque path payload, an allocation request, or
+ * an agent-only message this side has no handler for.
  */
 type AgentPathControlFrame
   = | { ignored: string }
     | { message: AgentPathControlMessage }
+    | { relayRequest: string }
 
 export interface AgentEnvelopePipeOptions extends EnvelopePipeCallbacks {
   locator: FabricAgentLocator
@@ -340,9 +346,11 @@ export class AgentEnvelopePipe implements EnvelopePipe {
    * different id is a framing defect and closes the pipe. Node pipes multiplex
    * every link and pass the id through to the caller's routing.
    *
-   * An agent-only control message is a different case: the contract defines
-   * `relay-config` and `relay-grant` as server-to-agent, so one arriving here
-   * is ignored for the life of this pipe instead of failing a healthy link.
+   * A `relay-request` names a link for the same reason and gets the same check,
+   * then goes to the caller. An agent-only control message is the remaining
+   * case: the contract defines `relay-config` and `relay-grant` as
+   * server-to-agent, so one arriving here is ignored for the life of this pipe
+   * instead of failing a healthy link.
    */
   private handleInboundPathControl(frame: AgentPathControlFrame): void {
     if ('ignored' in frame) {
@@ -352,15 +360,19 @@ export class AgentEnvelopePipe implements EnvelopePipe {
       }
       return
     }
-    const { message } = frame
+    const linkId = 'relayRequest' in frame ? frame.relayRequest : frame.message.linkId
     const { target } = this.options
-    if (target.mode === 'controller' && message.linkId !== target.linkId) {
+    if (target.mode === 'controller' && linkId !== target.linkId) {
       this.handleConnectionFailure(new Error(
-        `fabric agent path-control frame names link "${message.linkId}" on the "${target.linkId}" pipe`,
+        `fabric agent path-control frame names link "${linkId}" on the "${target.linkId}" pipe`,
       ))
       return
     }
-    this.options.onPathControl?.(message.linkId, message.payload)
+    if ('relayRequest' in frame) {
+      this.options.onRelayRequest?.(linkId)
+      return
+    }
+    this.options.onPathControl?.(linkId, frame.message.payload)
   }
 
   close(code?: number, reason?: string): void {
@@ -606,7 +618,8 @@ function encodeJson(value: unknown): Uint8Array {
 /**
  * One path-control IPC frame: `type:u8 = 1`, `payloadLength:u16`, then UTF-8
  * JSON. The JSON `type` field selects the message: `path-message` for an opaque
- * per-link path payload, `relay-config` / `relay-grant` for donor settings.
+ * per-link path payload, `relay-config` / `relay-grant` for donor settings, and
+ * `relay-request` for the one allocation request the agent may send.
  */
 function encodeControlFrame(message: Record<string, unknown>): Uint8Array {
   const json = encodeJson(message)
@@ -641,6 +654,15 @@ function decodePathControlFrame(body: Uint8Array): AgentPathControlFrame {
   // has a handler for it, so this side keeps the link and moves on.
   if (typeof type === 'string' && AGENT_ONLY_CONTROL_TYPES.has(type)) {
     return { ignored: type }
+  }
+  if (type === RELAY_REQUEST_TYPE) {
+    const linkId = (message as { linkId?: unknown }).linkId
+    // The agent's only request must name the link it applies to; without one
+    // there is nothing to allocate and no way to address the answer.
+    if (typeof linkId !== 'string' || linkId === '') {
+      throw new Error('fabric agent relay-request frame has no link id')
+    }
+    return { relayRequest: linkId }
   }
   if (
     type !== PATH_CONTROL_MESSAGE_TYPE

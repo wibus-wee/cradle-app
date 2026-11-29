@@ -1,6 +1,7 @@
 import net from 'node:net'
 
 import { AppError } from '../../errors/app-error'
+import { getLogger } from '../../logging/logger'
 import type { LocalTunnelHandle } from '../../runtime/local-tunnel'
 import { allocateLocalPort } from '../../runtime/local-tunnel'
 import { fabricHeadersRecord } from '../fabric/protocol'
@@ -8,6 +9,7 @@ import type { EnvelopePipe, EnvelopePipeTransport } from './envelope-pipe'
 import { openEnvelopePipe } from './envelope-pipe'
 import type { FabricEnvelopeRoute } from './fabric-envelope'
 import { decodeFabricEnvelope, encodeFabricEnvelope, toFabricSessionEnvelope } from './fabric-envelope'
+import { PeerRelayAllocator } from './relay-allocation'
 import { FabricSession } from './session'
 
 /**
@@ -109,6 +111,12 @@ class ControllerTransport {
 
   private session: FabricSession | null = null
   private pipe: EnvelopePipe | null = null
+  /**
+   * Answers `relay-request` for the current pipe. Reset per connection attempt,
+   * so at most one allocation is made for a link per pipe lifetime.
+   */
+  private relayAllocator = new PeerRelayAllocator()
+  private readonly logger = getLogger().child({ module: 'fabric-controller-transport' })
   private server: net.Server | null = null
   private streamCounter = 0
   private closed = false
@@ -154,6 +162,9 @@ class ControllerTransport {
 
   private connectAndHandshake(remainingMs: number): Promise<void> {
     const checkpoint = this.startConnectionAttempt()
+    // A new pipe is a new link lifetime, so the at-most-once guard restarts
+    // with it rather than carrying a previous attempt's decision forward.
+    this.relayAllocator = new PeerRelayAllocator()
     return new Promise<void>((resolve, reject) => {
       let settled = false
       const timeout = setTimeout(
@@ -254,6 +265,17 @@ class ControllerTransport {
               session.sendPathControl(payload)
             }
           },
+          onRelayRequest: (linkId) => {
+            // Never rethrown into the pipe: an allocation this link cannot get
+            // is an optimization it does without.
+            void this.answerRelayRequest(linkId).catch((error: unknown) => {
+              this.logger.warn('Fabric peer-relay allocation failed', {
+                fabricId: this.options.fabric.fabricId,
+                linkId,
+                error: error instanceof Error ? error.message : String(error),
+              })
+            })
+          },
           onClose: (event) => {
             if (session.isReady) {
               this.fireExit(null, null)
@@ -277,6 +299,41 @@ class ControllerTransport {
         },
         (error: unknown) => finish(error instanceof Error ? error : new Error(String(error))),
       )
+    })
+  }
+
+  /**
+   * Answer one `relay-request` from the controller's agent.
+   *
+   * The agent holds no Fabric keys, so it can only ask; choosing the donor,
+   * spending against the process-wide budget, and answering with `relay-grant`
+   * happen here. Every failure is a skip: the agent then stays on the relayd
+   * path, which is a cost of an optimization and never a broken link.
+   */
+  private async answerRelayRequest(linkId: string): Promise<void> {
+    if (linkId !== this.options.fabric.linkId) {
+      return
+    }
+    const targetNodeId = this.options.fabric.nodeId
+    const outcome = await this.relayAllocator.request({ linkId, targetNodeId })
+    if (outcome.status === 'granted') {
+      this.pipe?.sendRelayGrant(linkId, outcome.grant, outcome.endpoints)
+      this.logger.info('Fabric link received a peer-relay allocation', {
+        fabricId: this.options.fabric.fabricId,
+        linkId,
+        targetNodeId,
+      })
+      return
+    }
+    // A duplicate is the contract working as designed; the rest say why this
+    // link has no relayed path this time.
+    this.logger.debug('Fabric link has no peer-relay allocation', {
+      fabricId: this.options.fabric.fabricId,
+      linkId,
+      targetNodeId,
+      reason: outcome.reason,
+      ...(outcome.relayNodeId ? { relayNodeId: outcome.relayNodeId } : {}),
+      ...(outcome.detail ? { detail: outcome.detail } : {}),
     })
   }
 
