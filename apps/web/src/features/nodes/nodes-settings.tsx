@@ -48,6 +48,7 @@ export function NodesSettings() {
         onRefreshMembership={controller.refreshMembership}
         onRefreshNodes={controller.refreshNodes}
         onRefreshPendingRequests={controller.refreshPendingRequests}
+        onRefreshAccessLists={controller.refreshAccessLists}
         onApprovePendingRequest={requestId => void controller.handleApprovePendingRequest(requestId)}
         onRejectPendingRequest={requestId => void controller.handleRejectPendingRequest(requestId)}
         onReviewPendingController={controller.setControllerApprovalRequestId}
@@ -66,11 +67,13 @@ export function NodesSettings() {
         fabricExists={controller.membership !== null}
         managedRelay={controller.managedRelay}
         busy={controller.busy}
+        connectionError={controller.connectionError}
         networkCode={controller.networkCode}
         inviteCode={controller.inviteCode}
         awaitingApproval={controller.awaitingApproval}
         cancellingEnrollment={controller.cancellingEnrollment}
         onOpenChange={controller.handleConnectOpenChange}
+        onClearConnectionError={controller.clearConnectionError}
         onStart={() => void controller.handleStart()}
         onGetCode={(code, displayName) => void controller.handleGetCode(code, displayName)}
         onSubmitCode={code => void controller.handleSubmitCode(code)}

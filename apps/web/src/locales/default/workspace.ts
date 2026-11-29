@@ -122,7 +122,7 @@ export default {
   'sessionGroup.toast.renameFailed': 'Session group could not be renamed',
   'workspace.toast.removeFailed': 'Workspace could not be removed',
   'sidebar.action.addMultiWorkspace': 'Create multi-folder workspace',
-  'sidebar.action.addProject': 'Add project',
+  'sidebar.action.addProject': 'Add workspace',
   'sidebar.action.collapseAll': 'Collapse all',
   'sidebar.action.filter': 'Filter',
   'sidebar.action.markAllRead': 'Mark all as read',
@@ -268,8 +268,8 @@ export default {
   'workspace.aria.runningSessions': '{{count}} sessions running',
   'workspace.aria.toggleExpanded': 'Toggle workspace collapse state',
   'workspace.dialog.cancel': 'Cancel',
-  'workspace.dialog.addProject': 'Add project',
-  'workspace.dialog.addProjectDescription': 'Select a project directory to import into Cradle',
+  'workspace.dialog.addProject': 'Add workspace',
+  'workspace.dialog.addProjectDescription': 'Choose a folder to add as a workspace in Cradle',
   'workspace.dialog.create': 'Create',
   'workspace.dialog.multiFolderAddFolder': 'Add folder',
   'workspace.dialog.multiFolderBrowseDescription': 'Select a local project folder',
@@ -323,7 +323,7 @@ export default {
   'workspace.dialog.addWorkspaceTitle': 'Add workspace',
   'workspace.dialog.addWorkspaceDescription':
     'Choose a project folder on this device, or browse another device on your Fabric.',
-  'workspace.dialog.addWorkspaceLocalHost': 'This Mac',
+  'workspace.dialog.addWorkspaceLocalHost': 'This computer',
   'workspace.dialog.addWorkspaceLocalTitle': 'Choose a local project folder',
   'workspace.dialog.addWorkspaceLocalDescription':
     'Local workspaces use this machine as host and keep your files where they are.',

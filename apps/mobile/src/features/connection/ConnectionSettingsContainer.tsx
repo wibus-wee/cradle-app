@@ -52,7 +52,7 @@ export function ConnectionSettingsContainer({ setting }: ConnectionSettingsConta
         router.back()
       })
       .catch((cause: Error) => {
-        setError(errorMessage(cause))
+        setError(errorMessage(cause, { hasAccessToken: Boolean(nextConnection.token) }))
       })
       .finally(() => {
         setIsSaving(false)

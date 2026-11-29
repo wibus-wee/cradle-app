@@ -41,6 +41,7 @@ interface SettingsNavItem {
   icon: typeof PaletteIcon
   /** i18n keys for internal options that should be searchable */
   searchKeys?: SettingsKey[]
+  searchTerms?: string[]
   /**
    * Optional override: if set, clicking this item opens a different surface
    * (e.g. the Plugin Center) instead of switching the settings overlay section.
@@ -188,6 +189,7 @@ const SETTINGS_SECTIONS: SettingsSection[] = [
         labelKey: 'nav.nodes',
         icon: ComputerIcon,
         searchKeys: ['nav.nodes'],
+      searchTerms: ['remote', 'remote control', 'pair', 'pairing', 'Fabric', '远程', '远程控制', '配对'],
       },
       {
         id: 'serverEndpoint',
@@ -301,6 +303,7 @@ export function SettingsSidebar({ activeSection, onSetSection, onClose }: Settin
           item.labelKey,
           ...(item.searchKeys ?? []),
           ...(item.searchKeys ?? []).map(searchKey => t(searchKey)),
+          ...(item.searchTerms ?? []),
         ],
       })),
     }))

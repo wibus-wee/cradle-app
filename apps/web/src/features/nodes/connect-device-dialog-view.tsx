@@ -28,6 +28,7 @@ export interface ConnectDeviceDialogViewProps {
   fabricExists: boolean
   managedRelay: { relayUrl: string, accessMode: 'local' | 'network' | 'external' } | null
   busy: boolean
+  connectionError: string | null
   /**
    * This Fabric's network code (`{ relayUrl, fabricId }`, compact-encoded).
    * Shown on linked devices so a new computer can join. Null without a Fabric.
@@ -39,6 +40,7 @@ export interface ConnectDeviceDialogViewProps {
   awaitingApproval: boolean
   cancellingEnrollment: boolean
   onOpenChange: (open: boolean) => void
+  onClearConnectionError: () => void
   /** Create the network on this device (first-computer path). */
   onStart: () => void
   /** Enroll this device from a pasted network code; produces `inviteCode`. */
@@ -153,11 +155,13 @@ export function ConnectDeviceDialogView({
   fabricExists,
   managedRelay,
   busy,
+  connectionError,
   networkCode,
   inviteCode,
   awaitingApproval,
   cancellingEnrollment,
   onOpenChange,
+  onClearConnectionError,
   onStart,
   onGetCode,
   onSubmitCode,
@@ -167,6 +171,7 @@ export function ConnectDeviceDialogView({
   const [step, setStep] = useState<Step>(awaitingApproval ? 'code' : fabricExists ? 'add' : 'choose')
   const [code, setCode] = useState('')
   const [cancelOpen, setCancelOpen] = useState(false)
+  const [manualInviteOpen, setManualInviteOpen] = useState(false)
 
   // Progress the flow when the outside world answers: a created network moves
   // us to "add a computer"; a generated invitation moves us to the code step.
@@ -174,6 +179,7 @@ export function ConnectDeviceDialogView({
     if (fabricExists && (step === 'choose' || step === 'join')) {
       setStep('add')
       setCode('')
+      setManualInviteOpen(false)
     }
   }, [fabricExists, step])
   useEffect(() => {
@@ -186,6 +192,7 @@ export function ConnectDeviceDialogView({
     if (!open) {
       setStep(awaitingApproval ? 'code' : fabricExists ? 'add' : 'choose')
       setCode('')
+      setManualInviteOpen(false)
     }
   }, [open, fabricExists, awaitingApproval])
 
@@ -196,6 +203,18 @@ export function ConnectDeviceDialogView({
           <DialogTitle>{t('connect.title')}</DialogTitle>
           <DialogDescription>{t('connect.subtitle')}</DialogDescription>
         </DialogHeader>
+
+        {connectionError && (
+          <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-3" role="alert">
+            <p className="text-[12px] leading-snug text-foreground">{t('connect.error.summary')}</p>
+            <details className="mt-2 text-[12px] text-muted-foreground">
+              <summary className="cursor-pointer select-none">{t('connect.error.details')}</summary>
+              <pre className="mt-2 max-h-36 overflow-auto whitespace-pre-wrap break-words rounded-md bg-background/70 p-2 font-mono text-[11px]">
+                {connectionError}
+              </pre>
+            </details>
+          </div>
+        )}
 
         {step === 'choose' && (
           <div className="flex min-w-0 flex-col gap-2.5">
@@ -248,7 +267,10 @@ export function ConnectDeviceDialogView({
               icon={<LinkIcon className="size-4" aria-hidden />}
               title={t('connect.join.title')}
               description={t('connect.join.description')}
-              onClick={() => setStep('join')}
+              onClick={() => {
+                onClearConnectionError()
+                setStep('join')
+              }}
               testId="connect-join"
             />
           </div>
@@ -266,7 +288,10 @@ export function ConnectDeviceDialogView({
                 autoFocus
                 autoComplete="off"
                 className="flex-1"
-                onChange={event => setCode(event.target.value)}
+                onChange={(event) => {
+                  onClearConnectionError()
+                  setCode(event.target.value)
+                }}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' && code.trim()) {
                     onGetCode(code.trim(), '')
@@ -298,34 +323,55 @@ export function ConnectDeviceDialogView({
             )}
             <div className="flex flex-col gap-1.5">
               <span className="text-[12px] font-medium">{t('connect.add.title')}</span>
-              <p className="text-[12px] leading-snug text-muted-foreground">
-                {t('connect.add.hint')}
-              </p>
-              <div className="flex items-center gap-2 pt-0.5">
-                <Input
-                  value={code}
-                  placeholder={t('connect.add.placeholder')}
-                  autoFocus
-                  autoComplete="off"
-                  className="flex-1"
-                  onChange={event => setCode(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' && code.trim()) {
-                      onSubmitCode(code.trim())
-                    }
-                  }}
-                  data-testid="connect-code-input"
-                />
-                <Button
-                  type="button"
-                  disabled={busy || !code.trim()}
-                  onClick={() => onSubmitCode(code.trim())}
-                  className={cn('shrink-0 transition-transform duration-120 active:scale-[0.97]', EASE)}
-                >
-                  {busy && <LoadingLine className="size-3.5 animate-spin" aria-hidden />}
-                  {t('connect.add.submit')}
-                </Button>
-              </div>
+              <p className="text-[12px] leading-snug text-muted-foreground">{t('connect.add.hint')}</p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Button
+                type="button"
+                variant="outline"
+                className="self-start"
+                aria-expanded={manualInviteOpen}
+                aria-controls="manual-invite-entry"
+                onClick={() => {
+                  onClearConnectionError()
+                  setManualInviteOpen(open => !open)
+                }}
+                data-testid="connect-manual-invite-toggle"
+              >
+                {manualInviteOpen ? t('connect.add.manualHide') : t('connect.add.manualAction')}
+              </Button>
+              {manualInviteOpen && (
+                <div id="manual-invite-entry" className="flex flex-col gap-2">
+                  <p className="text-[12px] leading-snug text-muted-foreground">{t('connect.add.manualHint')}</p>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      value={code}
+                      placeholder={t('connect.add.placeholder')}
+                      autoComplete="off"
+                      className="flex-1"
+                      onChange={(event) => {
+                        onClearConnectionError()
+                        setCode(event.target.value)
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' && code.trim()) {
+                          onSubmitCode(code.trim())
+                        }
+                      }}
+                      data-testid="connect-code-input"
+                    />
+                    <Button
+                      type="button"
+                      disabled={busy || !code.trim()}
+                      onClick={() => onSubmitCode(code.trim())}
+                      className={cn('shrink-0 transition-transform duration-120 active:scale-[0.97]', EASE)}
+                    >
+                      {busy && <LoadingLine className="size-3.5 animate-spin" aria-hidden />}
+                      {t('connect.add.submit')}
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}

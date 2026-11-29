@@ -90,6 +90,7 @@ export function SettingsContainer() {
         controllerId: membership.controllerId,
         fabricId: membership.fabricId,
         nodes: membership.directory.nodes.map(node => ({
+          canControl: node.scopes?.includes('control') ?? false,
           displayName: node.displayName,
           nodeId: node.nodeId,
           status: node.status,

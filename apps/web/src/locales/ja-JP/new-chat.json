@@ -36,7 +36,7 @@
   "relative.monthsAgo": "{{count}} か月前",
   "send.inWorktree": "ワークツリーで送信",
   "send.tooltip": "送信",
-  "workspace.addProject": "プロジェクトを追加",
+  "workspace.addProject": "ワークスペースを追加",
   "workspace.adding": "追加中...",
   "workspace.adhoc": "プロジェクトなし",
   "workspace.group": "ワークスペース"

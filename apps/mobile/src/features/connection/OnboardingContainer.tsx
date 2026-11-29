@@ -34,7 +34,7 @@ export function OnboardingContainer() {
       router.replace('/(tabs)/projects')
     }
     catch (cause) {
-      setError(errorMessage(cause as Error))
+      setError(errorMessage(cause as Error, { hasAccessToken: Boolean(token.trim()) }))
     }
     finally {
       setIsConnecting(false)

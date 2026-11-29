@@ -95,9 +95,9 @@ export function OnboardingView({
               <Item
                 key={node.nodeId}
                 actions={<StatusPill label={node.status === 'online' ? 'Online' : 'Offline'} tone={node.status === 'online' ? 'success' : 'neutral'} />}
-                description={`${node.platform} · ${node.version}`}
+                description={`${node.platform} · ${node.version}${node.status === 'offline' ? ' · Reconnect before selecting' : ''}`}
                 media={<Monitor color={theme.tertiaryForeground} size={19} />}
-                onPress={() => onSelectNode(node.nodeId)}
+                onPress={node.status === 'online' ? () => onSelectNode(node.nodeId) : undefined}
                 testID={`fabric-node-${node.nodeId}`}
                 title={node.displayName}
               />

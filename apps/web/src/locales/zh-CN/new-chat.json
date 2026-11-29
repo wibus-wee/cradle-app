@@ -36,7 +36,7 @@
   "relative.monthsAgo": "{{count}} 个月前",
   "send.inWorktree": "在 worktree 中发送",
   "send.tooltip": "发送",
-  "workspace.addProject": "添加项目",
+  "workspace.addProject": "添加工作区",
   "workspace.adding": "添加中...",
   "workspace.adhoc": "无项目",
   "workspace.group": "工作区"

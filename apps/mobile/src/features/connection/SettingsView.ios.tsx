@@ -15,6 +15,7 @@ import {
   accessibilityLabel,
   buttonStyle,
   contentShape,
+  disabled,
   font,
   foregroundStyle,
   frame,
@@ -295,7 +296,7 @@ export function SettingsView(props: SettingsViewProps) {
                   {props.connection.nodes.map(node => (
                     <Button
                       key={node.nodeId}
-                      modifiers={[plainButton]}
+                      modifiers={[plainButton, disabled(!node.canControl || node.status !== 'online')]}
                       onPress={() => props.onSelectNode(node.nodeId)}
                       testID={`settings-node-${node.nodeId}`}
                     >
@@ -304,7 +305,7 @@ export function SettingsView(props: SettingsViewProps) {
                         <VStack alignment="leading" spacing={2}>
                           <Text>{node.displayName}</Text>
                           <Text modifiers={[font({ textStyle: 'footnote' }), secondaryForeground]}>
-                            {node.status === 'online' ? 'Online' : 'Offline'}
+                            {`${node.status === 'online' ? 'Online' : 'Offline — reconnect before selecting'}${node.canControl ? '' : ' · View only — no control access'}`}
                           </Text>
                         </VStack>
                         <Spacer />

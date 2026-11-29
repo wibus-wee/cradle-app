@@ -112,6 +112,7 @@ export function useNodesController() {
   )
 
   const [connectOpen, setConnectOpen] = useState(false)
+  const [connectionError, setConnectionError] = useState<string | null>(null)
   const [accessNodeId, setAccessNodeId] = useState<string | null>(null)
   const [invitation, setInvitation] = useState<FabricNodeInvitation | null>(null)
   const [revokingGrantId, setRevokingGrantId] = useState<string | null>(null)
@@ -267,6 +268,7 @@ export function useNodesController() {
 
   const handleStart = useCallback(
     async () => {
+      setConnectionError(null)
       if (!managedRelay) {
         toastManager.add({ type: 'error', title: t('toast.relayUnavailable') })
         return
@@ -279,11 +281,7 @@ export function useNodesController() {
         })
       }
       catch (error) {
-        toastManager.add({
-          type: 'error',
-          title: t('toast.linkFailed'),
-          description: errorMessage(error),
-        })
+        setConnectionError(errorMessage(error))
       }
     },
     [createFabric, managedRelay, t],
@@ -291,6 +289,7 @@ export function useNodesController() {
 
   const handleGetCode = useCallback(
     async (rawNetworkCode: string, displayName: string) => {
+      setConnectionError(null)
       const network = decodeInviteCode<{ relayUrl?: unknown, fabricId?: unknown }>(rawNetworkCode)
       if (
         !network
@@ -311,11 +310,7 @@ export function useNodesController() {
         setInvitation(created)
       }
       catch (error) {
-        toastManager.add({
-          type: 'error',
-          title: t('toast.linkFailed'),
-          description: errorMessage(error),
-        })
+        setConnectionError(errorMessage(error))
       }
     },
     [createInvitation, t],
@@ -323,6 +318,7 @@ export function useNodesController() {
 
   const handleSubmitCode = useCallback(
     async (rawCode: string) => {
+      setConnectionError(null)
       const parsed = decodeInviteCode<FabricNodeInvitation>(rawCode)
       if (!parsed) {
         toastManager.add({ type: 'error', title: t('toast.codeInvalid') })
@@ -337,11 +333,7 @@ export function useNodesController() {
         setConnectOpen(false)
       }
       catch (error) {
-        toastManager.add({
-          type: 'error',
-          title: t('toast.linkFailed'),
-          description: errorMessage(error),
-        })
+        setConnectionError(errorMessage(error))
       }
     },
     [approveInvitation, t],
@@ -513,6 +505,7 @@ export function useNodesController() {
 
   const handleConnectOpenChange = useCallback((open: boolean) => {
     setConnectOpen(open)
+    setConnectionError(null)
     if (!open) {
       setInvitation(null)
     }
@@ -531,7 +524,7 @@ export function useNodesController() {
     controllers,
     controllersLoading: controllerGrantsQuery.isLoading,
     controllersError: controllerGrantsQuery.isError,
-    refreshNodes: () => void nodesQuery.refetch(),
+    refreshNodes: () => void Promise.all([nodesQuery.refetch(), controllerGrantsQuery.refetch()]),
     pendingRequests,
     pendingRequestsLoading: pendingRequestsQuery.isLoading,
     pendingRequestsError: pendingRequestsQuery.isError,
@@ -539,6 +532,12 @@ export function useNodesController() {
     pendingControllerRequestsLoading: pendingControllerRequestsQuery.isLoading,
     pendingControllerRequestsError: pendingControllerRequestsQuery.isError,
     refreshPendingRequests: () => void Promise.all([
+      pendingRequestsQuery.refetch(),
+      pendingControllerRequestsQuery.refetch(),
+    ]),
+    refreshAccessLists: () => void Promise.all([
+      nodesQuery.refetch(),
+      controllerGrantsQuery.refetch(),
       pendingRequestsQuery.refetch(),
       pendingControllerRequestsQuery.refetch(),
     ]),
@@ -552,6 +551,7 @@ export function useNodesController() {
     cancellingEnrollment: cancelEnrollment.isPending,
     leavingFabric: leaveFabric.isPending,
     connectOpen,
+    connectionError,
     accessNode,
     accessNodeId,
     accessGrants,
@@ -561,6 +561,7 @@ export function useNodesController() {
     connectingNodeId: connectNode.isPending ? (connectNode.variables?.path.nodeId ?? null) : null,
     busy: managedRelayQuery.isLoading || createFabric.isPending || createInvitation.isPending || approveInvitation.isPending,
     setConnectOpen,
+    clearConnectionError: () => setConnectionError(null),
     setAccessNodeId,
     setControllerApprovalRequestId,
     handleReconnect,

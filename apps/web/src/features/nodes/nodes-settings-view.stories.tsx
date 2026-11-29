@@ -41,6 +41,7 @@ const meta = {
     onRefreshMembership: fn(),
     onRefreshNodes: fn(),
     onRefreshPendingRequests: fn(),
+    onRefreshAccessLists: fn(),
     onApprovePendingRequest: fn(),
     onRejectPendingRequest: fn(),
     onReviewPendingController: fn(),
@@ -145,5 +146,27 @@ export const OwnerWithPendingApproval: Story = {
         revokedAt: null,
       }],
     }],
+  },
+}
+
+export const OwnerWithUnavailableDirectory: Story = {
+  args: {
+    membership: {
+      fabricId: 'fabric-example',
+      relayUrl: 'http://192.168.1.20:8787',
+      localNodeId: 'node-owner',
+      role: 'owner',
+      ownerPubkey: 'owner-public-key',
+      nodeCertificate: {},
+      controllerCertificate: {},
+      createdAt: 1_787_030_400,
+      updatedAt: 1_787_030_400,
+    },
+    canManageAccess: true,
+    networkCode: 'fabric-network-code',
+    nodesError: true,
+    controllersError: true,
+    pendingRequestsError: true,
+    pendingControllerRequestsError: true,
   },
 }

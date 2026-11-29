@@ -246,6 +246,7 @@ export function useNodeGrantsForNodes(nodeIds: string[], enabled: boolean) {
     data: queries.flatMap(query => query.data ?? []),
     isError: queries.some(query => query.isError),
     isLoading: queries.some(query => query.isLoading),
+    refetch: () => Promise.all(queries.map(query => query.refetch())),
   }
 }
 

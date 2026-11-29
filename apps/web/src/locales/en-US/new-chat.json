@@ -37,7 +37,7 @@
   "send.inWorktree": "Send in worktree",
   "send.tooltip": "Send",
   "workspace.adding": "Adding...",
-  "workspace.addProject": "Add project",
+  "workspace.addProject": "Add workspace",
   "workspace.adhoc": "No project",
   "workspace.group": "Workspaces"
 }
