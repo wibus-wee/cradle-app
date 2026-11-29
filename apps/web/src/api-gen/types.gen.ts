@@ -3058,6 +3058,133 @@ export type GetFabricManagedRelayResourcesResponses = {
 
 export type GetFabricManagedRelayResourcesResponse = GetFabricManagedRelayResourcesResponses[keyof GetFabricManagedRelayResourcesResponses];
 
+export type GetFabricRelayKeyData = {
+    body?: never;
+    path?: never;
+    query?: {
+        refresh?: boolean;
+    };
+    url: '/fabric/relay-key';
+};
+
+export type GetFabricRelayKeyResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        algorithm: 'ed25519';
+        publicKey: string;
+        issuedAt?: number;
+    };
+};
+
+export type GetFabricRelayKeyResponse = GetFabricRelayKeyResponses[keyof GetFabricRelayKeyResponses];
+
+export type GetFabricRelayData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/fabric/relay';
+};
+
+export type GetFabricRelayResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        volunteer: boolean;
+        endpoints: Array<string>;
+        caps: {
+            byteCap: string | number;
+            durationSeconds: string | number;
+            maxBytesPerSecond: string | number;
+            maxAllocations: string | number;
+        };
+        accounting: {
+            nodeId: string;
+            uptimeSeconds: number;
+            active: number;
+            expired: number;
+            rejected: number;
+            bytesForwarded: number;
+            datagramsForwarded: number;
+            datagramsDropped: number;
+            allocations: Array<{
+                allocationId: string;
+                fabricId: string;
+                linkId: string;
+                bytes: number;
+                forwarded: number;
+                throttled: number;
+                byteCap: number;
+                maxBytesPerSecond: number;
+                expiresAt: number;
+            }>;
+            observedAt: number;
+            stale: boolean;
+        } | null;
+    };
+};
+
+export type GetFabricRelayResponse = GetFabricRelayResponses[keyof GetFabricRelayResponses];
+
+export type PatchFabricRelayData = {
+    body: {
+        volunteer?: boolean;
+        endpoints?: Array<string>;
+        caps?: {
+            byteCap?: string | number;
+            durationSeconds?: string | number;
+            maxBytesPerSecond?: string | number;
+            maxAllocations?: string | number;
+        };
+    };
+    path?: never;
+    query?: never;
+    url: '/fabric/relay';
+};
+
+export type PatchFabricRelayResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        volunteer: boolean;
+        endpoints: Array<string>;
+        caps: {
+            byteCap: string | number;
+            durationSeconds: string | number;
+            maxBytesPerSecond: string | number;
+            maxAllocations: string | number;
+        };
+        accounting: {
+            nodeId: string;
+            uptimeSeconds: number;
+            active: number;
+            expired: number;
+            rejected: number;
+            bytesForwarded: number;
+            datagramsForwarded: number;
+            datagramsDropped: number;
+            allocations: Array<{
+                allocationId: string;
+                fabricId: string;
+                linkId: string;
+                bytes: number;
+                forwarded: number;
+                throttled: number;
+                byteCap: number;
+                maxBytesPerSecond: number;
+                expiresAt: number;
+            }>;
+            observedAt: number;
+            stale: boolean;
+        } | null;
+    };
+};
+
+export type PatchFabricRelayResponse = PatchFabricRelayResponses[keyof PatchFabricRelayResponses];
+
 export type PostFabricNodeInvitationsData = {
     body: {
         relayUrl: string;
@@ -3181,6 +3308,10 @@ export type PostFabricNodeInvitationsApproveResponses = {
         lastSeenAt: string;
         revision: number;
         scopes?: Array<'view' | 'control' | 'approve' | 'admin'>;
+        relay?: {
+            enabled: boolean;
+            endpoints: Array<string>;
+        };
     };
 };
 
@@ -3234,6 +3365,10 @@ export type PostFabricNodeInvitationsRequestsByRequestIdApproveResponses = {
         lastSeenAt: string;
         revision: number;
         scopes?: Array<'view' | 'control' | 'approve' | 'admin'>;
+        relay?: {
+            enabled: boolean;
+            endpoints: Array<string>;
+        };
     };
 };
 
@@ -3362,6 +3497,10 @@ export type GetNodesResponses = {
         lastSeenAt: string;
         revision: number;
         scopes?: Array<'view' | 'control' | 'approve' | 'admin'>;
+        relay?: {
+            enabled: boolean;
+            endpoints: Array<string>;
+        };
     }>;
 };
 
@@ -3407,6 +3546,10 @@ export type GetNodesByNodeIdResponses = {
         lastSeenAt: string;
         revision: number;
         scopes?: Array<'view' | 'control' | 'approve' | 'admin'>;
+        relay?: {
+            enabled: boolean;
+            endpoints: Array<string>;
+        };
     };
 };
 

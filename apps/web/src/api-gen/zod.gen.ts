@@ -580,6 +580,33 @@ export const zPatchFabricRelayUrlBody = z.object({
     relayUrl: z.string().min(1).regex(/.*\S.*/)
 });
 
+export const zGetFabricRelayKeyQuery = z.object({
+    refresh: z.boolean().optional()
+});
+
+export const zPatchFabricRelayBody = z.object({
+    volunteer: z.boolean().optional(),
+    endpoints: z.array(z.string().min(1).regex(/^.*\S.*$/)).max(8).optional(),
+    caps: z.object({
+        byteCap: z.union([
+            z.string(),
+            z.int().gte(1)
+        ]).optional(),
+        durationSeconds: z.union([
+            z.string(),
+            z.int().gte(1)
+        ]).optional(),
+        maxBytesPerSecond: z.union([
+            z.string(),
+            z.int().gte(1)
+        ]).optional(),
+        maxAllocations: z.union([
+            z.string(),
+            z.int().gte(1).lte(64)
+        ]).optional()
+    }).optional()
+});
+
 export const zPostFabricNodeInvitationsBody = z.object({
     relayUrl: z.string().min(1).regex(/.*\S.*/),
     fabricId: z.string().min(1).regex(/.*\S.*/),
