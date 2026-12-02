@@ -127,6 +127,18 @@ export function anthropicTextExchange(input: {
  */
 export const CLAUDE_TITLE_PROMPT_MARKER = 'You are naming a Claude Agent task session'
 
+/**
+ * Mark an exchange as belonging to the session-title lane. Claude Agent (and
+ * the codex title-generation flow) spawn the title query on a parallel child
+ * process at turn start, so the title request races the scripted conversation
+ * turn and can arrive before, during, or after it. A strict FIFO queue cannot
+ * express that ordering, so the simulator consumes `concurrent` exchanges as
+ * soon as their request shape matches, regardless of queue position.
+ */
+export function asConcurrent<T extends SimulatorExchange>(exchange: T): T {
+  return { ...exchange, concurrent: true }
+}
+
 function withBodyTextMatch(
   exchange: SimulatorExchange,
   input: {

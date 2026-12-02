@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 
-import { anthropicScenario, anthropicTextExchange } from '../scenarios/anthropic'
+import { anthropicScenario, anthropicTextExchange, asConcurrent } from '../scenarios/anthropic'
 import type { CradleWorld } from '../world'
 
 export const AUTOMATION_CANCELLED_REPLY = '这段被取消的 Automation 回复不应完整出现。'
@@ -22,11 +22,11 @@ export async function configureCancelableAutomationSimulator(world: CradleWorld)
       bodyTextIncludes: AUTOMATION_PROMPT_MARKER,
       bodyTextExcludes: TITLE_GENERATION_MARKER,
     }),
-    anthropicTextExchange({
+    asConcurrent(anthropicTextExchange({
       label: 'automation-cancelled-session-title',
       text: AUTOMATION_CANCELLED_SESSION_TITLE,
       bodyTextIncludes: TITLE_GENERATION_MARKER,
-    }),
+    })),
   ]))
 }
 
