@@ -96,12 +96,24 @@ appId: app.cradle.mobile
       id: chat-message-input
     timeout: 45000
     label: "perf-response:open-session|the Chat composer is visible"
-- tapOn:
-    id: chat-message-input
-    label: "perf-action:enter-chat-message|focus the Chat composer and enter a message"
-- inputText:
-    text: ${CHAT_PROMPT}
-    label: "perf-continuation:enter-chat-message"
+# Same focus-loss flake class as enroll-controller: re-focus and re-enter the
+# prompt until the composer actually holds it; eraseText keeps retries idempotent.
+- repeat:
+    times: 3
+    while:
+      notVisible:
+        id: chat-message-input
+        text: ${CHAT_PROMPT}
+    commands:
+      - tapOn:
+          id: chat-message-input
+          label: "perf-action:enter-chat-message|focus the Chat composer and enter a message"
+      - waitForAnimationToEnd
+      - eraseText: 256
+      - inputText:
+          text: ${CHAT_PROMPT}
+          label: "perf-continuation:enter-chat-message"
+      - waitForAnimationToEnd
 - assertVisible:
     id: chat-message-input
     text: ${CHAT_PROMPT}
