@@ -568,7 +568,9 @@ function findLegacyImport(descriptor: ExternalSessionDescriptor): LegacyImport |
 // Imported sessions keep their provider's runtime kind so the Session surface
 // and provider-runtime duplicate detection can match live bindings back to the
 // same native provider. Kimi and OpenCode are native Cradle runtime kinds;
-// Claude and Codex keep the historical mapping.
+// Claude and Codex keep the historical mapping. Cline has no Cradle runtime, so
+// its sessions land on the standard runtime: Cradle's own loop continues them
+// with a provider the user picks, instead of pretending a cline provider exists.
 function runtimeKindForSourceApp(sourceApp: ExternalSessionSourceApp): string {
   switch (sourceApp) {
     case 'codex':
@@ -577,6 +579,8 @@ function runtimeKindForSourceApp(sourceApp: ExternalSessionSourceApp): string {
       return 'kimi'
     case 'opencode':
       return 'opencode'
+    case 'cline':
+      return 'standard'
     default:
       return 'claude-agent'
   }

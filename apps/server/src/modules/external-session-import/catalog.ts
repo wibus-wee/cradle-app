@@ -80,9 +80,12 @@ export async function scanExternalSessions(
   const now = dependencies.now?.() ?? Date.now()
   evictExpiredScans(now)
   const sourceHostId = input.sourceHostId ?? 'local'
-  const requestedApps = new Set(input.sourceApps ?? ['claude', 'codex', 'kimi', 'opencode'])
-  const adapters = (dependencies.adapters ?? createExternalSessionSources())
-    .filter(adapter => requestedApps.has(adapter.sourceApp))
+  // Every registered adapter is scanned unless the request names source apps,
+  // so adding a source stays a single registration in createExternalSessionSources.
+  const requestedApps = input.sourceApps ? new Set(input.sourceApps) : null
+  const adapters: ExternalSessionSourceAdapter[] = [
+    ...(dependencies.adapters ?? createExternalSessionSources()),
+  ].filter(adapter => requestedApps === null || requestedApps.has(adapter.sourceApp))
 
   const discoveries = await Promise.allSettled(adapters.map(async adapter => ({
     sourceApp: adapter.sourceApp,

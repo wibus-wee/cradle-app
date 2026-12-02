@@ -5,6 +5,7 @@ const sourceApp = t.Union([
   t.Literal('codex'),
   t.Literal('kimi'),
   t.Literal('opencode'),
+  t.Literal('cline'),
 ])
 const nullableString = t.Nullable(t.String())
 const nullableNumber = t.Nullable(t.Number())
