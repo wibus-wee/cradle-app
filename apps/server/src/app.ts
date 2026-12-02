@@ -68,6 +68,7 @@ import {
   registerFabricMembershipChangedListener,
   registerFabricWebSocketRoutes,
 } from './modules/fabric'
+import { startFabricAgentProcess } from './modules/fabric/agent-process'
 import { filesystem } from './modules/filesystem'
 import { git } from './modules/git'
 import { githubAuth } from './modules/github-auth'
@@ -603,6 +604,19 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   })
 
   const runtimeResources = new RuntimeResourceRegistry()
+  // A headless server owns its own fabric-agent when one is configured. The
+  // launch is fire-and-forget: the Fabric transport derives the locator path
+  // itself, so bootstrap never waits for the agent and a missing or unhealthy
+  // agent only costs the optimization.
+  const fabricAgentProcess = startBackgroundTasks ? startFabricAgentProcess() : Promise.resolve(null)
+  runtimeResources.register({
+    name: 'fabric-agent',
+    phase: 'stop',
+    stop: async () => {
+      const agent = await fabricAgentProcess
+      await agent?.stop()
+    },
+  })
   const fabricNodeConnector = new FabricNodeConnector('127.0.0.1', serverConfig.port)
   const unregisterFabricMembershipChangedListener = startBackgroundTasks
     ? registerFabricMembershipChangedListener(() => {

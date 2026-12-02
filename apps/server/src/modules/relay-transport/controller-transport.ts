@@ -1,16 +1,16 @@
 import net from 'node:net'
 
-import WebSocket from 'ws'
-
 import { AppError } from '../../errors/app-error'
+import { getLogger } from '../../logging/logger'
 import type { LocalTunnelHandle } from '../../runtime/local-tunnel'
 import { allocateLocalPort } from '../../runtime/local-tunnel'
 import { fabricHeadersRecord } from '../fabric/protocol'
+import type { EnvelopePipe, EnvelopePipeTransport } from './envelope-pipe'
+import { openEnvelopePipe } from './envelope-pipe'
 import type { FabricEnvelopeRoute } from './fabric-envelope'
 import { decodeFabricEnvelope, encodeFabricEnvelope, toFabricSessionEnvelope } from './fabric-envelope'
+import { PeerRelayAllocator } from './relay-allocation'
 import { FabricSession } from './session'
-import { closeRelayWebSocket } from './websocket'
-import { relayWebSocketDataView } from './websocket-data'
 
 /**
  * Controller-side Fabric link transport.
@@ -77,6 +77,11 @@ export interface RelayControllerPerformanceSnapshot {
   localListenerReadyAt: number | null
   activeStreams: RelayStreamCheckpoint[]
   completedStreams: RelayStreamCheckpoint[]
+  /**
+   * Which hop carried the current tunnel: a direct relayd WebSocket or the
+   * local fabric-agent. Diagnostic only; nothing branches on it.
+   */
+  transport?: EnvelopePipeTransport
 }
 
 const MAX_RELAY_CONNECTION_ATTEMPTS = 16
@@ -105,7 +110,13 @@ class ControllerTransport {
   >()
 
   private session: FabricSession | null = null
-  private ws: WebSocket | null = null
+  private pipe: EnvelopePipe | null = null
+  /**
+   * Answers `relay-request` for the current pipe. Reset per connection attempt,
+   * so at most one allocation is made for a link per pipe lifetime.
+   */
+  private relayAllocator = new PeerRelayAllocator()
+  private readonly logger = getLogger().child({ module: 'fabric-controller-transport' })
   private server: net.Server | null = null
   private streamCounter = 0
   private closed = false
@@ -151,7 +162,9 @@ class ControllerTransport {
 
   private connectAndHandshake(remainingMs: number): Promise<void> {
     const checkpoint = this.startConnectionAttempt()
-    const wsUrl = toWebSocketUrl(this.options.relayUrl, `/v1/ws/controllers/${encodeURIComponent(this.options.fabric.linkId)}`)
+    // A new pipe is a new link lifetime, so the at-most-once guard restarts
+    // with it rather than carrying a previous attempt's decision forward.
+    this.relayAllocator = new PeerRelayAllocator()
     return new Promise<void>((resolve, reject) => {
       let settled = false
       const timeout = setTimeout(
@@ -181,16 +194,7 @@ class ControllerTransport {
         }
       }
 
-      let ws: WebSocket
-      try {
-        ws = new WebSocket(wsUrl, { headers: fabricHeadersRecord(this.options.fabric.headers) })
-      }
- catch (error) {
-        finish(error instanceof Error ? error : new Error(String(error)))
-        return
-      }
-      this.ws = ws
-
+      let active: EnvelopePipe | null = null
       const session = new FabricSession(
         'controller',
         this.keypair.privateKeyBase64,
@@ -203,18 +207,13 @@ class ControllerTransport {
         },
         {
           send: (data) => {
-            if (ws.readyState === WebSocket.OPEN) {
-              ws.send(data)
-            }
+            active?.send(data)
+          },
+          onPathControl: (payload) => {
+            active?.sendPathControl(this.options.fabric.linkId, payload)
           },
           onReady: () => {
             checkpoint.handshakeReadyAt = Date.now()
-            // Swap the handshake close handler for a post-ready one: a drop
-            // after ready is a tunnel exit, not a handshake failure.
-            ws.removeAllListeners('close')
-            ws.removeAllListeners('error')
-            ws.on('close', () => this.fireExit(null, null))
-            ws.on('error', () => this.fireExit(null, null))
             finish()
           },
           onPeerPubkey: (pubkey) => {
@@ -230,30 +229,111 @@ class ControllerTransport {
       )
       this.session = session
 
-      ws.once('open', () => {
-        checkpoint.websocketOpenedAt = Date.now()
-        session.start()
-      })
-      ws.on('message', (data: WebSocket.RawData) => {
-        try {
-          const raw = relayWebSocketDataView(data)
-          const envelope = decodeFabricEnvelope(raw)
-          if (envelope.fabricId !== this.options.fabric.fabricId || envelope.nodeId !== this.options.fabric.nodeId || envelope.linkId !== this.options.fabric.linkId) { throw new AppError({ code: 'fabric_protocol_route_mismatch', status: 400, message: 'Fabric relay route mismatch.' }) }
-          session.handleEnvelope(toFabricSessionEnvelope(envelope))
-        }
+      // A drop before the handshake is a failed attempt; a drop after it is a
+      // tunnel exit. That split lived on the WebSocket listeners and now lives
+      // on the pipe's single close callback.
+      void openEnvelopePipe({
+        target: {
+          mode: 'controller',
+          relayUrl: this.options.relayUrl,
+          fabricId: this.options.fabric.fabricId,
+          nodeId: this.options.fabric.nodeId,
+          linkId: this.options.fabric.linkId,
+          headers: fabricHeadersRecord(this.options.fabric.headers),
+        },
+        onPipe: (pipe) => {
+          active = pipe
+          this.pipe = pipe
+        },
+        callbacks: {
+          onEnvelope: (raw) => {
+            try {
+              const envelope = decodeFabricEnvelope(raw)
+              if (envelope.fabricId !== this.options.fabric.fabricId || envelope.nodeId !== this.options.fabric.nodeId || envelope.linkId !== this.options.fabric.linkId) { throw new AppError({ code: 'fabric_protocol_route_mismatch', status: 400, message: 'Fabric relay route mismatch.' }) }
+              session.handleEnvelope(toFabricSessionEnvelope(envelope))
+            }
  catch (error) {
-          finish(error instanceof Error ? error : new Error(String(error)))
-        }
+              finish(error instanceof Error ? error : new Error(String(error)))
+            }
+          },
+          onPathControl: (linkId, payload) => {
+            // The pipe already proved `linkId` matches this authenticated link.
+            // The agent may still speak before the Fabric handshake finished;
+            // there is nothing to encrypt into yet, and path negotiation is
+            // optional, so a payload that early is dropped rather than failed.
+            if (linkId === this.options.fabric.linkId && session.isReady) {
+              session.sendPathControl(payload)
+            }
+          },
+          onRelayRequest: (linkId) => {
+            // Never rethrown into the pipe: an allocation this link cannot get
+            // is an optimization it does without.
+            void this.answerRelayRequest(linkId).catch((error: unknown) => {
+              this.logger.warn('Fabric peer-relay allocation failed', {
+                fabricId: this.options.fabric.fabricId,
+                linkId,
+                error: error instanceof Error ? error.message : String(error),
+              })
+            })
+          },
+          onClose: (event) => {
+            if (session.isReady) {
+              this.fireExit(null, null)
+              return
+            }
+            finish(new AppError({
+              code: 'relay_controller_ws_closed',
+              status: 503,
+              message: `Relay transport closed before the handshake completed: ${event.reason}`,
+            }))
+          },
+        },
+      }).then(
+        (pipe) => {
+          checkpoint.websocketOpenedAt = Date.now()
+          if (settled || this.closed) {
+            pipe.close()
+            return
+          }
+          session.start()
+        },
+        (error: unknown) => finish(error instanceof Error ? error : new Error(String(error))),
+      )
+    })
+  }
+
+  /**
+   * Answer one `relay-request` from the controller's agent.
+   *
+   * The agent holds no Fabric keys, so it can only ask; choosing the donor,
+   * spending against the process-wide budget, and answering with `relay-grant`
+   * happen here. Every failure is a skip: the agent then stays on the relayd
+   * path, which is a cost of an optimization and never a broken link.
+   */
+  private async answerRelayRequest(linkId: string): Promise<void> {
+    if (linkId !== this.options.fabric.linkId) {
+      return
+    }
+    const targetNodeId = this.options.fabric.nodeId
+    const outcome = await this.relayAllocator.request({ linkId, targetNodeId })
+    if (outcome.status === 'granted') {
+      this.pipe?.sendRelayGrant(linkId, outcome.grant, outcome.endpoints)
+      this.logger.info('Fabric link received a peer-relay allocation', {
+        fabricId: this.options.fabric.fabricId,
+        linkId,
+        targetNodeId,
       })
-      ws.once('close', () =>
-        finish(
-          new AppError({
-            code: 'relay_controller_ws_closed',
-            status: 503,
-            message: 'Relayd closed the controller websocket before the handshake completed.',
-          }),
-        ))
-      ws.once('error', error => finish(error))
+      return
+    }
+    // A duplicate is the contract working as designed; the rest say why this
+    // link has no relayed path this time.
+    this.logger.debug('Fabric link has no peer-relay allocation', {
+      fabricId: this.options.fabric.fabricId,
+      linkId,
+      targetNodeId,
+      reason: outcome.reason,
+      ...(outcome.relayNodeId ? { relayNodeId: outcome.relayNodeId } : {}),
+      ...(outcome.detail ? { detail: outcome.detail } : {}),
     })
   }
 
@@ -367,9 +447,9 @@ class ControllerTransport {
   private async teardown(): Promise<void> {
     this.session?.close()
     this.session = null
-    if (this.ws) {
-      closeRelayWebSocket(this.ws)
-      this.ws = null
+    if (this.pipe) {
+      this.pipe.close()
+      this.pipe = null
     }
     for (const { socket } of this.streams.values()) {
       socket.destroy()
@@ -428,6 +508,7 @@ class ControllerTransport {
     return {
       connectionAttempts: this.connectionAttempts.map(checkpoint => ({ ...checkpoint })),
       localListenerReadyAt: this.localListenerReadyAt,
+      ...(this.pipe ? { transport: this.pipe.transport } : {}),
       activeStreams: Array.from(this.streams.values(), stream => ({ ...stream.checkpoint })),
       completedStreams: this.completedStreams.map(checkpoint => ({ ...checkpoint })),
     }
@@ -458,17 +539,6 @@ class ControllerTransport {
       },
     }
   }
-}
-
-function toWebSocketUrl(relayUrl: string, path: string): string {
-  const url = new URL(path, `${relayUrl.replace(/\/+$/, '')}/`)
-  if (url.protocol === 'http:') {
-    url.protocol = 'ws:'
-  }
- else if (url.protocol === 'https:') {
-    url.protocol = 'wss:'
-  }
-  return url.toString()
 }
 
 function sleep(ms: number): Promise<void> {

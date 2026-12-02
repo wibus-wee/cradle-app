@@ -5,6 +5,7 @@ import { ControllerApprovalView } from './controller-approval-view'
 import { FabricSettingsGroup } from './fabric-settings'
 import { NodeAccessDialogView } from './node-access-dialog-view'
 import { NodesSettingsView } from './nodes-settings-view'
+import { PeerRelayDonorContainer } from './peer-relay-donor'
 import { useNodesController } from './use-nodes-controller'
 
 /** Settings container for the Fabric membership and Node access lifecycle. */
@@ -53,7 +54,12 @@ export function NodesSettings() {
         onRejectPendingController={requestId => void controller.handleRejectPendingController(requestId)}
         onCancelPendingEnrollment={() => void controller.handleCancelEnrollment()}
         onLeaveFabric={() => void controller.handleLeaveFabric()}
-        fabricSettings={<FabricSettingsGroup />}
+        fabricSettings={(
+          <>
+            <FabricSettingsGroup />
+            <PeerRelayDonorContainer />
+          </>
+        )}
       />
       <ConnectDeviceDialogView
         open={controller.connectOpen}

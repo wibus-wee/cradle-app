@@ -127,6 +127,11 @@ export interface FabricSessionCallbacks {
   onStreamAck?: (streamId: string, ackedBytes: number) => void
   onStreamClose?: (streamId: string, reason?: string) => void
   onPeerClosed?: (reason?: string) => void
+  /**
+   * Opaque path-negotiation payload the peer sent as inner kind `path_control`.
+   * The session relays it verbatim; only the path-owning agents interpret it.
+   */
+  onPathControl?: (payload: Uint8Array) => void
   onError?: (error: Error) => void
   /** Backpressure signal: stop reading from the local source for this stream. */
   onPauseStream?: (streamId: string) => void
@@ -190,6 +195,8 @@ function streamIdForFrame(frame: InnerFrame): string | undefined {
     case INNER_FRAME_KIND.streamClose:
       return frame.streamId
     default:
+      // hello and path_control are session-scoped: neither carries an outer
+      // stream id, so relayd schedules them without stream bookkeeping.
       return undefined
   }
 }
@@ -436,6 +443,9 @@ export class FabricSession {
       case INNER_FRAME_KIND.streamClose:
         this.handleStreamCloseFrame(frame.streamId, frame.reason)
         break
+      case INNER_FRAME_KIND.pathControl:
+        this.handlePathControl(frame.payload)
+        break
       default:
         this.fail(
           new FabricSessionError({
@@ -648,6 +658,27 @@ export class FabricSession {
     })
   }
 
+  /**
+   * Send one opaque path-negotiation payload to the peer as inner kind
+   * `path_control`. The payload is carried verbatim, so this session never
+   * interprets path messages.
+   *
+   * Path control is session-scoped: it carries no outer `streamId`, consumes no
+   * stream credit, and is never blocked by stream flow control. Sending is
+   * rejected before the session is ready and for payloads outside
+   * 1..RELAY_MAX_PATH_CONTROL_BYTES, matching the other send paths.
+   */
+  sendPathControl(payload: Uint8Array): void {
+    if (!this.isReady) {
+      throw new FabricSessionError({
+        code: 'relay_not_ready',
+        status: 503,
+        message: 'Relay session is not ready.',
+      })
+    }
+    this.sendEncryptedFrame({ kind: INNER_FRAME_KIND.pathControl, payload })
+  }
+
   /** Close a stream (either side). */
   closeStream(streamId: string, reason?: string): void {
     const flow = this.streams.get(streamId)
@@ -755,6 +786,23 @@ export class FabricSession {
     this.flushOutboundStreams()
     this.updatePausedStreams()
     this.cb.onStreamAck?.(streamId, ackedBytes)
+  }
+
+  private handlePathControl(payload: Uint8Array): void {
+    // Path negotiation is only meaningful once hello exchange and key
+    // derivation completed; a frame earlier than that is a protocol error,
+    // not something to silently reorder behind the handshake.
+    if (!this.isReady) {
+      this.fail(
+        new FabricSessionError({
+          code: 'relay_path_control_not_ready',
+          status: 400,
+          message: 'Received a path-control frame before the Fabric session was ready.',
+        }),
+      )
+      return
+    }
+    this.cb.onPathControl?.(payload)
   }
 
   private handleStreamCloseFrame(streamId: string, reason?: string): void {

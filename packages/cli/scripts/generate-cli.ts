@@ -67,6 +67,7 @@ const moduleDescriptions: Record<string, string> = {
   'automation': 'Manage scheduled automations, runs, and artifacts.',
   'board': 'Manage Kanban boards.',
   'chat': 'Control chat runtime commands.',
+  'fabric': 'Manage Fabric membership, Nodes, and this Node peer-relay donor settings.',
   'health': 'Check server health.',
   'issue': 'Manage Kanban issues, comments, relations, delegation, and context refs.',
   'issue-agent-session': 'Inspect and control issue agent sessions.',

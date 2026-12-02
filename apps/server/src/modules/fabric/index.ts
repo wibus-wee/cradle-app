@@ -30,6 +30,31 @@ export const fabric = new Elysia({ prefix: '/fabric', detail: { tags: ['fabric']
     detail: { summary: 'Read the Desktop-managed Relay process resource usage' },
     response: { 200: FabricModel.managedRelayResources },
   })
+  .get('/relay-key', async ({ query }) => await Fabric.fetchRelayKey({ refresh: query.refresh === true }), {
+    detail: {
+      summary: 'Read the Relay peer-relay allocation key',
+      description: 'Return the Ed25519 key relayd uses to sign peer-relay allocations. Cached for five minutes; pass refresh=true after a Relay restart rotates it.',
+    },
+    query: FabricModel.relayKeyQuery,
+    response: { 200: FabricModel.relayAuthorityKey },
+  })
+  .get('/relay', () => Fabric.getRelaySettings(), {
+    detail: {
+      'summary': 'Read this Node peer-relay donor settings',
+      'description': 'Return the saved volunteer posture and caps plus the counters the local agent last reported. accounting is null until an agent reports, and stale once the reports stop.',
+      'x-cradle-cli': { command: ['fabric', 'relay', 'get'] },
+    },
+    response: { 200: FabricModel.relaySettings },
+  })
+  .patch('/relay', async ({ body }) => await Fabric.updateRelaySettings(body), {
+    detail: {
+      'summary': 'Update this Node peer-relay donor settings',
+      'description': 'Persist the volunteer posture and apply it to the live transport: enabling re-registers capacity with relayd and re-pushes relay-config to the local agent, disabling withdraws both.',
+      'x-cradle-cli': { command: ['fabric', 'relay', 'set'] },
+    },
+    body: FabricModel.relaySettingsPatch,
+    response: { 200: FabricModel.relaySettings },
+  })
   .post('', ({ body }) => Fabric.createFabric(body), { detail: { summary: 'Create a Cradle Fabric and enroll this Node' }, body: FabricModel.createBody, response: { 200: FabricModel.membership } })
   .delete('', ({ set }) => {
     Fabric.leaveFabric()

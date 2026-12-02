@@ -104,4 +104,26 @@ describe('portable Fabric protocol', () => {
       kind: FABRIC_SESSION_ENVELOPE_KIND.dataFrame,
     })
   })
+
+  it('round-trips path-control frames and rejects malformed ones', () => {
+    const payload = Uint8Array.of(0x7B, 0x7D)
+    const encoded = encodeInnerFrame({ kind: 'path_control', payload })
+    // kind 6, payloadLength:u16 big-endian, then the opaque payload.
+    expect(Array.from(encoded)).toEqual([6, 0, 2, 0x7B, 0x7D])
+    expect(decodeInnerFrame(encoded)).toEqual({ kind: 'path_control', payload })
+
+    expect(() => encodeInnerFrame({ kind: 'path_control', payload: new Uint8Array(0) }))
+      .toThrow('Path-control payload must contain between 1 and 8192 bytes.')
+    expect(() => encodeInnerFrame({ kind: 'path_control', payload: new Uint8Array(8193) }))
+      .toThrow('Path-control payload must contain between 1 and 8192 bytes.')
+
+    // Declared length must match the frame exactly, and the frame must carry
+    // the header at all.
+    expect(() => decodeInnerFrame(Uint8Array.of(6, 0, 3, 1, 2))).toThrow('Invalid path-control length.')
+    expect(() => decodeInnerFrame(Uint8Array.of(6, 0))).toThrow('Path-control frame is too short.')
+    expect(() => decodeInnerFrame(Uint8Array.of(6, 0, 0))).toThrow('Path-control payload must contain between 1 and 8192 bytes.')
+
+    // Unknown inner kinds stay hard errors rather than being skipped.
+    expect(() => decodeInnerFrame(Uint8Array.of(9, 0, 1, 2))).toThrow('Unknown inner frame code 9.')
+  })
 })

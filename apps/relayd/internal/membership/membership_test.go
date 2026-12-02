@@ -154,7 +154,7 @@ func TestControllerJoinRequestIsBoundToControllerIdentity(t *testing.T) {
 }
 
 func TestSignedJSONUsesCrossLanguageStringEscaping(t *testing.T) {
-	payload, err := marshalSignedJSON(struct {
+	payload, err := MarshalSignedJSON(struct {
 		HTML       string `json:"html"`
 		Separators string `json:"separators"`
 		Literal    string `json:"literal"`

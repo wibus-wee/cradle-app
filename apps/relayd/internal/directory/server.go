@@ -20,6 +20,7 @@ import (
 	"github.com/cradle/relayd/internal/fabric"
 	"github.com/cradle/relayd/internal/membership"
 	"github.com/cradle/relayd/internal/relay"
+	"github.com/cradle/relayd/internal/relayalloc"
 )
 
 const (
@@ -29,17 +30,27 @@ const (
 )
 
 type Server struct {
-	store     *fabric.Store
-	validator *membership.Validator
-	broker    *broker
-	links     *relay.FabricHub
+	store       *fabric.Store
+	validator   *membership.Validator
+	broker      *broker
+	links       *relay.FabricHub
+	authority   *relayalloc.Authority
+	allocations *relayalloc.Allocations
+	now         func() time.Time
 }
 
 type Config struct {
 	Store     *fabric.Store
 	Validator *membership.Validator
 	Links     *relay.FabricHub
-	Metrics   Metrics
+	// Authority signs volunteer relay allocations. Without it relayd serves no
+	// relay allocation surface at all, the same way a missing hub disables
+	// link creation instead of failing startup.
+	Authority *relayalloc.Authority
+	// Now supplies the clock allocation expiry and grant deadlines are derived
+	// from. Nil selects the wall clock.
+	Now     func() time.Time
+	Metrics Metrics
 }
 
 type Metrics interface {
@@ -89,9 +100,13 @@ func NewServer(cfg Config) (*Server, error) {
 	if cfg.Metrics == nil {
 		cfg.Metrics = noopMetrics{}
 	}
+	now := cfg.Now
+	if now == nil {
+		now = time.Now
+	}
 	return &Server{
 		store: cfg.Store, validator: cfg.Validator, broker: newBroker(cfg.Metrics),
-		links: cfg.Links,
+		links: cfg.Links, authority: cfg.Authority, allocations: relayalloc.NewAllocations(now), now: now,
 	}, nil
 }
 
@@ -110,6 +125,11 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /v1/nodes/{nodeId}", s.removeNode)
 	mux.HandleFunc("GET /v1/nodes/{nodeId}/grants", s.listNodeGrants)
 	mux.HandleFunc("DELETE /v1/nodes/{nodeId}/grants/{grantId}", s.revokeGrant)
+	mux.HandleFunc("GET /v1/relay-key", s.relayKey)
+	mux.HandleFunc("POST /v1/nodes/{nodeId}/relay-capacity", s.setRelayCapacity)
+	mux.HandleFunc("GET /v1/nodes/{nodeId}/relay-capacity", s.readRelayCapacity)
+	mux.HandleFunc("DELETE /v1/nodes/{nodeId}/relay-capacity", s.disableRelayCapacity)
+	mux.HandleFunc("POST /v1/nodes/{relayNodeId}/relay-allocations", s.createRelayAllocation)
 	mux.HandleFunc("GET /v1/ws/nodes", s.nodeWebSocket)
 	mux.HandleFunc("GET /v1/ws/controllers/{linkId}", s.controllerWebSocket)
 }

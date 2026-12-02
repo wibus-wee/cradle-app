@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"time"
+
+	"github.com/cradle/relayd/internal/fabricwire"
 )
 
 type Metrics interface {
@@ -13,10 +15,7 @@ type Metrics interface {
 	LinkOpened()
 	LinkClosed(reason string)
 	FrameForwarded(direction, priority string, size int)
-	QueueEnqueued(priority string, size int64)
-	QueueDequeued(priority string, size int64)
-	QueueBackpressure(priority string)
-	ObserveQueueWait(priority string, elapsed time.Duration)
+	fabricwire.QueueMetrics
 	ObserveWrite(elapsed time.Duration, err error)
 }
 
@@ -38,9 +37,9 @@ func classifyConnectionError(err error) string {
 	switch {
 	case err == nil:
 		return "closed"
-	case errors.Is(err, ErrInvalidEnvelope):
+	case errors.Is(err, fabricwire.ErrInvalidEnvelope):
 		return "invalid_envelope"
-	case errors.Is(err, ErrPeerNotConnected):
+	case errors.Is(err, fabricwire.ErrPeerNotConnected):
 		return "peer_unavailable"
 	case errors.Is(err, ErrLinkNotFound):
 		return "link_not_found"

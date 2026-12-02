@@ -17,6 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 
 	"github.com/cradle/relayd/internal/membership"
+	"github.com/cradle/relayd/internal/relayalloc"
 )
 
 var (
@@ -65,6 +66,17 @@ type NodeSummary struct {
 	// Scopes carries the requesting Controller's active grant scopes over this
 	// Node. It is populated only by ListAuthorizedNodes; other reads omit it.
 	Scopes []string `json:"scopes,omitempty"`
+	// Relay is the coarse view of a volunteer: whether this Node forwards peer
+	// traffic and where it accepts it. Donor caps never appear here.
+	Relay RelayState `json:"relay"`
+}
+
+// RelayState is what the Fabric directory may tell other members about a
+// volunteer. The donor's byte, rate, duration, and allocation limits stay
+// between the donor and relayd.
+type RelayState struct {
+	Enabled   bool     `json:"enabled"`
+	Endpoints []string `json:"endpoints"`
 }
 
 type JoinRequestResult struct {
@@ -588,9 +600,10 @@ func (s *Store) ListAuthorizedNodes(ctx context.Context, fabricID, controllerID 
 	}
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT n.node_id, n.fabric_id, n.display_name, n.platform, n.version, n.capabilities_json, n.status, n.last_seen_at, n.revision,
-			GROUP_CONCAT(DISTINCT g.scope)
+			GROUP_CONCAT(DISTINCT g.scope), r.capacity_json
 		FROM nodes n
 		JOIN node_grants g ON g.fabric_id = n.fabric_id AND g.node_id = n.node_id
+		LEFT JOIN relay_capacity r ON r.node_id = n.node_id
 		WHERE n.fabric_id = ? AND g.controller_id = ? AND g.revoked_at IS NULL
 		  AND g.scope IN ('view', 'control', 'approve', 'admin')
 		GROUP BY n.node_id
@@ -625,11 +638,12 @@ func (s *Store) ListFabricNodes(ctx context.Context, fabricID, controllerID stri
 	}
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT n.node_id, n.fabric_id, n.display_name, n.platform, n.version, n.capabilities_json, n.status, n.last_seen_at, n.revision,
-			COALESCE(GROUP_CONCAT(DISTINCT g.scope), '')
+			COALESCE(GROUP_CONCAT(DISTINCT g.scope), ''), r.capacity_json
 		FROM nodes n
 		LEFT JOIN node_grants g ON g.fabric_id = n.fabric_id AND g.node_id = n.node_id
 			AND g.controller_id = ? AND g.revoked_at IS NULL
 			AND g.scope IN ('view', 'control', 'approve', 'admin')
+		LEFT JOIN relay_capacity r ON r.node_id = n.node_id
 		WHERE n.fabric_id = ?
 		GROUP BY n.node_id
 		ORDER BY n.display_name COLLATE NOCASE, n.node_id
@@ -776,10 +790,77 @@ func (s *Store) NodeExists(ctx context.Context, fabricID, nodeID, identityPubkey
 
 func (s *Store) GetNode(ctx context.Context, fabricID, nodeID string) (NodeSummary, error) {
 	row := s.db.QueryRowContext(ctx, `
-		SELECT node_id, fabric_id, display_name, platform, version, capabilities_json, status, last_seen_at, revision
-		FROM nodes WHERE fabric_id = ? AND node_id = ?
+		SELECT n.node_id, n.fabric_id, n.display_name, n.platform, n.version, n.capabilities_json, n.status, n.last_seen_at, n.revision,
+			r.capacity_json
+		FROM nodes n LEFT JOIN relay_capacity r ON r.node_id = n.node_id
+		WHERE n.fabric_id = ? AND n.node_id = ?
 	`, fabricID, nodeID)
 	return scanNode(row)
+}
+
+// SetRelayCapacity records a donor's volunteering configuration. Repeating the
+// same call is idempotent, and the earlier configuration is replaced rather
+// than merged so the owner always states the complete offer.
+func (s *Store) SetRelayCapacity(ctx context.Context, fabricID, nodeID string, capacity relayalloc.Capacity) error {
+	if _, err := s.GetNode(ctx, fabricID, nodeID); err != nil {
+		return err
+	}
+	encoded, err := json.Marshal(capacity)
+	if err != nil {
+		return fmt.Errorf("encoding relay capacity: %w", err)
+	}
+	_, err = s.db.ExecContext(ctx, `
+		INSERT INTO relay_capacity (node_id, fabric_id, capacity_json, updated_at)
+		VALUES (?, ?, ?, ?)
+		ON CONFLICT(node_id) DO UPDATE SET
+			capacity_json = excluded.capacity_json,
+			updated_at = excluded.updated_at
+	`, nodeID, fabricID, string(encoded), s.now().UTC().UnixMilli())
+	if err != nil {
+		return fmt.Errorf("storing relay capacity: %w", err)
+	}
+	return nil
+}
+
+// GetRelayCapacity returns the stored configuration, or a disabled zero value
+// for a Node that never volunteered, so a donor can always read its offer.
+func (s *Store) GetRelayCapacity(ctx context.Context, fabricID, nodeID string) (relayalloc.Capacity, error) {
+	row := s.db.QueryRowContext(ctx, `
+		SELECT capacity_json FROM relay_capacity WHERE fabric_id = ? AND node_id = ?
+	`, fabricID, nodeID)
+	var encoded string
+	if err := row.Scan(&encoded); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return relayalloc.Capacity{Endpoints: []string{}}, nil
+		}
+		return relayalloc.Capacity{}, fmt.Errorf("reading relay capacity: %w", err)
+	}
+	var capacity relayalloc.Capacity
+	if err := json.Unmarshal([]byte(encoded), &capacity); err != nil {
+		return relayalloc.Capacity{}, fmt.Errorf("decoding relay capacity: %w", err)
+	}
+	if capacity.Endpoints == nil {
+		capacity.Endpoints = []string{}
+	}
+	return capacity, nil
+}
+
+// DisableRelayCapacity stops a donor from volunteering while keeping the limits
+// it already chose, so re-enabling does not require restating them. Disabling a
+// Node that never volunteered is a no-op.
+func (s *Store) DisableRelayCapacity(ctx context.Context, fabricID, nodeID string) error {
+	if _, err := s.GetNode(ctx, fabricID, nodeID); err != nil {
+		return err
+	}
+	capacity, err := s.GetRelayCapacity(ctx, fabricID, nodeID)
+	if err != nil {
+		return err
+	}
+	if !capacity.Enabled {
+		return nil
+	}
+	capacity.Enabled = false
+	return s.SetRelayCapacity(ctx, fabricID, nodeID, capacity)
 }
 
 // GetNodeCertificate returns the owner-signed certificate recorded at
@@ -909,6 +990,11 @@ func (s *Store) RemoveNode(ctx context.Context, fabricID, nodeID string) (NodeSu
 	if _, err := tx.ExecContext(ctx, `DELETE FROM principals WHERE fabric_id = ? AND subject_id = ?`, fabricID, nodeID); err != nil {
 		return NodeSummary{}, nil, fmt.Errorf("removing Node principal: %w", err)
 	}
+	// Foreign keys are enforced per connection, so the volunteer configuration
+	// is removed explicitly rather than relying on ON DELETE CASCADE.
+	if _, err := tx.ExecContext(ctx, `DELETE FROM relay_capacity WHERE node_id = ?`, nodeID); err != nil {
+		return NodeSummary{}, nil, fmt.Errorf("removing Node relay capacity: %w", err)
+	}
 	if err := tx.Commit(); err != nil {
 		return NodeSummary{}, nil, err
 	}
@@ -1023,8 +1109,10 @@ func (s *Store) HasActiveGrant(ctx context.Context, fabricID, controllerID, node
 
 func (s *Store) nodeInTx(ctx context.Context, tx *sql.Tx, fabricID, nodeID string) (NodeSummary, error) {
 	row := tx.QueryRowContext(ctx, `
-		SELECT node_id, fabric_id, display_name, platform, version, capabilities_json, status, last_seen_at, revision
-		FROM nodes WHERE fabric_id = ? AND node_id = ?
+		SELECT n.node_id, n.fabric_id, n.display_name, n.platform, n.version, n.capabilities_json, n.status, n.last_seen_at, n.revision,
+			r.capacity_json
+		FROM nodes n LEFT JOIN relay_capacity r ON r.node_id = n.node_id
+		WHERE n.fabric_id = ? AND n.node_id = ?
 	`, fabricID, nodeID)
 	return scanNode(row)
 }
@@ -1123,6 +1211,17 @@ func (s *Store) migrate(ctx context.Context) error {
 			created_at INTEGER NOT NULL
 		)`,
 		`CREATE INDEX IF NOT EXISTS join_requests_fabric_idx ON join_requests(fabric_id, expires_at)`,
+		// A donor's volunteering configuration is a separate row because it has
+		// its own lifetime: it appears when the owner registers the Node as a
+		// volunteer and disappears with the Node, while the Node record itself
+		// only ever publishes the coarse view derived from it.
+		`CREATE TABLE IF NOT EXISTS relay_capacity (
+			node_id TEXT PRIMARY KEY REFERENCES nodes(node_id) ON DELETE CASCADE,
+			fabric_id TEXT NOT NULL REFERENCES fabrics(fabric_id) ON DELETE CASCADE,
+			capacity_json TEXT NOT NULL,
+			updated_at INTEGER NOT NULL
+		)`,
+		`CREATE INDEX IF NOT EXISTS relay_capacity_fabric_idx ON relay_capacity(fabric_id)`,
 		`CREATE TABLE IF NOT EXISTS revocations (
 			fabric_id TEXT NOT NULL REFERENCES fabrics(fabric_id) ON DELETE CASCADE,
 			subject_id TEXT NOT NULL,
@@ -1429,14 +1528,13 @@ func scanNodeWithScopes(row rowScanner) (NodeSummary, []string, error) {
 	var status string
 	var lastSeenAt int64
 	var scopes string
-	if err := row.Scan(&node.NodeID, &node.FabricID, &node.DisplayName, &node.Platform, &node.Version, &capabilitiesJSON, &status, &lastSeenAt, &node.Revision, &scopes); err != nil {
+	var capacityJSON sql.NullString
+	if err := row.Scan(&node.NodeID, &node.FabricID, &node.DisplayName, &node.Platform, &node.Version, &capabilitiesJSON, &status, &lastSeenAt, &node.Revision, &scopes, &capacityJSON); err != nil {
 		return NodeSummary{}, nil, err
 	}
-	if err := json.Unmarshal([]byte(capabilitiesJSON), &node.Capabilities); err != nil {
-		return NodeSummary{}, nil, fmt.Errorf("decoding node capabilities: %w", err)
+	if err := applyNodeColumns(&node, capabilitiesJSON, status, lastSeenAt, capacityJSON); err != nil {
+		return NodeSummary{}, nil, err
 	}
-	node.Status = NodeStatus(status)
-	node.LastSeenAt = time.UnixMilli(lastSeenAt).UTC()
 	if scopes == "" {
 		return node, []string{}, nil
 	}
@@ -1448,18 +1546,41 @@ func scanNode(row rowScanner) (NodeSummary, error) {
 	var capabilitiesJSON string
 	var status string
 	var lastSeenAt int64
-	if err := row.Scan(&node.NodeID, &node.FabricID, &node.DisplayName, &node.Platform, &node.Version, &capabilitiesJSON, &status, &lastSeenAt, &node.Revision); err != nil {
+	var capacityJSON sql.NullString
+	if err := row.Scan(&node.NodeID, &node.FabricID, &node.DisplayName, &node.Platform, &node.Version, &capabilitiesJSON, &status, &lastSeenAt, &node.Revision, &capacityJSON); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return NodeSummary{}, ErrFabricNotFound
 		}
 		return NodeSummary{}, err
 	}
+	if err := applyNodeColumns(&node, capabilitiesJSON, status, lastSeenAt, capacityJSON); err != nil {
+		return NodeSummary{}, err
+	}
+	return node, nil
+}
+
+// applyNodeColumns fills the columns every node query selects, including the
+// donor configuration joined alongside the Node. The coarse Relay view is
+// derived here so the stored configuration stays its only owner.
+func applyNodeColumns(node *NodeSummary, capabilitiesJSON, status string, lastSeenAt int64, capacityJSON sql.NullString) error {
 	if err := json.Unmarshal([]byte(capabilitiesJSON), &node.Capabilities); err != nil {
-		return NodeSummary{}, fmt.Errorf("decoding node capabilities: %w", err)
+		return fmt.Errorf("decoding node capabilities: %w", err)
 	}
 	node.Status = NodeStatus(status)
 	node.LastSeenAt = time.UnixMilli(lastSeenAt).UTC()
-	return node, nil
+	node.Relay = RelayState{Endpoints: []string{}}
+	if !capacityJSON.Valid {
+		return nil
+	}
+	var capacity relayalloc.Capacity
+	if err := json.Unmarshal([]byte(capacityJSON.String), &capacity); err != nil {
+		return fmt.Errorf("decoding relay capacity: %w", err)
+	}
+	node.Relay.Enabled = capacity.Enabled
+	if capacity.Enabled {
+		node.Relay.Endpoints = append(node.Relay.Endpoints, capacity.Endpoints...)
+	}
+	return nil
 }
 
 func randomID(prefix string) (string, error) {

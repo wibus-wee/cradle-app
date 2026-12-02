@@ -78,7 +78,7 @@
     "nodeSummary": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["nodeId", "fabricId", "displayName", "platform", "version", "capabilities", "status", "lastSeenAt", "revision"],
+      "required": ["nodeId", "fabricId", "displayName", "platform", "version", "capabilities", "status", "lastSeenAt", "revision", "relay"],
       "properties": {
         "nodeId": { "type": "string", "minLength": 1 },
         "fabricId": { "type": "string", "minLength": 1 },
@@ -94,7 +94,59 @@
           "items": { "$ref": "#/definitions/scope" },
           "uniqueItems": true,
           "description": "Requesting Controller's active grant scopes over this Node; present only in authenticated directory listings."
+        },
+        "relay": { "$ref": "#/definitions/relayState" }
+      }
+    },
+    "relayState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "endpoints"],
+      "description": "Coarse volunteering view carried by every Node record. A donor's caps never leave its own configuration.",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "endpoints": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 3 },
+          "description": "host:port pairs a grantholder can dial; empty unless the Node currently offers them."
         }
+      }
+    },
+    "relayCapacity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "endpoints", "byteCap", "durationSeconds", "maxBytesPerSecond", "maxAllocations"],
+      "description": "Owner-scoped volunteer registration for one Node.",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "endpoints": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 3 },
+          "description": "host:port pairs; at least one is required while enabled."
+        },
+        "byteCap": { "type": "integer", "minimum": 1 },
+        "durationSeconds": { "type": "integer", "minimum": 1 },
+        "maxBytesPerSecond": { "type": "integer", "minimum": 1 },
+        "maxAllocations": { "type": "integer", "minimum": 1, "maximum": 64 }
+      }
+    },
+    "relayAllocationGrant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "allocationId", "fabricId", "linkId", "relayNodeId", "requesterNodeId", "targetNodeId", "expiresAt", "byteCap", "durationSeconds", "maxBytesPerSecond"],
+      "description": "Signed allocation. These fields in this order are the canonical JSON at the head of the base64url value; the 64-byte Ed25519 signature follows it.",
+      "properties": {
+        "v": { "const": 1 },
+        "allocationId": { "type": "string", "minLength": 1 },
+        "fabricId": { "type": "string", "minLength": 1 },
+        "linkId": { "type": "string", "minLength": 1 },
+        "relayNodeId": { "type": "string", "minLength": 1 },
+        "requesterNodeId": { "type": "string", "minLength": 1 },
+        "targetNodeId": { "type": "string", "minLength": 1 },
+        "expiresAt": { "type": "integer" },
+        "byteCap": { "type": "integer", "minimum": 1 },
+        "durationSeconds": { "type": "integer", "minimum": 1 },
+        "maxBytesPerSecond": { "type": "integer", "minimum": 1 }
       }
     },
     "nodeGrant": {

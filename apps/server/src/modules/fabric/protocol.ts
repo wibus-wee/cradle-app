@@ -26,6 +26,7 @@ export type {
   FabricJoinRequest,
   FabricKeyPair,
   FabricNodeGrant,
+  FabricNodeRelay,
   FabricRequestProof,
   FabricScope,
   FabricSubjectKind,
@@ -33,6 +34,34 @@ export type {
   NodeSummary,
 } from '@cradle/fabric-protocol'
 
+/**
+ * relayd's allocation authority (protocol README § "Peer relays" →
+ * "Authority"). The key authorizes "this allocation is one relayd minted" and
+ * is not an identity root; a donor agent refuses grants it cannot verify.
+ */
+export interface RelayAuthorityKey {
+  algorithm: 'ed25519'
+  /** Unpadded base64url Ed25519 public key. */
+  publicKey: string
+  issuedAt?: number
+}
+
+/** What this Node offers as a peer relay; relayd records it against the donor. */
+export interface RelayCapacity {
+  enabled: boolean
+  endpoints: string[]
+  byteCap: number
+  durationSeconds: number
+  maxBytesPerSecond: number
+  maxAllocations: number
+}
+
+/** relayd's answer to one allocation request. */
+export interface PeerRelayAllocation {
+  /** Unpadded base64url of canonical grant JSON followed by its signature. */
+  grant: string
+  endpoints: string[]
+}
 const runtime = {
   nowSeconds: () => Math.floor(Date.now() / 1000),
   randomBytes: (length: number) => new Uint8Array(randomBytes(length)),

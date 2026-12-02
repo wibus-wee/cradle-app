@@ -339,6 +339,7 @@ It intentionally lists modules, not routes or leaf actions. Use `cradle man <mod
 | `download-center` | 3 | Generated Cradle CLI module. | `cradle man download-center` |
 | `external-issue-source` | 9 | Generated Cradle CLI module. | `cradle man external-issue-source` |
 | `external-session-import` | 5 | Generated Cradle CLI module. | `cradle man external-session-import` |
+| `fabric` | 2 | Manage Fabric membership, Nodes, and this Node peer-relay donor settings. | `cradle man fabric` |
 | `health` | 1 | Check server health. | `cradle man health` |
 | `issue` | 31 | Manage Kanban issues, comments, relations, delegation, and context refs. | `cradle man issue` |
 | `issue-agent-session` | 3 | Inspect and control issue agent sessions. | `cradle man issue-agent-session` |

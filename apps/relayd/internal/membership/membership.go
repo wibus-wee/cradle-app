@@ -207,7 +207,7 @@ func (v *Validator) VerifyRequestProof(proof RequestProof, expectedPubkey, metho
 	if err := v.validateFresh(proof.IssuedAt); err != nil {
 		return err
 	}
-	payload, err := marshalSignedJSON(requestProofPayload{
+	payload, err := MarshalSignedJSON(requestProofPayload{
 		Pubkey: proof.Pubkey, Method: proof.Method, Path: proof.Path, IssuedAt: proof.IssuedAt, Nonce: proof.Nonce,
 	})
 	if err != nil {
@@ -226,7 +226,7 @@ func (v *Validator) VerifyCreateFabric(request CreateFabricRequest) error {
 	if err := v.validateFresh(request.IssuedAt); err != nil {
 		return err
 	}
-	payload, err := marshalSignedJSON(createFabricPayload{
+	payload, err := MarshalSignedJSON(createFabricPayload{
 		OwnerPubkey: request.OwnerPubkey, RequestID: request.RequestID, IssuedAt: request.IssuedAt, Nonce: request.Nonce,
 	})
 	if err != nil {
@@ -273,7 +273,7 @@ func SignRequestProof(privateKey ed25519.PrivateKey, proof RequestProof) (Reques
 	if proof.Pubkey == "" {
 		proof.Pubkey = base64.StdEncoding.EncodeToString(privateKey.Public().(ed25519.PublicKey))
 	}
-	payload, err := marshalSignedJSON(requestProofPayload{
+	payload, err := MarshalSignedJSON(requestProofPayload{
 		Pubkey: proof.Pubkey, Method: proof.Method, Path: proof.Path, IssuedAt: proof.IssuedAt, Nonce: proof.Nonce,
 	})
 	if err != nil {
@@ -288,7 +288,7 @@ func SignCreateFabric(privateKey ed25519.PrivateKey, request CreateFabricRequest
 	if request.OwnerPubkey == "" {
 		request.OwnerPubkey = base64.StdEncoding.EncodeToString(privateKey.Public().(ed25519.PublicKey))
 	}
-	payload, err := marshalSignedJSON(createFabricPayload{
+	payload, err := MarshalSignedJSON(createFabricPayload{
 		OwnerPubkey: request.OwnerPubkey, RequestID: request.RequestID, IssuedAt: request.IssuedAt, Nonce: request.Nonce,
 	})
 	if err != nil {
@@ -334,7 +334,7 @@ func HasAnyScope(scopes []Scope, expected ...Scope) bool {
 func canonicalCertificate(c Certificate) ([]byte, error) {
 	scopes := append([]Scope(nil), c.Scopes...)
 	sort.Slice(scopes, func(i, j int) bool { return scopes[i] < scopes[j] })
-	return marshalSignedJSON(certificatePayload{
+	return MarshalSignedJSON(certificatePayload{
 		Version: c.Version, FabricID: c.FabricID, SubjectKind: c.SubjectKind, SubjectID: c.SubjectID,
 		IdentityPubkey: c.IdentityPubkey, EncryptionPubkey: c.EncryptionPubkey, NodeID: c.NodeID,
 		Scopes: scopes, IssuedAt: c.IssuedAt, ExpiresAt: c.ExpiresAt, Nonce: c.Nonce, IssuerPubkey: c.IssuerPubkey,
@@ -344,16 +344,18 @@ func canonicalCertificate(c Certificate) ([]byte, error) {
 func canonicalJoinRequest(request JoinRequest) ([]byte, error) {
 	capabilities := append([]string(nil), request.Capabilities...)
 	sort.Strings(capabilities)
-	return marshalSignedJSON(joinRequestPayload{
+	return MarshalSignedJSON(joinRequestPayload{
 		RequestID: request.RequestID, FabricID: request.FabricID, SubjectKind: request.SubjectKind, SubjectID: request.SubjectID,
 		IdentityPubkey: request.IdentityPubkey, EncryptionPubkey: request.EncryptionPubkey, DisplayName: request.DisplayName,
 		Platform: request.Platform, Version: request.Version, Capabilities: capabilities, DeliverySecretHash: request.DeliverySecretHash, IssuedAt: request.IssuedAt, ExpiresAt: request.ExpiresAt,
 	})
 }
 
-// marshalSignedJSON matches ECMAScript JSON.stringify string escaping while
-// preserving the declaration order of the fixed signed-payload structs.
-func marshalSignedJSON(value any) ([]byte, error) {
+// MarshalSignedJSON encodes one signed document: no insignificant whitespace,
+// declaration order preserved, and ECMAScript JSON.stringify string escaping.
+// Every relayd signer uses it, so a verifier implements one rule for
+// membership documents and relay allocation grants alike.
+func MarshalSignedJSON(value any) ([]byte, error) {
 	var buffer bytes.Buffer
 	encoder := json.NewEncoder(&buffer)
 	encoder.SetEscapeHTML(false)

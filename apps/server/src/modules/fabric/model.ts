@@ -18,6 +18,15 @@ const nodeSummary = t.Object(
     lastSeenAt: t.String(),
     revision: t.Number(),
     scopes: t.Optional(t.Array(fabricScope)),
+    relay: t.Optional(
+      t.Object(
+        {
+          enabled: t.Boolean(),
+          endpoints: t.Array(t.String()),
+        },
+        { additionalProperties: false },
+      ),
+    ),
   },
   { additionalProperties: false },
 )
@@ -35,7 +44,78 @@ const nodeGrant = t.Object(
   { additionalProperties: false },
 )
 
+const relayCaps = t.Object(
+  {
+    byteCap: t.Integer({ minimum: 1 }),
+    durationSeconds: t.Integer({ minimum: 1 }),
+    maxBytesPerSecond: t.Integer({ minimum: 1 }),
+    maxAllocations: t.Integer({ minimum: 1, maximum: 64 }),
+  },
+  { additionalProperties: false },
+)
+
+const relayEndpoint = t.String({ minLength: 1, pattern: '^.*\\S.*$' })
+
+const relayAccountingAllocation = t.Object(
+  {
+    allocationId: t.String(),
+    fabricId: t.String(),
+    linkId: t.String(),
+    bytes: t.Number(),
+    forwarded: t.Number(),
+    throttled: t.Number(),
+    byteCap: t.Number(),
+    maxBytesPerSecond: t.Number(),
+    expiresAt: t.Number(),
+  },
+  { additionalProperties: false },
+)
+
+const relayAccounting = t.Object(
+  {
+    nodeId: t.String(),
+    uptimeSeconds: t.Number(),
+    active: t.Number(),
+    expired: t.Number(),
+    rejected: t.Number(),
+    bytesForwarded: t.Number(),
+    datagramsForwarded: t.Number(),
+    datagramsDropped: t.Number(),
+    allocations: t.Array(relayAccountingAllocation),
+    observedAt: t.Number(),
+    stale: t.Boolean(),
+  },
+  { additionalProperties: false },
+)
+
 export const FabricModel = {
+  relaySettings: t.Object(
+    {
+      volunteer: t.Boolean(),
+      endpoints: t.Array(relayEndpoint),
+      caps: relayCaps,
+      accounting: t.Union([relayAccounting, t.Null()]),
+    },
+    { additionalProperties: false },
+  ),
+  relaySettingsPatch: t.Object(
+    {
+      volunteer: t.Optional(t.Boolean()),
+      endpoints: t.Optional(t.Array(relayEndpoint, { maxItems: 8 })),
+      caps: t.Optional(
+        t.Object(
+          {
+            byteCap: t.Optional(t.Integer({ minimum: 1 })),
+            durationSeconds: t.Optional(t.Integer({ minimum: 1 })),
+            maxBytesPerSecond: t.Optional(t.Integer({ minimum: 1 })),
+            maxAllocations: t.Optional(t.Integer({ minimum: 1, maximum: 64 })),
+          },
+          { additionalProperties: false },
+        ),
+      ),
+    },
+    { additionalProperties: false },
+  ),
   updateRelayUrlBody: t.Object(
     { relayUrl: nonBlankString },
     { additionalProperties: false },
@@ -192,4 +272,16 @@ export const FabricModel = {
     { additionalProperties: false },
   ),
   nodeSummary,
+  relayAuthorityKey: t.Object(
+    {
+      algorithm: t.Literal('ed25519'),
+      publicKey: t.String(),
+      issuedAt: t.Optional(t.Number()),
+    },
+    { additionalProperties: false },
+  ),
+  relayKeyQuery: t.Object(
+    { refresh: t.Optional(t.Boolean()) },
+    { additionalProperties: false },
+  ),
 } as const

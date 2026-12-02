@@ -11,6 +11,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
+import { createConnection } from 'node:net'
 import { homedir, networkInterfaces } from 'node:os'
 import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path'
 
@@ -35,10 +36,14 @@ import {
   resolveDesktopPrimaryPluginsDir,
   resolveDesktopPrimaryPluginsSourceKind,
 } from './plugin-paths'
+import type { ProcessSupervisor, ProcessSupervisorLaunch } from './process-supervisor'
+import { createProcessSupervisor } from './process-supervisor'
 
 let serverProcess: ManagedChildProcess | null = null
-let managedRelayProcess: ManagedChildProcess | null = null
+let managedRelaySupervisor: ProcessSupervisor | null = null
 let managedRelayUrl: string | null = null
+let fabricAgentSupervisor: ProcessSupervisor | null = null
+let fabricAgentUnavailableLogged = false
 let restartCount = 0
 let locatedServerPid: number | null = null
 const MAX_RESTARTS = 3
@@ -58,6 +63,23 @@ const KEYCHAIN_BACKUP_SUFFIX = '.keychain-backup'
 const CLI_SERVER_LOCATOR_FILE = 'cli/server.json'
 const NETWORK_PREFERENCES_FILE = 'preferences/network.json'
 const RELAYD_STARTUP_TIMEOUT_MS = 15_000
+const RELAYD_SHUTDOWN_GRACE_MS = 5_000
+const FABRIC_AGENT_PATH_ENV = 'CRADLE_FABRIC_AGENT_PATH'
+const FABRIC_AGENT_STATE_DIR_ENV = 'CRADLE_FABRIC_AGENT_STATE_DIR'
+const FABRIC_AGENT_LOCATOR_ENV = 'CRADLE_FABRIC_AGENT_LOCATOR'
+const FABRIC_AGENT_STARTUP_TIMEOUT_MS = 15_000
+/** How long desktop startup waits for a healthy agent before carrying on. */
+const FABRIC_AGENT_READY_WAIT_MS = 2_000
+const FABRIC_AGENT_SHUTDOWN_GRACE_MS = 5_000
+/**
+ * The agent publishes `<stateDir>/agent.json` (mode 0600) and answers a bare
+ * `GET /healthz` on the same port; see apps/relayd/protocol/README.md
+ * § "Fabric agent IPC".
+ */
+const FABRIC_AGENT_LOCATOR_FILE = 'agent.json'
+const FABRIC_AGENT_LOCATOR_VERSION = 1
+const FABRIC_AGENT_HEALTH_PATH = '/healthz'
+const FABRIC_AGENT_HEALTH_PROBE_TIMEOUT_MS = 1_000
 const SERVER_EXIT_DIAGNOSTICS_FILE = 'server-process-exits.ndjson'
 export const SERVER_EXIT_DIAGNOSTICS_MAX_BYTES = 8 * 1024 * 1024
 export const SERVER_EXIT_DIAGNOSTICS_GENERATIONS = 3
@@ -262,6 +284,10 @@ export async function startServer(callbacks?: {
   const port = await getPort({ port: [21423, 21424, 21425, 21426] })
   const host = desktopServerBindHostForAccessMode(readDesktopServerAccessMode(dataDir))
   currentServerUrl = `http://127.0.0.1:${port}`
+  // The agent is started before the server but never blocks it: the server
+  // derives the locator path from its own data directory and falls back to
+  // relayd WebSockets until the agent answers.
+  await startManagedFabricAgent()
   const managedRelay = await startManagedRelay(dataDir)
   let bootstrapSnapshot = createDesktopServerBootstrapSnapshot()
   const bootstrapWatchdog: ServerBootstrapWatchdog = {
@@ -358,11 +384,12 @@ async function startManagedRelay(dataDir: string): Promise<{
   accessMode: DesktopRelayAccessMode
   pid: number | null
 }> {
-  if (managedRelayProcess && managedRelayUrl) {
+  const existingSupervisor = managedRelaySupervisor
+  if (existingSupervisor && managedRelayUrl) {
     return {
       relayUrl: managedRelayUrl,
       accessMode: process.env.CRADLE_RELAYD_ACCESS_MODE === 'local' ? 'local' : 'network',
-      pid: managedRelayProcess.targetPid ?? managedRelayProcess.pid ?? null,
+      pid: existingSupervisor.pid,
     }
   }
 
@@ -387,81 +414,355 @@ async function startManagedRelay(dataDir: string): Promise<{
     CRADLE_RELAYD_EXIT_ON_STDIN_CLOSE: 'true',
     PATH: await resolveDesktopServerPath(process.env),
   }
-  const child = spawnManagedProcess({
-    kind: 'spawn',
-    command: launch.command,
-    args: [
-      ...launch.args,
-      '-listen',
-      `${desktopRelayBindHostForAccessMode(access.accessMode)}:${port}`,
-      '-public-url',
-      relayUrl,
-      '-fabric-db',
-      relayDatabasePath,
-    ],
-    cwd: launch.cwd,
-    env: relayEnv,
-    stdin: 'pipe',
-    shutdownGraceMs: 5_000,
+  const supervisor = createProcessSupervisor({
+    name: 'relayd',
+    launch: () => ({
+      command: launch.command,
+      args: [
+        ...launch.args,
+        '-listen',
+        `${desktopRelayBindHostForAccessMode(access.accessMode)}:${port}`,
+        '-public-url',
+        relayUrl,
+        '-fabric-db',
+        relayDatabasePath,
+      ],
+      cwd: launch.cwd,
+      env: relayEnv,
+    }),
+    spawn: spawnRelaydChild,
+    // The managed-process wrapper runs the real relayd as a child; report that
+    // pid so `CRADLE_RELAYD_PID` names a process the server can inspect.
+    resolvePid: readManagedTargetPid,
+    probe: async () => {
+      const response = await fetch(`${localUrl}/healthz`)
+      if (!response.ok) {
+        throw new Error(`relayd /healthz responded with ${response.status}`)
+      }
+    },
+    policy: {
+      healthTimeoutMs: RELAYD_STARTUP_TIMEOUT_MS,
+      stopGraceMs: RELAYD_SHUTDOWN_GRACE_MS,
+    },
+    onEvent: (event) => {
+      if (event.type === 'restarting') {
+        console.warn(
+          `[desktop] Managed relay restarting `
+          + `(attempt ${event.attempt} in ${event.delayMs}ms): ${event.reason}`,
+        )
+      }
+      if (event.type === 'failed') {
+        console.error(`[desktop] Managed relay supervision gave up: ${event.reason}`)
+        showRelayPersistentFailureDialog(event.reason)
+      }
+    },
   })
-  managedRelayProcess = child
-  managedRelayUrl = relayUrl
-  child.stdout?.on('data', chunk => console.warn(`[relayd] ${String(chunk).trimEnd()}`))
-  child.stderr?.on('data', chunk => console.error(`[relayd:error] ${String(chunk).trimEnd()}`))
-  child.on('error', error => console.error('[desktop] Managed relay process error:', error))
-  child.on('exit', (code, signal) => {
-    if (managedRelayProcess === child) {
-      managedRelayProcess = null
-      managedRelayUrl = null
-    }
-    if (code !== 0 && signal !== 'SIGTERM') {
-      console.error(`[desktop] Managed relay exited unexpectedly (code=${code}, signal=${signal})`)
-    }
-  })
+  managedRelaySupervisor = supervisor
 
-  try {
-    await waitForManagedRelay(localUrl, child)
-  }
- catch (error) {
+  await supervisor.start()
+  if (supervisor.state !== 'healthy') {
+    const reason = supervisor.lastError ?? 'unknown reason'
     await stopManagedRelay()
-    throw error
+    throw new Error(`Managed relay failed to start: ${reason}`)
   }
+
+  managedRelayUrl = relayUrl
   console.warn(`[desktop] Managed relay started on ${relayUrl}`)
   return {
     relayUrl,
     accessMode: access.accessMode,
-    pid: child.targetPid ?? child.pid ?? null,
+    pid: supervisor.pid,
   }
 }
 
-async function waitForManagedRelay(url: string, child: ManagedChildProcess): Promise<void> {
-  const startedAt = Date.now()
-  while (Date.now() - startedAt < RELAYD_STARTUP_TIMEOUT_MS) {
-    if (child.exitCode !== null || child.signalCode !== null) {
-      throw new Error(`Managed relay exited before becoming healthy (code=${child.exitCode}, signal=${child.signalCode})`)
-    }
-    try {
-      const response = await fetch(`${url}/healthz`)
-      if (response.ok) {
-        return
-      }
-    }
-   catch {
-      // relayd is still binding its listener
-    }
-    await new Promise(resolveWait => setTimeout(resolveWait, 100))
-  }
-  throw new Error(`Managed relay failed to start within ${RELAYD_STARTUP_TIMEOUT_MS}ms`)
+function spawnRelaydChild(launch: ProcessSupervisorLaunch): ChildProcess {
+  // `stdin: 'pipe'` is relayd's death pact: the runner closes the child's
+  // stdin when this process goes away, and relayd exits on stdin close.
+  const child = spawnManagedProcess({
+    kind: 'spawn',
+    command: launch.command,
+    args: launch.args,
+    cwd: launch.cwd,
+    env: launch.env,
+    stdin: 'pipe',
+    shutdownGraceMs: RELAYD_SHUTDOWN_GRACE_MS,
+  })
+  child.stdout?.on('data', chunk => console.warn(`[relayd] ${String(chunk).trimEnd()}`))
+  child.stderr?.on('data', chunk => console.error(`[relayd:error] ${String(chunk).trimEnd()}`))
+  child.on('error', error => console.error('[desktop] Managed relay process error:', error))
+  return child
 }
 
 async function stopManagedRelay(): Promise<void> {
-  const child = managedRelayProcess
-  managedRelayProcess = null
+  const supervisor = managedRelaySupervisor
+  managedRelaySupervisor = null
   managedRelayUrl = null
-  if (!child) {
+  if (!supervisor) {
     return
   }
-  await child.stop('SIGTERM')
+  await supervisor.stop()
+}
+
+function showRelayPersistentFailureDialog(reason: string): void {
+  void dialog
+    .showMessageBox({
+      type: 'error',
+      title: 'Fabric Relay Error',
+      message: 'The Fabric relay stopped unexpectedly and could not be restarted.',
+      detail: `${reason}\nRemote devices can no longer reach this machine until the app restarts.`,
+      buttons: ['OK'],
+    })
+    .catch(() => {
+      // The dialog is informational; a failure to show it must not crash main.
+    })
+}
+
+interface ManagedFabricAgentLaunch {
+  command: string
+  args: string[]
+  cwd?: string
+}
+
+/**
+ * Resolve the fabric-agent binary the same way relayd is resolved: explicit
+ * env override, then the bundled resource, then a `go run` dev fallback.
+ * Returns `null` when nothing usable is available; the agent is optional.
+ */
+function resolveDesktopFabricAgentLaunch(input: { isDev: boolean, moduleDir: string }): ManagedFabricAgentLaunch | null {
+  const configuredPath = process.env[FABRIC_AGENT_PATH_ENV]?.trim()
+  if (configuredPath) {
+    if (existsSync(configuredPath)) {
+      return { command: configuredPath, args: [] }
+    }
+    console.error(`[desktop] Configured fabric-agent binary is missing at ${configuredPath}`)
+    return null
+  }
+
+  const executableName = process.platform === 'win32' ? 'fabric-agent.exe' : 'fabric-agent'
+  const bundledPath = input.isDev
+    ? [
+        resolve(input.moduleDir, '../../resources/fabric-agent', `${process.platform}-${process.arch}`, executableName),
+        resolve(process.cwd(), 'resources/fabric-agent', `${process.platform}-${process.arch}`, executableName),
+        resolve(process.cwd(), 'apps/desktop/resources/fabric-agent', `${process.platform}-${process.arch}`, executableName),
+      ].find(candidate => existsSync(candidate))
+    : join(process.resourcesPath, 'fabric-agent', `${process.platform}-${process.arch}`, executableName)
+  if (bundledPath && existsSync(bundledPath)) {
+    return { command: bundledPath, args: [] }
+  }
+  if (!input.isDev) {
+    return null
+  }
+
+  const relaydRoot = resolveRelaydSourceRoot(input.moduleDir)
+  if (!relaydRoot) {
+    return null
+  }
+  return { command: 'go', args: ['run', './cmd/fabric-agent'], cwd: relaydRoot }
+}
+
+/**
+ * Start the per-machine fabric-agent and publish the path of its locator so
+ * the server can find it. Returns `null` when the agent cannot be resolved, or
+ * never becomes reachable; callers then spawn the server without agent env and
+ * the Fabric transport keeps using relayd WebSockets.
+ */
+async function startManagedFabricAgent(): Promise<string | null> {
+  if (fabricAgentSupervisor?.state === 'healthy') {
+    return join(app.getPath('userData'), 'fabric-agent', FABRIC_AGENT_LOCATOR_FILE)
+  }
+
+  const isDev = !!process.env.ELECTRON_RENDERER_URL
+  const launch = resolveDesktopFabricAgentLaunch({ isDev, moduleDir: __dirname })
+  if (!launch) {
+    logFabricAgentUnavailable('no fabric-agent binary was resolved')
+    return null
+  }
+
+  const stateDir = join(app.getPath('userData'), 'fabric-agent')
+  mkdirSync(stateDir, { recursive: true, mode: 0o700 })
+  const locatorPath = join(stateDir, FABRIC_AGENT_LOCATOR_FILE)
+  // A locator the agent did not remove means a previous process died badly.
+  // The probe rejects dead pids anyway; removing it here keeps the failure
+  // unambiguous for whoever reads the directory.
+  rmSync(locatorPath, { force: true })
+
+  const supervisor = createProcessSupervisor({
+    name: 'fabric-agent',
+    launch: () => ({
+      command: launch.command,
+      args: launch.args,
+      cwd: launch.cwd,
+      env: {
+        ...process.env,
+        [FABRIC_AGENT_STATE_DIR_ENV]: stateDir,
+      },
+    }),
+    spawn: (agentLaunch) => {
+      // The death pact comes from the managed-process runner: when this
+      // process disappears its IPC channel closes and the runner kills the
+      // agent's process group. The agent needs no stdin contract of its own.
+      const child = spawnManagedProcess({
+        kind: 'spawn',
+        command: agentLaunch.command,
+        args: agentLaunch.args,
+        cwd: agentLaunch.cwd,
+        env: agentLaunch.env,
+        shutdownGraceMs: FABRIC_AGENT_SHUTDOWN_GRACE_MS,
+      })
+      child.stdout?.on('data', chunk => console.warn(`[fabric-agent] ${String(chunk).trimEnd()}`))
+      child.stderr?.on('data', chunk => console.error(`[fabric-agent:error] ${String(chunk).trimEnd()}`))
+      child.on('error', error => console.error('[desktop] Fabric agent process error:', error))
+      return child
+    },
+    resolvePid: readManagedTargetPid,
+    // Canonical readiness: a valid, live locator plus a healthy loopback
+    // endpoint. Both are re-checked on every restart attempt, so a restarted
+    // agent only has to rewrite its locator.
+    probe: async () => {
+      const locator = readFabricAgentLocator(locatorPath)
+      await probeFabricAgentHealth(locator.port)
+    },
+    policy: {
+      healthTimeoutMs: FABRIC_AGENT_STARTUP_TIMEOUT_MS,
+      stopGraceMs: FABRIC_AGENT_SHUTDOWN_GRACE_MS,
+    },
+    onEvent: (event) => {
+      if (event.type === 'restarting') {
+        console.warn(
+          `[desktop] Fabric agent restarting `
+          + `(attempt ${event.attempt} in ${event.delayMs}ms): ${event.reason}`,
+        )
+      }
+      if (event.type === 'failed') {
+        console.error(`[desktop] Fabric agent supervision gave up: ${event.reason}`)
+      }
+    },
+  })
+  fabricAgentSupervisor = supervisor
+
+  // Bounded wait: a healthy agent is worth a moment of startup, but the
+  // server must never wait on it. Supervision keeps running after a timeout,
+  // so a slow first launch (a `go run` build in dev) still serves later link
+  // attempts through the same locator path.
+  const ready = await Promise.race([
+    supervisor.start().then(() => supervisor.state === 'healthy'),
+    new Promise<boolean>(resolve => setTimeout(resolve, FABRIC_AGENT_READY_WAIT_MS, false)),
+  ])
+  if (!ready) {
+    logFabricAgentUnavailable(supervisor.lastError ?? `not ready within ${FABRIC_AGENT_READY_WAIT_MS}ms`)
+    return null
+  }
+
+  console.warn(`[desktop] Fabric agent ready; locator at ${locatorPath}`)
+  return locatorPath
+}
+
+async function stopManagedFabricAgent(): Promise<void> {
+  const supervisor = fabricAgentSupervisor
+  fabricAgentSupervisor = null
+  if (!supervisor) {
+    return
+  }
+  await supervisor.stop()
+}
+
+function logFabricAgentUnavailable(reason: string): void {
+  if (fabricAgentUnavailableLogged) {
+    return
+  }
+  fabricAgentUnavailableLogged = true
+  console.warn(`[desktop] Fabric agent unavailable, using relayd WebSockets directly: ${reason}`)
+}
+
+const FabricAgentLocatorSchema = z.object({
+  version: z.number().int(),
+  port: z.number().int().min(1).max(65_535),
+  tokenFile: z.string().min(1),
+  pid: z.number().int().positive(),
+})
+
+/**
+ * Read and validate the agent locator. Throws when the file is missing,
+ * malformed, written by another protocol version, or when the pid it names is
+ * no longer alive — a locator whose process died badly is not readiness.
+ */
+function readFabricAgentLocator(path: string): z.infer<typeof FabricAgentLocatorSchema> {
+  if (!existsSync(path)) {
+    throw new Error(`fabric-agent locator is missing at ${path}`)
+  }
+  const locator = FabricAgentLocatorSchema.parse(JSON.parse(readFileSync(path, 'utf8')))
+  if (locator.version !== FABRIC_AGENT_LOCATOR_VERSION) {
+    throw new Error(`fabric-agent locator version ${locator.version} is not supported`)
+  }
+  if (!isProcessAlive(locator.pid)) {
+    throw new Error(`fabric-agent locator names pid ${locator.pid}, which is not running`)
+  }
+  return locator
+}
+
+function isProcessAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  }
+  catch (error) {
+    // EPERM means the process exists but belongs to someone else.
+    return (error as NodeJS.ErrnoException).code === 'EPERM'
+  }
+}
+
+/**
+ * Probe the agent's health endpoint over a fresh loopback connection, exactly
+ * as the contract specifies: `GET /healthz` answering `200` with body `ok`.
+ * Resolves only on that response; every other outcome rejects so the
+ * supervisor keeps polling until its health budget expires.
+ */
+function probeFabricAgentHealth(port: number): Promise<void> {
+  return new Promise<void>((resolveProbe, rejectProbe) => {
+    const socket = createConnection({ host: '127.0.0.1', port })
+    let response = ''
+    let settled = false
+    const finish = (error: Error | null): void => {
+      if (settled) {
+        return
+      }
+      settled = true
+      socket.destroy()
+      if (error) {
+        rejectProbe(error)
+      }
+      else {
+        resolveProbe()
+      }
+    }
+
+    socket.setTimeout(FABRIC_AGENT_HEALTH_PROBE_TIMEOUT_MS, () => {
+      finish(new Error(`fabric-agent /healthz did not answer within ${FABRIC_AGENT_HEALTH_PROBE_TIMEOUT_MS}ms`))
+    })
+    socket.once('error', error => finish(error))
+    socket.once('connect', () => {
+      socket.write(`GET ${FABRIC_AGENT_HEALTH_PATH} HTTP/1.1\r\nhost: 127.0.0.1\r\nconnection: close\r\n\r\n`)
+    })
+    socket.on('data', (chunk: Buffer | string) => {
+      response += String(chunk)
+    })
+    socket.once('end', () => {
+      const headerEnd = response.indexOf('\r\n\r\n')
+      const statusOk = /^HTTP\/1\.[01] 200\b/.test(response)
+      const bodyOk = headerEnd >= 0 && response.slice(headerEnd + 4).trim() === 'ok'
+      finish(statusOk && bodyOk
+        ? null
+        : new Error(`fabric-agent /healthz answered ${JSON.stringify(response.slice(0, 80))}`))
+    })
+  })
+}
+
+function resolveRelaydSourceRoot(moduleDir: string): string | null {
+  return [
+    resolve(process.cwd(), '../relayd'),
+    resolve(process.cwd(), 'apps/relayd'),
+    resolve(moduleDir, '../../../relayd'),
+  ].find(candidate => existsSync(join(candidate, 'go.mod'))) ?? null
 }
 
 function resolveDesktopRelayLaunch(input: { isDev: boolean, moduleDir: string }): ManagedRelayLaunch {
@@ -488,11 +789,7 @@ function resolveDesktopRelayLaunch(input: { isDev: boolean, moduleDir: string })
     throw new Error(`Bundled relayd runtime is missing at ${bundledPath}`)
   }
 
-  const relaydRoot = [
-    resolve(process.cwd(), '../relayd'),
-    resolve(process.cwd(), 'apps/relayd'),
-    resolve(input.moduleDir, '../../../relayd'),
-  ].find(candidate => existsSync(join(candidate, 'go.mod')))
+  const relaydRoot = resolveRelaydSourceRoot(input.moduleDir)
   if (!relaydRoot) {
     throw new Error('Cannot find the relayd source tree for development fallback.')
   }
@@ -581,6 +878,10 @@ async function spawnServer(opts: {
   if (!managedRelay.relayUrl) {
     delete serverEnv.CRADLE_RELAYD_PUBLIC_URL
   }
+  // The server derives the locator from its data directory; a stale value
+  // inherited from the parent shell would point it at a process this launch
+  // does not own.
+  delete serverEnv[FABRIC_AGENT_LOCATOR_ENV]
   serverEnv.PATH = await resolveDesktopServerPath(serverEnv)
   delete serverEnv.NO_COLOR
 
@@ -1035,6 +1336,7 @@ export async function stopServer(timeoutMs = 5_000): Promise<void> {
   const child = serverProcess
   if (!child) {
     await stopLocatedServer(timeoutMs)
+    await stopManagedFabricAgent()
     await stopManagedRelay()
     return
   }
@@ -1055,6 +1357,9 @@ export async function stopServer(timeoutMs = 5_000): Promise<void> {
       timer.unref()
     }),
   ])
+  // The agent only serves traffic that the relayd link carries, so it goes
+  // first: relayd keeps its listeners until every agent connection is closed.
+  await stopManagedFabricAgent()
   await stopManagedRelay()
 }
 
@@ -1164,6 +1469,10 @@ export function isDesktopServerProcessCommand(commandLine: string): boolean {
 
 function readServerTargetPid(child: ManagedChildProcess | null): number | null {
   return child?.targetPid ?? child?.pid ?? null
+}
+
+function readManagedTargetPid(child: ChildProcess): number | null {
+  return (child as ManagedChildProcess).targetPid ?? child.pid ?? null
 }
 
 export function readServerBootstrapEvent(message: unknown): ServerBootstrapEvent | null {
