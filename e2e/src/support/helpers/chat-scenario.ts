@@ -8,6 +8,7 @@ import {
   anthropicTextExchange,
   anthropicThinkingTextExchange,
   anthropicToolUseExchange,
+  asConcurrent,
 } from '../scenarios/anthropic'
 import { openAiTextExchange } from '../scenarios/openai'
 import { expectPromptEditorToContain } from '../ui'
@@ -436,16 +437,16 @@ export async function configureCodexActiveTitleGenerationSimulator(world: Cradle
       bodyTextIncludes: '进行中重新生成标题',
       bodyTextExcludes: CODEX_TITLE_PROMPT,
     }),
-    openAiTextExchange({
+    asConcurrent(openAiTextExchange({
       label: 'codex-automatic-title',
       text: 'Codex 自动标题',
       bodyTextIncludes: CODEX_TITLE_PROMPT,
-    }),
-    openAiTextExchange({
+    })),
+    asConcurrent(openAiTextExchange({
       label: 'codex-regenerated-title',
       text: 'Codex 手动标题',
       bodyTextIncludes: CODEX_TITLE_PROMPT,
-    }),
+    })),
   )
   await configureCodexTitleGenerationSimulatorProvider({
     serverUrl: world.params.serverUrl,
@@ -542,11 +543,11 @@ export async function prepareDurableQueueProcessRestart(world: CradleWorld): Pro
 
 function enqueueQueueScenarioTitle(world: CradleWorld): void {
   world.enqueue(anthropicScenario([
-    anthropicTextExchange({
+    asConcurrent(anthropicTextExchange({
       label: 'queue-scenario-title',
       text: QUEUE_SCENARIO_TITLE,
       bodyTextIncludes: CLAUDE_TITLE_PROMPT,
-    }),
+    })),
   ]))
 }
 
