@@ -7,7 +7,7 @@ import {
 import { prepareFileTreeInput } from '@pierre/trees'
 import { FileTree as PierreFileTree, useFileTree, useFileTreeSelection } from '@pierre/trees/react'
 import { useQuery } from '@tanstack/react-query'
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
@@ -256,7 +256,7 @@ export function FileTree({ workspaceId, workspacePath }: FileTreeProps) {
     })
   }, [rootChildrenQuery.data])
 
-  const paths = (() => {
+  const paths = useMemo(() => {
     const seen = new Set<string>()
     const entries = [...childrenByDirectory.values()].flat().filter((entry) => {
       const key = entry.type === 'directory' ? `${entry.path}/` : entry.path
@@ -267,9 +267,12 @@ export function FileTree({ workspaceId, workspacePath }: FileTreeProps) {
       return true
     })
     return getFileTreeInputPaths(entries)
-  })()
+  }, [childrenByDirectory])
 
-  const preparedInput = paths.length > 0 ? prepareFileTreeInput(paths, { flattenEmptyDirectories: true }) : null
+  const preparedInput = useMemo(
+    () => paths.length > 0 ? prepareFileTreeInput(paths, { flattenEmptyDirectories: true }) : null,
+    [paths],
+  )
 
   const treeGitStatus = gitStatuses ? toTreeGitStatus(gitStatuses) : undefined
   const refreshWorkspaceFiles = async () => {
