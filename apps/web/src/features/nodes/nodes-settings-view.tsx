@@ -69,6 +69,7 @@ export interface NodesSettingsViewProps {
   onRefreshMembership: () => void
   onRefreshNodes: () => void
   onRefreshPendingRequests: () => void
+  onRefreshAccessLists: () => void
   onApprovePendingRequest: (requestId: string) => void
   onRejectPendingRequest: (requestId: string) => void
   onReviewPendingController: (requestId: string) => void
@@ -112,6 +113,7 @@ export function NodesSettingsView({
   onRefreshMembership,
   onRefreshNodes,
   onRefreshPendingRequests,
+  onRefreshAccessLists,
   onApprovePendingRequest,
   onRejectPendingRequest,
   onReviewPendingController,
@@ -124,6 +126,17 @@ export function NodesSettingsView({
   const [cancelOpen, setCancelOpen] = useState(false)
   const [leaveOpen, setLeaveOpen] = useState(false)
   const [removeNode, setRemoveNode] = useState<FabricNode | null>(null)
+  const sharedListsUnavailable = Boolean(
+    membership
+    && canManageAccess
+    && nodesError
+    && controllersError
+    && (pendingRequestsError || pendingControllerRequestsError)
+    && !nodesLoading
+    && !controllersLoading
+    && !pendingRequestsLoading
+    && !pendingControllerRequestsLoading,
+  )
 
   useEffect(() => {
     if (removeNode && !nodes.some(node => node.nodeId === removeNode.nodeId)) {
@@ -286,6 +299,12 @@ export function NodesSettingsView({
             )}
           </SettingsGroup>
 
+          {sharedListsUnavailable && (
+            <div className="rounded-xl border border-border px-4" role="alert">
+              <QueryErrorState label={t('settings.sharedLists.error')} onRetry={onRefreshAccessLists} />
+            </div>
+          )}
+
           {canManageAccess && (
             <SettingsGroup
               label={t('settings.approvals.title')}
@@ -298,6 +317,7 @@ export function NodesSettingsView({
                 </div>
               )}
               {(pendingRequestsError || pendingControllerRequestsError)
+                && !sharedListsUnavailable
                 && !pendingRequestsLoading
                 && !pendingControllerRequestsLoading && (
                 <QueryErrorState label={t('settings.approvals.error')} onRetry={onRefreshPendingRequests} />
@@ -353,7 +373,7 @@ export function NodesSettingsView({
                 {t('settings.devices.loading')}
               </div>
             )}
-            {nodesError && !nodesLoading && (
+            {nodesError && !nodesLoading && !sharedListsUnavailable && (
               <QueryErrorState label={t('settings.devices.error')} onRetry={onRefreshNodes} />
             )}
             {!nodesLoading && !nodesError && (nodes.length === 0
@@ -385,7 +405,7 @@ export function NodesSettingsView({
                   {t('settings.controllers.loading')}
                 </div>
               )}
-              {controllersError && !controllersLoading && (
+              {controllersError && !controllersLoading && !sharedListsUnavailable && (
                 <QueryErrorState label={t('settings.controllers.error')} onRetry={onRefreshNodes} />
               )}
               {!controllersLoading && !controllersError && controllers.length === 0 && (

@@ -36,7 +36,7 @@
   "relative.monthsAgo": "hace {{count}} meses",
   "send.inWorktree": "Enviar en worktree",
   "send.tooltip": "Enviar",
-  "workspace.addProject": "Agregar proyecto",
+  "workspace.addProject": "Añadir espacio de trabajo",
   "workspace.adding": "Agregando...",
   "workspace.adhoc": "Sin proyecto",
   "workspace.group": "Workspaces"

@@ -36,7 +36,7 @@ export default {
     'No provider is available. Configure a provider before sending the first message.',
   'readiness.provider.action': 'Open providers',
   'workspace.adhoc': 'No project',
-  'workspace.addProject': 'Add project',
+  'workspace.addProject': 'Add workspace',
   'workspace.adding': 'Adding...',
   'workspace.group': 'Workspaces',
   'send.tooltip': 'Send',

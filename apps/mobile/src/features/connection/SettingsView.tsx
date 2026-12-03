@@ -203,10 +203,10 @@ export function SettingsView(props: SettingsViewProps) {
                 actions={node.nodeId === props.connection.selectedNodeId
                   ? <Check color={theme.foreground} size={19} />
                   : undefined}
-                description={node.status === 'online' ? 'Online' : 'Offline'}
+                description={`${node.status === 'online' ? 'Online' : 'Offline — reconnect before selecting'}${node.canControl ? '' : ' · View only — no control access'}`}
                 key={node.nodeId}
                 media={<Monitor color={theme.tertiaryForeground} size={19} />}
-                onPress={() => props.onSelectNode(node.nodeId)}
+                onPress={node.canControl && node.status === 'online' ? () => props.onSelectNode(node.nodeId) : undefined}
                 testID={`settings-node-${node.nodeId}`}
                 title={node.displayName}
               />

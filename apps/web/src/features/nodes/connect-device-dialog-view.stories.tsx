@@ -14,11 +14,13 @@ const meta = {
     inviteCode: null,
     awaitingApproval: false,
     cancellingEnrollment: false,
+    connectionError: null,
     onOpenChange: fn(),
     onStart: fn(),
     onGetCode: fn(),
     onSubmitCode: fn(),
     onCancelEnrollment: fn(),
+    onClearConnectionError: fn(),
   },
 } satisfies Meta<typeof ConnectDeviceDialogView>
 
@@ -34,7 +36,7 @@ export const Choose: Story = {
 export const AddComputer: Story = {
   args: {
     fabricExists: true,
-    networkCode: 'eyJyZWxheVVybCI6Imh0dHBzOi8vcmVsYXkuZXhhbXBsZS5jb20iLCJmYWJyaWNJZCI6ImZhYnJpYy0xIn0',
+    networkCode: 'inert-network-code-fixture',
   },
 }
 
@@ -42,7 +44,14 @@ export const AddComputer: Story = {
 export const WaitingForApproval: Story = {
   args: {
     fabricExists: false,
-    inviteCode: 'eyJmYWJyaWNJZCI6ImZhYnJpYy0xIiwicmVxdWVzdElkIjoicmVxLTkiLCJzZWNyZXQiOiJzM2NyZXQifQ',
+    inviteCode: 'inert-invite-code-fixture',
     awaitingApproval: true,
+  },
+}
+
+export const ConnectionFailure: Story = {
+  args: {
+    connectionError: 'Diagnostic fixture: the request could not be completed.',
+    fabricExists: false,
   },
 }

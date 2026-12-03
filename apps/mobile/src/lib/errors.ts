@@ -8,9 +8,11 @@ export class CradleApiError extends Error {
   }
 }
 
-export function errorMessage(error: Error): string {
+export function errorMessage(error: Error, { hasAccessToken = true }: { hasAccessToken?: boolean } = {}): string {
   if (error instanceof CradleApiError && error.status === 401) {
-    return 'The server rejected this access token.'
+    return hasAccessToken
+      ? 'The server rejected this access token.'
+      : 'This server requires an access token. Add one and try again.'
   }
   if (error instanceof TypeError) {
     return 'The server could not be reached from this device.'

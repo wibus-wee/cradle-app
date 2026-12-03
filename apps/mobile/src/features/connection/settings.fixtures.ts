@@ -27,8 +27,8 @@ export const fabricSettingsFixture: SettingsViewProps = {
     controllerId: 'controller_01JQ8W7ZJ3C57A2T5JYZ6MA1QK',
     fabricId: 'fabric_01JQ8W7ZJ3C57A2T5JYZ6MA1QK',
     nodes: [
-      { displayName: 'Studio Mac', nodeId: 'node_studio', status: 'online' },
-      { displayName: 'Build Mac', nodeId: 'node_build', status: 'offline' },
+      { canControl: true, displayName: 'Studio Mac', nodeId: 'node_studio', status: 'online' },
+      { canControl: true, displayName: 'Build Mac', nodeId: 'node_build', status: 'offline' },
     ],
     relayUrl: 'https://fabric.cradle.sh',
     selectedNodeId: 'node_studio',

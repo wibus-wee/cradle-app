@@ -1,6 +1,7 @@
 import type { FabricTransportStatus } from '@/lib/transport/fabric-http-transport'
 
 export interface FabricSettingsNode {
+  canControl: boolean
   displayName: string
   nodeId: string
   status: 'online' | 'offline'
