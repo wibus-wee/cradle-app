@@ -1,12 +1,11 @@
 import type { DockviewGroupPanel } from 'dockview-react'
 
 import type { SurfaceRoute } from '~/navigation/surface-identity'
-import { surfaceIdForRoute } from '~/navigation/surface-identity'
 
 import type { SplitDirection } from '../model/split-direction'
 import { boundsFromRect, directionFromPoint } from '../model/split-direction'
 import { findSplitGroupAtPoint } from '../runtime/split-dockview-registry'
-import { readSplitWorkspace } from '../store/split-workspace-store'
+import { readSplitPaneByRoute } from '../store/split-workspace-store'
 import type { SplitDropBounds } from './split-drop-hover'
 import { clearSplitDropHover, setSplitDropHover } from './split-drop-hover'
 
@@ -26,6 +25,7 @@ export interface SplitDropPoint {
   clientY: number
   /** Route being dragged. A route cannot be dropped into itself. */
   route: SurfaceRoute
+  allowExisting?: boolean
 }
 
 /**
@@ -60,7 +60,7 @@ export function resolveSplitDropTarget(point: SplitDropPoint): SplitDropTarget |
 
   // Already on screen in this surface: dropping it again would be a no-op, so
   // do not offer a target at all.
-  if (readSplitWorkspace(surfaceId)?.panes[surfaceIdForRoute(point.route)]) {
+  if (!point.allowExisting && readSplitPaneByRoute(surfaceId, point.route)) {
     return null
   }
 

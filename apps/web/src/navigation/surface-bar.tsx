@@ -1,4 +1,5 @@
 import { PointerActivationConstraints, PointerSensor } from '@dnd-kit/dom'
+import { isSortableOperation } from '@dnd-kit/dom/sortable'
 import { DragDropProvider, DragOverlay } from '@dnd-kit/react'
 import { useSortable } from '@dnd-kit/react/sortable'
 import {
@@ -6,12 +7,19 @@ import {
   CloseLine as XIcon,
   PlusLine as PlusIcon,
 } from '@mingcute/react'
+import { directionToPosition } from 'dockview-react'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { shallow } from 'zustand/shallow'
 
 import { useAllSessions, useRunningSessionIds, useUnreadSessionIds } from '~/features/session/use-session'
+import { hasSurfaceRouteDrag, readSurfaceRouteDrag } from '~/features/split-view/dnd/split-drag-payload'
+import { resolveSplitDropTarget } from '~/features/split-view/dnd/split-drop-target'
 import { publishSurfaceDrag } from '~/features/split-view/dnd/surface-drag-stream'
-import { dropSurfaceRouteAtPoint } from '~/features/split-view/split-commands'
+import { getSplitDockviewApi, useSplitTabGroups } from '~/features/split-view/runtime/split-dockview-registry'
+import { animateSplitLayout, captureSplitLayout } from '~/features/split-view/runtime/split-layout-motion'
+import { closeSplitPaneById, dropSurfaceRouteAtPoint, focusSplitPane, openRouteInSplit } from '~/features/split-view/split-commands'
+import { SplitSurfaceBarView } from '~/features/split-view/split-surface-bar-view'
+import { useSplitWorkspaceStore } from '~/features/split-view/store/split-workspace-store'
 import { usePreviewCard } from '~/features/workspace/preview-card/preview-card-context'
 import { PreviewCardProvider } from '~/features/workspace/preview-card/preview-card-provider'
 import { cn } from '~/lib/cn'
@@ -24,8 +32,8 @@ import { activateSurface, closeSurfaceById, openNewChat } from './navigation-com
 import type { ClientCoordinates, ScreenCoordinates } from './screen-coordinates'
 import { getEventClientCoordinates, getEventScreenCoordinates, isPointerOutsideWindow } from './screen-coordinates'
 import { SurfaceIcon } from './surface-icon'
-import type { AppSurface } from './surface-identity'
-import { sortSurfaces } from './surface-identity'
+import type { AppSurface, SurfaceDraft } from './surface-identity'
+import { sortSurfaces, surfaceDraftForRoute, surfaceIdForRoute } from './surface-identity'
 import { useSurfaceStore } from './surface-store'
 import { openTearoffSurfaceWindow } from './tearoff-surfaces'
 
@@ -55,7 +63,7 @@ function getDragDistance(start: ScreenCoordinates | null, end: ScreenCoordinates
   return Math.hypot(end.screenX - start.screenX, end.screenY - start.screenY)
 }
 
-function readChatSessionId(surface: AppSurface): string | null {
+function readChatSessionId(surface: SurfaceDraft): string | null {
   return surface.kind === 'chat' && surface.route.to === '/chat/$sessionId'
     ? surface.route.params.sessionId
     : null
@@ -90,6 +98,7 @@ function SurfaceRunningIndicator() {
 const SortableSurfacePill = memo(({
   surface,
   index,
+  group,
   isActive,
   shortcutHint,
   showShortcutHint,
@@ -99,8 +108,8 @@ const SortableSurfacePill = memo(({
   onClose,
   onHoverStart,
   onHoverEnd,
-}: SurfacePillProps & { index: number }) => {
-  const sortable = useSortable({ id: surface.id, index })
+}: SurfacePillProps & { index: number, group?: string }) => {
+  const sortable = useSortable({ id: surface.id, index, group })
   const isDragging = sortable.isDragging
 
   const handlePointerEnter = useCallback((event: React.PointerEvent) => {
@@ -147,6 +156,7 @@ const SortableSurfacePill = memo(({
       tabIndex={0}
       aria-selected={isActive}
       data-testid={`surface-pill-${surface.id}`}
+      data-surface-id={surface.id}
       data-surface-active={isActive ? 'true' : 'false'}
       data-surface-pinned={surface.closable ? 'false' : 'true'}
       className={cn(
@@ -263,18 +273,21 @@ const SurfaceBarInner = memo(({
   const activeSurfaceId = activeSurface?.kind === 'settings'
     ? settingsReturnSurfaceId
     : activeSurface?.id ?? null
+  const splitGroups = useSplitTabGroups(activeSurfaceId)
+  const splitWorkspace = useSplitWorkspaceStore(state => activeSurfaceId ? state.workspaces[activeSurfaceId] : undefined)
+  const grouped = !!splitWorkspace && Object.keys(splitWorkspace.panes).length > 1 && splitGroups.length > 0
   const reorderSurfaces = useSurfaceStore(state => state.reorderSurfaces)
   const sessionListUnreadSessionIds = useUnreadSessionIds()
   const chatSessionIds = useMemo(() => {
     const ids: string[] = []
-    for (const surface of surfaces) {
+    for (const surface of [...surfaces, ...Object.values(splitWorkspace?.panes ?? {}).map(pane => surfaceDraftForRoute(pane.route))]) {
       const sessionId = readChatSessionId(surface)
       if (sessionId) {
         ids.push(sessionId)
       }
     }
     return ids
-  }, [surfaces])
+  }, [surfaces, splitWorkspace?.panes])
   const sessionListRunningSessionIds = useRunningSessionIds()
   const serverRunningSessionIds = externalRunningSessionIds ?? sessionListRunningSessionIds
   const unreadSessionIds = externalUnreadSessionIds ?? sessionListUnreadSessionIds
@@ -306,6 +319,21 @@ const SurfaceBarInner = memo(({
     return map
   }, [sessions])
 
+  const groupedSurfaces = useMemo(() => splitGroups.map(group => ({
+    ...group,
+    tabs: group.paneIds.flatMap((id) => {
+      const pane = splitWorkspace?.panes[id]
+      if (!pane) { return [] }
+      const draft = surfaceDraftForRoute(pane.route)
+      const existing = surfaces.find(surface => surface.id === surfaceIdForRoute(pane.route))
+      const sessionId = readChatSessionId(draft)
+      const title = sessionId ? sessionsById.get(sessionId)?.title : undefined
+      return [{ ...draft, ...existing, id, route: pane.route, title: title ?? existing?.title ?? draft.title, closable: id !== splitWorkspace?.primaryPaneId, order: 0 }]
+    }),
+  })), [splitGroups, splitWorkspace, surfaces, sessionsById])
+  const displayedSurfaces = grouped ? groupedSurfaces.flatMap(group => group.tabs) : surfaces
+  surfacesRef.current = displayedSurfaces
+
   const handlePillHoverStart = useCallback((surface: AppSurface, anchor: HTMLElement) => {
     const sessionId = readChatSessionId(surface)
     if (!sessionId) {
@@ -333,13 +361,21 @@ const SurfaceBarInner = memo(({
   }, [])
 
   const handleActivate = useCallback((surfaceId: string) => {
+    if (grouped && activeSurfaceId) {
+      focusSplitPane(activeSurfaceId, surfaceId)
+      return
+    }
     activateSurface(surfaceId)
-  }, [])
+  }, [grouped, activeSurfaceId])
 
   const handleClose = useCallback((event: React.MouseEvent, surfaceId: string) => {
     event.stopPropagation()
+    if (grouped && activeSurfaceId) {
+      closeSplitPaneById(activeSurfaceId, surfaceId)
+      return
+    }
     closeSurfaceById(surfaceId)
-  }, [])
+  }, [grouped, activeSurfaceId])
 
   useEffect(() => {
     let metaHintTimerId: number | null = null
@@ -473,7 +509,7 @@ const SurfaceBarInner = memo(({
     dragCleanupRef.current?.()
 
     const draggedSurface = event.operation.source
-      ? useSurfaceStore.getState().surfaces.find(surface => surface.id === event.operation.source?.id)
+      ? surfacesRef.current.find(surface => surface.id === event.operation.source?.id)
       : null
     const draggedRoute = draggedSurface?.route ?? null
 
@@ -482,6 +518,7 @@ const SurfaceBarInner = memo(({
         clientX: pointer?.clientX ?? null,
         clientY: pointer?.clientY ?? null,
         route: draggedRoute,
+        allowExisting: grouped,
       })
     }
     publishPointer(startClientPointer)
@@ -516,7 +553,7 @@ const SurfaceBarInner = memo(({
       unsubscribePointerOutsideWindow()
       void nativeIpc?.window.stopPointerMonitor().catch(() => {})
     }
-  }, [checkTearOff, previewCard])
+  }, [checkTearOff, previewCard, grouped])
 
   useEffect(() => releaseCurrentDrag, [releaseCurrentDrag])
 
@@ -534,6 +571,35 @@ const SurfaceBarInner = memo(({
       releaseCurrentDrag()
       return
     }
+    if (grouped && activeSurfaceId && source) {
+      const api = getSplitDockviewApi(activeSurfaceId)
+      const panel = api?.getPanel(String(source.id))
+      const pointer = dragReleaseClientPointerRef.current
+      if (api && panel && pointer) {
+        const before = captureSplitLayout(api)
+        const groupElement = document.elementsFromPoint(pointer.clientX, pointer.clientY)
+          .map(element => element.closest<HTMLElement>('[data-split-tab-group]'))
+.find(Boolean)
+        const targetGroup = api.groups.find(group => group.id === groupElement?.dataset.splitTabGroup)
+        if (targetGroup && groupElement) {
+          const tabs = [...groupElement.querySelectorAll<HTMLElement>('[data-surface-id]')].filter(element => element.dataset.surfaceId !== panel.id)
+          const beforeIndex = tabs.findIndex(element => pointer.clientX < element.getBoundingClientRect().left + element.offsetWidth / 2)
+          panel.api.moveTo({ group: targetGroup, position: 'center', index: beforeIndex < 0 ? tabs.length : beforeIndex })
+          panel.api.setActive()
+        }
+        else {
+          const route = splitWorkspace?.panes[panel.id]?.route
+          const drop = route ? resolveSplitDropTarget({ ...pointer, route, allowExisting: true }) : null
+          if (drop) {
+            panel.api.moveTo({ group: drop.referenceGroup, position: directionToPosition(drop.direction) })
+            panel.api.setActive()
+          }
+        }
+        animateSplitLayout(api, before)
+      }
+      releaseCurrentDrag()
+      return
+    }
     if (!source || checkTearOff(source.id)) {
       releaseCurrentDrag()
       return
@@ -542,13 +608,10 @@ const SurfaceBarInner = memo(({
       const sourceSurface = useSurfaceStore.getState().surfaces.find(surface => surface.id === source.id)
       const releasePointer = dragReleaseClientPointerRef.current
       if (sourceSurface && releasePointer) {
-        const didSplit = dropSurfaceRouteAtPoint({
+        dropSurfaceRouteAtPoint({
           ...releasePointer,
           route: sourceSurface.route,
         })
-        if (didSplit) {
-          closeSurfaceById(String(source.id))
-        }
       }
       releaseCurrentDrag()
       return
@@ -569,7 +632,7 @@ const SurfaceBarInner = memo(({
     reordered.splice(newIndex, 0, moved!)
     reorderSurfaces(reordered.map(surface => surface.id))
     releaseCurrentDrag()
-  }, [checkTearOff, releaseCurrentDrag, reorderSurfaces])
+  }, [checkTearOff, releaseCurrentDrag, reorderSurfaces, grouped, activeSurfaceId, splitWorkspace])
 
   return (
     <DragDropProvider
@@ -580,13 +643,65 @@ const SurfaceBarInner = memo(({
         }),
       ]}
       onDragStart={handleDragStart}
+      onDragOver={(event) => {
+        // Optimistic sorting may reorder siblings, but must not reparent a
+        // tab's DOM across React-owned group boundaries. Dockview commits
+        // that move at drop; otherwise the old node survives as a duplicate.
+        if (grouped && isSortableOperation(event.operation)
+          && event.operation.source?.initialGroup !== event.operation.target?.group) {
+          event.preventDefault()
+        }
+      }}
       onDragEnd={handleDragEnd}
     >
-      <div
-        className={cn('flex items-center overflow-hidden px-0.5', className)}
-        style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
-        data-testid="surface-bar"
-      >
+      {grouped
+? (
+        <SplitSurfaceBarView
+          className={className}
+          groups={groupedSurfaces}
+          onNewTab={(groupId) => {
+            const group = activeSurfaceId ? getSplitDockviewApi(activeSurfaceId)?.groups.find(group => group.id === groupId) : undefined
+            group?.api.setActive()
+            openNewChat()
+          }}
+          onDragOver={(event) => {
+            if (hasSurfaceRouteDrag(event.dataTransfer)) { event.preventDefault() }
+          }}
+          onDrop={(event, groupId) => {
+            const route = readSurfaceRouteDrag(event.dataTransfer)
+            const group = activeSurfaceId ? getSplitDockviewApi(activeSurfaceId)?.groups.find(group => group.id === groupId) : undefined
+            if (!route || !group || !activeSurfaceId) { return }
+            event.preventDefault()
+            openRouteInSplit(activeSurfaceId, { route, direction: 'within', referenceGroup: group })
+          }}
+          renderTab={(surface, index, group) => {
+            const sessionId = readChatSessionId(surface)
+            return (
+              <SortableSurfacePill
+                key={surface.id}
+                surface={surface}
+                index={index}
+                group={group.id}
+                isActive={surface.id === group.activePaneId}
+                shortcutHint={displayedSurfaces.indexOf(surface) < 9 ? displayedSurfaces.indexOf(surface) + 1 : undefined}
+                showShortcutHint={showMetaTabHints}
+                running={!!sessionId && (serverRunningSessionIds.has(sessionId) || locallyRunningSessionIds.has(sessionId))}
+                unread={!!sessionId && unreadSessionIds.has(sessionId)}
+                onActivate={handleActivate}
+                onClose={handleClose}
+                onHoverStart={handlePillHoverStart}
+                onHoverEnd={handlePillHoverEnd}
+              />
+            )
+          }}
+        />
+      )
+: (
+<div
+  className={cn('flex items-center overflow-hidden px-0.5', className)}
+  style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
+  data-testid="surface-bar"
+>
         {surfaces.map((surface, index) => {
           const sessionId = readChatSessionId(surface)
           return (
@@ -607,9 +722,26 @@ const SurfaceBarInner = memo(({
           )
         })}
 
+        {!sessionScoped && (
+          <button
+            type="button"
+            aria-label="New tab"
+            onClick={() => openNewChat()}
+            style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+            data-testid="surface-new-btn"
+            className={cn(
+              'flex size-7 shrink-0 items-center justify-center rounded-md',
+              'text-muted-foreground/30 transition-colors hover:bg-foreground/4 hover:text-foreground/60',
+            )}
+          >
+            <PlusIcon className="size-3" />
+          </button>
+        )}
+</div>
+)}
         <DragOverlay dropAnimation={null}>
           {(source) => {
-            const surface = surfaces.find(s => s.id === source.id)
+            const surface = displayedSurfaces.find(s => s.id === source.id)
             if (!surface) { return null }
             return (
               <div
@@ -627,22 +759,6 @@ const SurfaceBarInner = memo(({
           }}
         </DragOverlay>
 
-        {!sessionScoped && (
-          <button
-            type="button"
-            aria-label="New tab"
-            onClick={() => openNewChat()}
-            style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-            data-testid="surface-new-btn"
-            className={cn(
-              'flex size-7 shrink-0 items-center justify-center rounded-md',
-              'text-muted-foreground/30 transition-colors hover:bg-foreground/4 hover:text-foreground/60',
-            )}
-          >
-            <PlusIcon className="size-3" />
-          </button>
-        )}
-      </div>
     </DragDropProvider>
   )
 })

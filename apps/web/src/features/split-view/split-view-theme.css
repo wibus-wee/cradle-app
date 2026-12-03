@@ -112,3 +112,14 @@
   pointer-events: none;
   overflow: hidden;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .split-drop-indicator {
+    animation: none;
+    transition: none;
+  }
+
+  .dockview-theme-cradle .dv-drop-target-dropzone {
+    transition: none;
+  }
+}

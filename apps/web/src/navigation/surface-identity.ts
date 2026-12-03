@@ -90,6 +90,18 @@ const SURFACE_TITLES: Record<SurfaceKind, () => string> = {
   'devtool': () => 'Devtool',
 }
 
+/** Presentation for a route already decoded by the owning navigation seam. */
+export function surfaceDraftForRoute(route: SurfaceRoute): SurfaceDraft {
+  const kind = surfaceKindForRoute(route)
+  return {
+    id: surfaceIdForRoute(route),
+    kind,
+    title: SURFACE_TITLES[kind](),
+    route,
+    closable: route.to !== '/',
+  }
+}
+
 /**
  * Router-state → surface draft: the codec decodes the canonical route, and
  * this module decorates it with surface identity (id, kind) and presentation

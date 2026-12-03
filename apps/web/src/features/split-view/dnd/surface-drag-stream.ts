@@ -7,6 +7,7 @@ export interface SurfaceDragSample {
   clientY: number | null
   /** Route of the tab being dragged, or `null` once the drag ends. */
   route: SurfaceRoute | null
+  allowExisting?: boolean
 }
 
 /**
