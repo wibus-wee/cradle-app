@@ -70,6 +70,18 @@ describe('desktopDownloadTaskStore', () => {
     await expect(access(`${store.filePath}.tmp`)).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
+  it('clears both the in-memory and durable task records on reset', async () => {
+    const userDataPath = await temporaryUserData()
+    const store = new DesktopDownloadTaskStore({ userDataPath })
+    await store.load()
+    await store.put(taskRecord())
+
+    await store.reset()
+
+    expect(store.list()).toEqual([])
+    await expect(readFile(store.filePath, 'utf8')).resolves.toContain('"tasks": []')
+  })
+
   it('retains all active tasks and only the 100 newest terminal tasks', async () => {
     const userDataPath = await temporaryUserData()
     const store = new DesktopDownloadTaskStore({ userDataPath })

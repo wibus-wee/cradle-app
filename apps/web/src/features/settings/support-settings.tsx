@@ -29,6 +29,7 @@ import { useFirstRunSetupStore } from '~/features/onboarding/credential-setup-st
 import { useOnboardingStore } from '~/features/onboarding/onboarding-store'
 import { getServerUrl, isElectron, nativeIpc } from '~/lib/electron'
 
+import { FactoryResetSettings } from './factory-reset-settings'
 import { SettingsGroup, SettingsPage } from './settings-container'
 import { SettingsRow } from './settings-row'
 
@@ -158,7 +159,10 @@ export function SupportSettings() {
   const [status, setStatus] = useState<SupportStatus>('idle')
   const [message, setMessage] = useState<string | null>(null)
   const [dataPath, setDataPath] = useState<string | null>(null)
+  const [desktopDataPath, setDesktopDataPath] = useState<string | null>(null)
+  const [homePath, setHomePath] = useState<string | null>(null)
   const [dataSource, setDataSource] = useState<'default' | 'custom' | null>(null)
+  const [factoryResetAvailable, setFactoryResetAvailable] = useState(false)
   const [pendingTarget, setPendingTarget] = useState<string | null>(null)
   const [migrationBusy, setMigrationBusy] = useState(false)
 
@@ -189,7 +193,10 @@ export function SupportSettings() {
     if (!nativeIpc) { return }
     void nativeIpc.native.getCradleDataPaths().then((paths) => {
       setDataPath(paths.serverDataPath)
+      setDesktopDataPath(paths.userDataPath)
+      setHomePath(paths.homePath)
       setDataSource(paths.serverDataSource)
+      setFactoryResetAvailable(paths.canFactoryReset)
       if (paths.migration.phase === 'failed' && paths.migration.errorMessage) {
         setMessage(paths.migration.errorMessage)
       }
@@ -400,6 +407,13 @@ export function SupportSettings() {
           <Badge variant="outline">{t('support.badge.documented')}</Badge>
         </SettingsRow>
       </SettingsGroup>
+
+      <FactoryResetSettings
+        available={factoryResetAvailable}
+        serverDataPath={dataPath}
+        desktopDataPath={desktopDataPath}
+        homePath={homePath}
+      />
 
       {message && (
         <p className="text-[12px] text-muted-foreground" data-testid="support-settings-status">

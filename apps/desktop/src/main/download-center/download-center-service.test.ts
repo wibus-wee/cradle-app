@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -141,6 +141,26 @@ describe('desktopDownloadCenterService', () => {
     expect(starts).toEqual(['task-1', 'task-2'])
     finishers.get('task-2')?.()
     await second
+  })
+
+  it('clears task state while paused, then resumes accepting work', async () => {
+    const userDataPath = await temporaryUserData()
+    const downloader = {
+      download: vi.fn(async (execution: DownloadExecution) => result(execution.taskId)),
+    }
+    const service = new DesktopDownloadCenterService({ userDataPath, downloader })
+    await service.execute(request('before-reset'))
+
+    await service.resetAndPause()
+
+    expect(service.list()).toEqual([])
+    await expect(readFile(path.join(service.rootDir, 'tasks.json'), 'utf8')).resolves.toContain('"tasks": []')
+    await expect(service.execute(request('paused'))).rejects.toThrow('The desktop download center is stopping.')
+
+    service.resume()
+    await service.execute(request('after-reset'))
+    expect(service.list()).toHaveLength(1)
+    expect(downloader.download).toHaveBeenCalledTimes(2)
   })
 
   it('cancels a queued task without starting it', async () => {

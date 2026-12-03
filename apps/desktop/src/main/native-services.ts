@@ -1,9 +1,9 @@
 import { readFile, realpath, stat } from 'node:fs/promises'
-import { extname, isAbsolute, join, relative } from 'node:path'
+import { extname, isAbsolute, join, relative, resolve } from 'node:path'
 
 import type { DownloadTaskView } from '@cradle/download-center'
 import { createServices, getIpcContext, IpcMethod, IpcService } from '@cradle/ipc'
-import { app, BrowserWindow, dialog, nativeImage, screen, shell as nativeLauncher, systemPreferences } from 'electron'
+import { app, BrowserWindow, dialog, nativeImage, screen, session, shell as nativeLauncher, systemPreferences } from 'electron'
 
 import { resolveWindowControlsSafeArea } from '../shared/window-controls-safe-area'
 import type {
@@ -41,6 +41,8 @@ import {
   removeDesktopCliCommand,
 } from './desktop-cli-manager'
 import type { DesktopDownloadCenterService } from './download-center'
+import { markFactoryResetStorageCleanupPending, resetCradleOwnedDataFiles } from './factory-reset'
+import { runCradleFactoryReset } from './factory-reset-lifecycle'
 import type { MacBridgeManager } from './mac-bridge-manager'
 import type {
   MacAppshotAnimationTarget,
@@ -68,6 +70,7 @@ import { resolveMacApplicationIconPath } from './native-editor-icon'
 import { launchPathInEditor, readAvailableEditors } from './native-editor-launcher'
 import { launchPathInTerminal } from './native-terminal-launcher'
 import type { QuitGuard } from './quit-guard'
+import { isDesktopServerProcessManaged, startServer, stopServer } from './server-process'
 import type { DesktopUpdateManager, DesktopUpdateStatus } from './update-manager'
 import type { TearoffSurfaceRoute, WindowManager } from './window-manager'
 import type { CaptionButtonRectsInput } from './windows-caption-buttons'
@@ -79,6 +82,11 @@ const DEFAULT_PRIVACY_SENSITIVE_APP_BUNDLE_IDS = [
   'com.agilebits.onepassword7',
   'com.bitwarden.desktop',
 ]
+
+function hasFactoryResetStorageOverrides(): boolean {
+  return ['CRADLE_DB_PATH', 'CRADLE_LOG_FILE', 'CRADLE_CREDENTIAL_SECRET']
+    .some(name => !!process.env[name]?.trim())
+}
 
 const DEFAULT_PRIVACY_SENSITIVE_TITLE_PATTERNS = [
   'password',
@@ -264,23 +272,88 @@ class NativeService extends IpcService {
   @IpcMethod()
   async getCradleDataPaths(): Promise<{
     userDataPath: string
+    homePath: string
     serverDataPath: string
     databasePath: string
     serverLogPath: string
     serverDataSource: 'default' | 'custom'
+    canFactoryReset: boolean
     migration: ReturnType<typeof getDesktopDataMigrationStatus>
   }> {
     const userDataPath = app.getPath('userData')
     const state = getDesktopDataDirectoryState()
     const serverDataPath = state.serverDataRoot
+    const databaseOverride = process.env.CRADLE_DB_PATH?.trim()
+    const logOverride = process.env.CRADLE_LOG_FILE?.trim()
+    const migrationPhase = state.pendingMigration?.phase
+    const migrationInProgress = !!migrationPhase && migrationPhase !== 'completed' && migrationPhase !== 'failed'
+    const hasStorageOverrides = hasFactoryResetStorageOverrides()
     return {
       userDataPath,
+      homePath: app.getPath('home'),
       serverDataPath,
-      databasePath: join(serverDataPath, 'cradle.db'),
-      serverLogPath: join(serverDataPath, 'server.log'),
+      databasePath: databaseOverride ? resolve(databaseOverride) : join(serverDataPath, 'cradle.db'),
+      serverLogPath: logOverride ? resolve(logOverride) : join(serverDataPath, 'server.log'),
       serverDataSource: state.source,
+      canFactoryReset: isDesktopServerProcessManaged() && !migrationInProgress && !hasStorageOverrides && getDesktopDownloadCenter() !== null,
       migration: getDesktopDataMigrationStatus(),
     }
+  }
+
+  @IpcMethod()
+  async resetCradleToFactoryDefaults(confirmation: string): Promise<{ reset: true }> {
+    const state = getDesktopDataDirectoryState()
+    const requestRestart = nativeServicesContext?.requestDataRestart
+    const downloadCenter = getDesktopDownloadCenter()
+    const migrationPhase = state.pendingMigration?.phase
+    const migrationInProgress = !!migrationPhase && migrationPhase !== 'completed' && migrationPhase !== 'failed'
+    const hasStorageOverrides = hasFactoryResetStorageOverrides()
+    const available = isDesktopServerProcessManaged()
+      && !migrationInProgress
+      && !hasStorageOverrides
+      && downloadCenter !== null
+      && requestRestart !== undefined
+    const unavailableReason = !isDesktopServerProcessManaged()
+      ? 'Factory reset is only available for a Cradle-managed local server'
+      : migrationInProgress
+        ? 'Factory reset is unavailable while the Cradle data directory is migrating'
+        : hasStorageOverrides
+          ? 'Factory reset is unavailable when CRADLE_DB_PATH, CRADLE_LOG_FILE, or CRADLE_CREDENTIAL_SECRET overrides are configured'
+          : !downloadCenter
+            ? 'Factory reset is unavailable while the desktop download center is starting'
+            : !requestRestart
+              ? 'Desktop restart service is not initialized'
+              : undefined
+
+    return runCradleFactoryReset(confirmation, {
+      available,
+      unavailableReason,
+      pauseDownloads: async () => {
+        if (!downloadCenter) { throw new Error('Desktop download center is not initialized') }
+        await downloadCenter.resetAndPause()
+      },
+      resumeDownloads: () => downloadCenter?.resume(),
+      stopServer: async () => {
+        if (!isDesktopServerProcessManaged()) {
+          throw new Error('Factory reset requires a Cradle-managed server at shutdown')
+        }
+        await stopServer()
+      },
+      resetData: () => resetCradleOwnedDataFiles({
+        serverDataPath: state.serverDataRoot,
+        desktopDataPath: app.getPath('userData'),
+        homePath: app.getPath('home'),
+      }),
+      markStorageCleanupPending: () => markFactoryResetStorageCleanupPending(app.getPath('userData')),
+      clearRendererStorage: async () => {
+        await session.defaultSession.clearStorageData({
+          storages: ['cookies', 'localstorage', 'indexdb', 'serviceworkers', 'cachestorage'],
+        })
+        await session.defaultSession.clearCache()
+      },
+      startServer,
+      requestRestart: () => requestRestart?.('factory reset'),
+    })
   }
 
   @IpcMethod()

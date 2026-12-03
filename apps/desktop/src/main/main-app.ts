@@ -1,6 +1,6 @@
 import { join, resolve } from 'node:path'
 
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme, screen } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, screen, session } from 'electron'
 import windowStateKeeper from 'electron-window-state'
 
 import type { DesktopServerBootstrapSnapshot, DesktopServerStatus } from '../shared/server-runtime'
@@ -46,6 +46,7 @@ import {
 } from './desktop-assets'
 import { DesktopDownloadCenterService } from './download-center'
 import { installExternalLinkPolicy } from './external-link-policy'
+import { completeFactoryResetStorageCleanup } from './factory-reset'
 import { initializeIpcDevtool } from './ipc-devtool'
 import { MacBridgeManager } from './mac-bridge-manager'
 import type { MacInputBareModifier } from './mac-bridge-protocol'
@@ -807,6 +808,12 @@ export async function startDesktopApp(): Promise<void> {
   app
     .whenReady()
     .then(async () => {
+      await completeFactoryResetStorageCleanup(app.getPath('userData'), async () => {
+        await session.defaultSession.clearStorageData({
+          storages: ['cookies', 'localstorage', 'indexdb', 'serviceworkers', 'cachestorage'],
+        })
+        await session.defaultSession.clearCache()
+      })
       // Begin navigating the renderer before disk-bound recovery work. The
       // renderer remains on its static shell until the server publishes ready.
       mainWindow = await createMainWindow()

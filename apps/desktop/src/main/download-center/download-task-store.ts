@@ -149,6 +149,12 @@ export class DesktopDownloadTaskStore {
     await this.write()
   }
 
+  async reset(): Promise<void> {
+    this.assertInitialized()
+    this.records.clear()
+    await this.write()
+  }
+
   private assertInitialized(): void {
     if (!this.initialized) { throw new Error('DesktopDownloadTaskStore.load() must complete before use.') }
   }
