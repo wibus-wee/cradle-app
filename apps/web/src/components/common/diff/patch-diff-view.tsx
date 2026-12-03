@@ -56,7 +56,7 @@ export const PatchDiffView = forwardRef<PatchDiffViewHandle, PatchDiffViewProps>
         options={options}
         className={cn(
           'min-h-0 overflow-auto overscroll-contain [overflow-anchor:none]',
-          '[--diffs-font-size:11px] [--diffs-line-height:18px]',
+          '[--diffs-font-size:11px] [--diffs-line-height:18px] [--diffs-font-family:var(--font-mono)]',
           className,
         )}
       />

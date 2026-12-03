@@ -63,7 +63,7 @@ export function MessageBubbleActionsView({
   return (
     <div
       className={cn(
-        'mt-1 flex items-center gap-0.5 opacity-0 translate-y-0.5 group-hover:opacity-100 group-hover:translate-y-0 transition-[opacity,transform] duration-150',
+        'mt-1 flex items-center gap-0.5 opacity-0 translate-y-0.5 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-[opacity,transform] duration-150',
         isUser && 'justify-end',
         forceVisible && 'opacity-100 translate-y-0',
       )}

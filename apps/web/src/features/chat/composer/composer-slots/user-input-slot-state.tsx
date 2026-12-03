@@ -1,5 +1,6 @@
 import { QuestionLine as CircleHelpIcon } from '@mingcute/react'
 import { useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 
 import { cn } from '~/lib/cn'
 
@@ -18,6 +19,7 @@ export function UserInputSlotState({
   sessionId: string
   className?: string
 }) {
+  const { t } = useTranslation('chat')
   const queryClient = useQueryClient()
 
   const submit = async (answers: Record<string, string[]>) => {
@@ -41,9 +43,9 @@ export function UserInputSlotState({
           aria-hidden="true"
         />
         <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
-          <span className="shrink-0 text-xs font-medium text-foreground/80">Ask user</span>
+          <span className="shrink-0 text-xs font-medium text-foreground/80">{t('userInput.askUser')}</span>
           <span className="min-w-0 truncate text-[11px] text-muted-foreground">
-            {state.questionCount === 1 ? '1 question' : `${state.questionCount} questions`}
+            {t('userInput.questionCount', { count: state.questionCount })}
           </span>
         </div>
       </div>

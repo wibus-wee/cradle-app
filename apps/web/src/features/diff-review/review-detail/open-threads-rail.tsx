@@ -124,7 +124,7 @@ export function OpenThreadsRail({
                         size="icon-xs"
                         onClick={() => onResolve(thread.id)}
                         disabled={resolvePending}
-                        className="absolute right-7 top-1.5 hidden size-5 rounded text-muted-foreground hover:bg-muted hover:text-foreground group-hover:flex"
+                        className="absolute right-7 top-1.5 flex size-5 rounded text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100"
                         aria-label="Resolve thread"
                         title="Resolve"
                       >
@@ -136,7 +136,7 @@ export function OpenThreadsRail({
                           variant="ghost"
                           size="sm"
                           onClick={() => onAskAgent(thread.id)}
-                          className="ml-8 mb-1 hidden h-auto rounded px-2 py-0.5 text-[11px] font-normal text-muted-foreground hover:bg-muted hover:text-foreground group-hover:inline-flex"
+                          className="ml-8 mb-1 inline-flex h-auto rounded px-2 py-0.5 text-[11px] font-normal text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100"
                         >
                           Ask agent
                         </Button>

@@ -59,7 +59,7 @@ export function WorkspaceSessionGroupSectionView({
           <ChevronDownIcon
             className={
               expanded
-                ? 'size-3.5 shrink-0 text-muted-foreground'
+                ? 'size-3.5 shrink-0 text-muted-foreground transition-transform'
                 : 'size-3.5 -rotate-90 shrink-0 text-muted-foreground transition-transform'
             }
             aria-hidden="true"

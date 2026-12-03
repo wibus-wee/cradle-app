@@ -167,7 +167,7 @@ export function ReviewFileRail({
           </button>
         )}
         <span data-rv-num className="shrink-0 text-[11px] text-[var(--rv-fg-subtle)]">
-          {matched.length}
+          {query.trim() ? `${matched.length}/${files.length}` : files.length}
         </span>
       </div>
 
@@ -239,32 +239,54 @@ export function ReviewFileRail({
                         {basename(file.path)}
                       </button>
 
-                      {!file.isBinary && (
-                        <ChangeBar
-                          additions={file.additions}
-                          deletions={file.deletions}
-                          className="shrink-0 opacity-70 group-hover/file:opacity-0"
-                        />
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => onToggleViewed(file)}
-                        aria-pressed={file.isViewed}
-                        title={file.isViewed ? 'Mark as not viewed' : 'Mark as viewed'}
-                        className={cn(
-                          'absolute right-2 inline-flex size-[15px] shrink-0 items-center justify-center rounded-[3px]',
-                          'border transition-colors duration-100',
-                          file.isViewed
-                            ? 'border-[var(--rv-accent)] bg-[var(--rv-accent)] text-[var(--rv-accent-fg)]'
-                            : cn(
-                                'border-[var(--rv-edge)] text-transparent opacity-0',
-                                'group-hover/file:opacity-100 hover:border-[var(--rv-fg-muted)]',
-                              ),
+                      {/* Trailing slot: the change bar at rest, the viewed
+                          toggle on hover/focus. Both live in the same reserved
+                          space in flex flow — nothing overlays anything, so
+                          the row's click target never collides with the action. */}
+                      <span className="relative ml-auto flex h-full w-9 shrink-0 items-center justify-end">
+                        {!file.isBinary && (
+                          <ChangeBar
+                            additions={file.additions}
+                            deletions={file.deletions}
+                            className="opacity-70 transition-opacity duration-100 group-hover/file:opacity-0 group-focus-within/file:opacity-0"
+                          />
                         )}
-                      >
-                        <CheckIcon className="size-2.5" aria-hidden />
-                      </button>
+
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            onToggleViewed(file)
+                          }}
+                          aria-pressed={file.isViewed}
+                          title={file.isViewed ? 'Mark as not viewed' : 'Mark as viewed'}
+                          className={cn(
+                            'absolute right-0 inline-flex size-[22px] items-center justify-center rounded-[4px] p-0.5',
+                            'transition-opacity duration-100',
+                            'focus-visible:outline-2 focus-visible:outline-[var(--rv-accent)]',
+                            file.isViewed
+                              ? 'text-[var(--rv-accent)]'
+                              : cn(
+                                  'text-[var(--rv-fg-subtle)] opacity-0',
+                                  'group-hover/file:opacity-100',
+                                  'group-focus-within/file:opacity-100',
+                                  'focus-visible:opacity-100',
+                                  'hover:bg-[var(--rv-bg-active)] hover:text-[var(--rv-fg)]',
+                                ),
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              'inline-flex size-[15px] items-center justify-center rounded-[3px] border',
+                              file.isViewed
+                                ? 'border-[var(--rv-accent)] bg-[var(--rv-accent)] text-[var(--rv-accent-fg)]'
+                                : 'border-[var(--rv-edge)]',
+                            )}
+                          >
+                            <CheckIcon className="size-2.5" aria-hidden />
+                          </span>
+                        </button>
+                      </span>
                     </div>
                   </li>
                 )

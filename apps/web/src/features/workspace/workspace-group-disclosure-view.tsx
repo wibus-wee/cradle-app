@@ -32,6 +32,9 @@ import { isLocalWorkspace } from '~/features/workspace/types'
 import { cn } from '~/lib/cn'
 
 const WORKSPACE_HOVER_PREVIEW_DELAY_MS = 450
+// Exit grace period (hover-intent hysteresis): absorb small pointer slips
+// instead of collapsing the content out from under the user's cursor.
+const WORKSPACE_HOVER_PREVIEW_EXIT_DELAY_MS = 400
 
 export interface WorkspaceMenuAction {
   key: string
@@ -125,14 +128,21 @@ export function WorkspaceGroupDisclosureView({
   const { t } = useTranslation('workspace')
   const [hoverPreview, setHoverPreview] = useState(false)
   const hoverPreviewTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const hoverExitTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Once the pointer has moved into the expanded content, the user is
+  // reading or interacting with it; the preview must not auto-collapse.
+  const hoverEngagedRef = useRef(false)
 
   const clearHoverPreviewTimeout = useCallback(() => {
-    if (hoverPreviewTimeoutRef.current === null) {
-      return
+    if (hoverPreviewTimeoutRef.current !== null) {
+      clearTimeout(hoverPreviewTimeoutRef.current)
+      hoverPreviewTimeoutRef.current = null
     }
 
-    clearTimeout(hoverPreviewTimeoutRef.current)
-    hoverPreviewTimeoutRef.current = null
+    if (hoverExitTimeoutRef.current !== null) {
+      clearTimeout(hoverExitTimeoutRef.current)
+      hoverExitTimeoutRef.current = null
+    }
   }, [])
 
   useEffect(() => {
@@ -145,13 +155,27 @@ export function WorkspaceGroupDisclosureView({
   }, [clearHoverPreviewTimeout, expanded])
 
   const handlePointerEnter = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== 'mouse' || expanded || hoverPreview) {
+    if (event.pointerType !== 'mouse') {
+      return
+    }
+
+    if (hoverExitTimeoutRef.current !== null) {
+      clearTimeout(hoverExitTimeoutRef.current)
+      hoverExitTimeoutRef.current = null
+    }
+
+    if (expanded || hoverPreview) {
+      return
+    }
+
+    if (hoverPreviewTimeoutRef.current !== null) {
       return
     }
 
     clearHoverPreviewTimeout()
     hoverPreviewTimeoutRef.current = setTimeout(() => {
       hoverPreviewTimeoutRef.current = null
+      hoverEngagedRef.current = false
       setHoverPreview(true)
     }, WORKSPACE_HOVER_PREVIEW_DELAY_MS)
   }
@@ -161,8 +185,27 @@ export function WorkspaceGroupDisclosureView({
       return
     }
 
-    clearHoverPreviewTimeout()
-    setHoverPreview(false)
+    if (hoverPreviewTimeoutRef.current !== null) {
+      clearHoverPreviewTimeout()
+      return
+    }
+
+    if (!hoverPreview) {
+      return
+    }
+
+    hoverExitTimeoutRef.current = setTimeout(() => {
+      hoverExitTimeoutRef.current = null
+      if (!hoverEngagedRef.current) {
+        setHoverPreview(false)
+      }
+    }, WORKSPACE_HOVER_PREVIEW_EXIT_DELAY_MS)
+  }
+
+  const handleChildrenPointerEnter = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse' && hoverPreview) {
+      hoverEngagedRef.current = true
+    }
   }
 
   const toggleExpanded = (event: MouseEvent<HTMLButtonElement>) => {
@@ -250,7 +293,7 @@ export function WorkspaceGroupDisclosureView({
             <Button
               variant="ghost"
               size="icon-xs"
-              className="-mr-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+              className="-mr-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
               onClick={event => event.stopPropagation()}
               aria-label={t('workspace.aria.menu')}
               data-testid={`workspace-menu-trigger-${workspace.id}`}
@@ -288,6 +331,7 @@ export function WorkspaceGroupDisclosureView({
               className={cn(
                 hoverPreview && 'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-1 motion-safe:duration-150',
               )}
+              onPointerEnter={handleChildrenPointerEnter}
             >
               {children}
             </div>

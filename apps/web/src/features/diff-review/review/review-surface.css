@@ -109,6 +109,9 @@
   --diffs-bg-hover-override: color-mix(in srgb, var(--foreground) 4%, transparent);
   --diffs-bg-selection-override: color-mix(in srgb, var(--primary) 16%, transparent);
   --diffs-bg-selection-number-override: color-mix(in srgb, var(--primary) 22%, transparent);
+  /* Pierre renders inside a shadow root: font-family on the host cannot
+     pierce it, only --diffs-font-family crosses the boundary. */
+  --diffs-font-family: var(--rv-font-mono);
   font-family: var(--rv-font-mono);
   font-size: 12px;
   line-height: var(--rv-code-line-h);

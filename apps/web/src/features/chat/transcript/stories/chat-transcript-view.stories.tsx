@@ -25,12 +25,10 @@ function TranscriptScene({
 }: TranscriptSceneProps) {
   function renderMessage(message: UIMessage) {
     return (
-      <div className="py-2.5">
-        <MessageBubbleView
-          message={message}
-          isStreaming={message.id === streamingMessageId}
-        />
-      </div>
+      <MessageBubbleView
+        message={message}
+        isStreaming={message.id === streamingMessageId}
+      />
     )
   }
 

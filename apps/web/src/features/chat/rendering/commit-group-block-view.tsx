@@ -58,13 +58,13 @@ function CommitGroupFileRow({ file, fileLinks }: CommitGroupFileRowProps) {
         'transition-colors duration-150 ease-out hover:bg-accent/40',
       )}
     >
-      <WorkspaceFileIcon path={file} className="size-3.5" />
-      <span className="min-w-0 shrink-0 truncate font-mono text-foreground/85">
+      <WorkspaceFileIcon path={file} className="size-3.5 shrink-0" />
+      <span className="min-w-0 flex-1 truncate font-mono text-foreground/85">
         {fileLinks?.get(file) ?? name}
       </span>
       {directory
         ? (
-            <span className="min-w-0 flex-1 truncate text-right text-[10px] text-muted-foreground/45">
+            <span className="max-w-[40%] shrink-0 truncate text-right text-[10px] text-muted-foreground/45">
               {directory}
             </span>
           )

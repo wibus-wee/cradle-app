@@ -279,7 +279,7 @@ function ChatMinimapInner({
     }
 
   const scrollToKeyboardMessage = () => {
-    const anchor = anchors[uiState.hoverIdx ?? activeAnchorRef.current]
+    const anchor = anchors[activeAnchorRef.current]
     if (anchor) {
       onScrollToIndex(anchor.messageIndex)
     }
@@ -297,7 +297,7 @@ function ChatMinimapInner({
         type="button"
         variant="ghost"
         ref={containerRef}
-        aria-label="Chat minimap"
+        aria-label={getI18n().t('chat:minimap.ariaLabel')}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault()
@@ -388,7 +388,7 @@ function ChatMinimapHoverPreview({
           )}
         />
         <span className="text-[10px] font-medium text-muted-foreground">
-          {`User · #${index + 1}`}
+          {getI18n().t('chat:minimap.userMessageLabel', { index: index + 1 })}
         </span>
       </span>
       <span className="line-clamp-4 text-left text-xs/relaxed text-foreground">

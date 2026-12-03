@@ -263,7 +263,7 @@ function ReviewRow({ review, onOpen }: { review: CradleDiffReview, onOpen: () =>
                 <MetaItem className="text-[var(--rv-warn)]">
                   <span data-rv-num>
                     {openThreads}
-                    {openThreads === 1 ? ' unresolved' : ' unresolved'}
+                    {openThreads === 1 ? ' unresolved thread' : ' unresolved threads'}
                   </span>
                 </MetaItem>
               </>

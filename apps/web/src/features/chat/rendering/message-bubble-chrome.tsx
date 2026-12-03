@@ -42,11 +42,12 @@ export function ThinkingPlaceholder() {
 }
 
 export function GoalMessageLabel() {
+  const { t } = useTranslation('chat')
   return (
     <div className="mb-1 flex justify-end pr-1">
       <span className="inline-flex items-center gap-1 text-[10px] font-medium uppercase text-muted-foreground/60">
         <TargetIcon className="size-3" aria-hidden="true" />
-        Goal
+        {t('goal.label')}
       </span>
     </div>
   )
@@ -68,9 +69,10 @@ export function ExecutionPhaseFold({
   defaultOpen?: boolean
   durationMs?: number | null
 }) {
+  const { t } = useTranslation('chat')
   const [expanded, setExpanded] = useState(defaultOpen)
   const workedLabel = durationMs != null && durationMs >= 1000
-    ? `for ${formatShortDurationMs(durationMs)}`
+    ? t('folded.workedFor', { duration: formatShortDurationMs(durationMs) })
     : null
 
   return (
@@ -82,10 +84,10 @@ export function ExecutionPhaseFold({
         className={cn(
           'flex w-full min-w-0 items-baseline text-left',
           'text-sm leading-relaxed',
-          'cursor-default transition-opacity duration-[var(--duration-quick)] hover:opacity-80',
+          'cursor-pointer rounded-sm transition-opacity duration-[var(--duration-quick)] hover:bg-fill',
         )}
       >
-        <span className="text-[var(--text-secondary)]">Worked</span>
+        <span className="text-[var(--text-secondary)]">{t('folded.worked')}</span>
         {workedLabel && (
           <span className="ml-1 min-w-0 text-[var(--text-tertiary)]">{workedLabel}</span>
         )}

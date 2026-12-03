@@ -209,6 +209,12 @@ export function ReviewDetailPage({
       if (typing || event.metaKey || event.ctrlKey || event.altKey) {
         return
       }
+      // File navigation must not fire underneath an open overlay — the user
+      // is interacting with the popover, not the diff behind it.
+      const floatingOverlayOpen = document.querySelector('[data-radix-popper-content-wrapper], [role="dialog"]')
+      if (floatingOverlayOpen && event.key !== 'Escape') {
+        return
+      }
       if (event.key === 'Escape') {
         if (composerAnchor || selectedLineSelection) {
           event.preventDefault()

@@ -104,8 +104,12 @@ export function ChangeBar({ additions, deletions, className }: {
       aria-hidden
       className={cn('inline-flex h-[3px] w-9 overflow-hidden rounded-full bg-[var(--rv-bg-inset)]', className)}
     >
-      <span className="h-full bg-[var(--rv-add)]" style={{ width: `${addPercent}%` }} />
-      <span className="h-full flex-1 bg-[var(--rv-del)]" />
+      {total > 0 && (
+        <>
+          <span className="h-full bg-[var(--rv-add)]" style={{ width: `${addPercent}%` }} />
+          <span className="h-full flex-1 bg-[var(--rv-del)]" />
+        </>
+      )}
     </span>
   )
 }
