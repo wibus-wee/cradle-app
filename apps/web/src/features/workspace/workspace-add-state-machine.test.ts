@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import type { PostWorkspacesInspectDirectoryResponse } from '~/api-gen/types.gen'
-import { normalizeRepoKey, repoOriginDisplayLabel } from '~/lib/repo-identity'
+import {
+  normalizeRepoKey,
+  parseRepoKey,
+  repoDisplayNameFromKey,
+  repoOriginDisplayLabel,
+  workspaceRepoKey,
+} from '~/lib/repo-identity'
 
 import type { Workspace } from './types'
 import {
@@ -85,12 +91,41 @@ describe('workspace project identity', () => {
     )).toMatchObject({ kind: 'existing-project', workspaces: [existing] })
   })
 
+  it('does not match a single-label SSH alias across Nodes with unknown host identities', () => {
+    const remote = makeWorkspace('remote-copy', 'node-mac', 'git@code:team/app.git')
+
+    expect(resolveWorkspaceProjectState(
+      inspect({ gitIdentity: { originUrl: 'code:team/app.git' } }),
+      [remote],
+    )).toEqual({ kind: 'new-project' })
+  })
+
+  it('scopes alias keys by Node while keeping them parseable for same-Node grouping', () => {
+    const localAliasKey = workspaceRepoKey({ originUrl: 'code:team/app.git', nodeId: 'local' })!
+    const remoteAliasKey = workspaceRepoKey({ originUrl: 'git@code:team/app.git', nodeId: 'node-mac' })!
+
+    expect(localAliasKey).not.toBe(remoteAliasKey)
+    expect(workspaceRepoKey({ originUrl: 'git@code:team/app.git', nodeId: 'local' })).toBe(localAliasKey)
+    expect(workspaceRepoKey({ originUrl: 'SSH://git@code/team/app.git', nodeId: 'local' })).toBe(localAliasKey)
+    expect(parseRepoKey(localAliasKey)).toEqual({ host: 'code', owner: 'team', repo: 'app' })
+    expect(repoDisplayNameFromKey(localAliasKey)).toBe('app')
+  })
+
   it('keeps absolute and home-relative SCP origins distinct without breaking GitHub equivalents', () => {
     const absolute = normalizeRepoKey('git@code.example.com:/team/app.git')
     const homeRelative = normalizeRepoKey('git@code.example.com:team/app.git')
 
     expect(absolute).not.toBe(homeRelative)
     expect(normalizeRepoKey('git@github.com:wibus/cradle-app.git'))
+      .toBe(normalizeRepoKey('https://github.com/wibus/cradle-app.git'))
+  })
+
+  it('preserves path case for non-GitHub origins and folds GitHub path case', () => {
+    expect(normalizeRepoKey('https://Git.Example.com/Team/App.git')).toBe('git.example.com/Team/App')
+    expect(normalizeRepoKey('https://git.example.com/Team/App.git'))
+      .not
+      .toBe(normalizeRepoKey('https://git.example.com/team/app.git'))
+    expect(normalizeRepoKey('git@github.com:Wibus/Cradle-App.git'))
       .toBe(normalizeRepoKey('https://github.com/wibus/cradle-app.git'))
   })
 

@@ -143,12 +143,15 @@ function useNewChatPageOwner(
     : null
   const { data: nodes = [] } = useQuery({ ...getNodesOptions() })
 
-  // Git-backed workspaces with a parseable origin collapse into one merged
-  // repository entry per repo; other workspaces stay individual options.
+  // Git-backed workspaces with a parseable origin collapse into one repository
+  // entry; unresolved SSH aliases only group within their owning Node.
   const repoReplicasByKey = useMemo(() => {
     const byKey = new Map<string, typeof workspaces>()
     for (const workspace of workspaces) {
-      const key = workspaceRepoKey(workspace.gitIdentity)
+      const key = workspaceRepoKey({
+        ...workspace.gitIdentity,
+        nodeId: workspace.locator.nodeId,
+      })
       if (!key || !parseRepoKey(key)) {
         continue
       }
@@ -188,7 +191,10 @@ function useNewChatPageOwner(
     if (!selectedWorkspace) {
       return null
     }
-    const key = workspaceRepoKey(selectedWorkspace.gitIdentity)
+    const key = workspaceRepoKey({
+      ...selectedWorkspace.gitIdentity,
+      nodeId: selectedWorkspace.locator.nodeId,
+    })
     return key && repoReplicasByKey.has(key) ? key : null
   }, [repoReplicasByKey, selectedWorkspace])
 

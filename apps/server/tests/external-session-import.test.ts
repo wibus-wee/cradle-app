@@ -1,4 +1,13 @@
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -34,6 +43,7 @@ import type {
   ExternalSessionImportMessage,
   ExternalSessionSourceAdapter,
 } from '../src/modules/external-session-import/types'
+import * as Preferences from '../src/modules/preferences/service'
 import * as Workspace from '../src/modules/workspace/service'
 import { localWorkspaceLocator } from '../src/modules/workspace/workspace-locator'
 import { insertMessageFixtures } from './helpers/message-fixture'
@@ -41,6 +51,7 @@ import { insertMessageFixtures } from './helpers/message-fixture'
 const previous = {
   dataDir: process.env.CRADLE_DATA_DIR,
   secret: process.env.CRADLE_CREDENTIAL_SECRET,
+  multiWorkspaceRoot: process.env.CRADLE_MULTI_WORKSPACE_ROOT,
 }
 const tempDirectories: string[] = []
 
@@ -51,6 +62,7 @@ afterEach(() => {
   }
   restoreEnvironment('CRADLE_DATA_DIR', previous.dataDir)
   restoreEnvironment('CRADLE_CREDENTIAL_SECRET', previous.secret)
+  restoreEnvironment('CRADLE_MULTI_WORKSPACE_ROOT', previous.multiWorkspaceRoot)
 })
 
 describe('external session import', () => {
@@ -156,6 +168,118 @@ describe('external session import', () => {
       workspacePath: join(root, 'remote-old'),
       gitIdentity: { ...emptyGitIdentity(), originUrl: 'git@github.com:remote/only.git' },
     })).toMatchObject({ kind: 'create', reason: 'offline-historical-root' })
+  })
+
+  it('does not import a session into a case-different repository on a generic host', async () => {
+    activateTestDatabase()
+    const registeredPath = makeTempDirectory('cradle-import-case-registered-')
+    const importedPath = makeTempDirectory('cradle-import-case-imported-')
+    const registered = Workspace.create({
+      name: 'case-sensitive-repository',
+      locator: localWorkspaceLocator(registeredPath),
+      gitIdentity: { ...emptyGitIdentity(), originUrl: 'https://git.example.com/Team/App.git' },
+    })
+    const fixture = createMutableSource({ workspacePath: importedPath })
+    fixture.descriptor.gitIdentity = {
+      ...emptyGitIdentity(),
+      originUrl: 'https://git.example.com/team/app.git',
+    }
+
+    const scan = await scanExternalSessions({}, { adapters: [fixture.adapter] })
+    expect(scan.candidates[0]).toMatchObject({
+      workspacePlan: { reason: 'available-project-root', availability: 'available' },
+    })
+    const imported = await importExternalSessions({
+      scanId: scan.id,
+      candidateIds: [scan.candidates[0]!.candidateId],
+    }, { adapters: [fixture.adapter] })
+
+    expect(imported).toMatchObject({ imported: 1, errors: 0 })
+    expect(imported.items[0]?.workspaceId).not.toBe(registered.id)
+    expect(Workspace.get(imported.items[0]!.workspaceId!)?.locator.path).toBe(importedPath)
+  })
+
+  it('classifies recovered linked roots, preserves existing kinds, and rejects nesting or mismatched links', async () => {
+    activateTestDatabase()
+    const linkedRoot = createLinkedWorkspaceRoot('cradle-import-linked-root-')
+
+    const linkedFixture = createMutableSource({ workspacePath: linkedRoot })
+    const linkedScan = await scanExternalSessions({}, { adapters: [linkedFixture.adapter] })
+    const linkedImport = await importExternalSessions({
+      scanId: linkedScan.id,
+      candidateIds: [linkedScan.candidates[0]!.candidateId],
+    }, { adapters: [linkedFixture.adapter] })
+    const recoveredLinkedRoot = Workspace.get(linkedImport.items[0]!.workspaceId!)
+    expect(recoveredLinkedRoot).toMatchObject({
+      locator: { path: realpathSync(linkedRoot) },
+      multiFolder: true,
+    })
+
+    const multiWorkspaceRoot = makeTempDirectory('cradle-import-nested-root-')
+    process.env.CRADLE_MULTI_WORKSPACE_ROOT = multiWorkspaceRoot
+    const appPreferences = Preferences.getAppPreferencesSync()
+    await Preferences.setAppPreferences({
+      ...appPreferences,
+      featureFlags: { ...appPreferences.featureFlags, multiWorkspacePoc: true },
+    })
+    const ordinaryMemberPath = makeTempDirectory('cradle-import-nested-member-')
+    Workspace.create({ name: 'ordinary-member', locator: localWorkspaceLocator(ordinaryMemberPath) })
+    let nestingError: unknown
+    try {
+      Workspace.createMultiFolderWorkspace({
+        name: 'outer-linked-root',
+        folders: [
+          { name: 'recovered', path: recoveredLinkedRoot!.locator.path },
+          { name: 'ordinary', path: ordinaryMemberPath },
+        ],
+      })
+    }
+    catch (error) {
+      nestingError = error
+    }
+    expect(nestingError).toMatchObject({ code: 'multi_workspace_member_is_multi' })
+    expect(existsSync(join(multiWorkspaceRoot, 'outer-linked-root'))).toBe(false)
+
+    const explicitSingleRoot = createLinkedWorkspaceRoot('cradle-import-explicit-single-')
+    const explicitSingle = Workspace.create({
+      name: 'explicit-single',
+      locator: localWorkspaceLocator(explicitSingleRoot),
+      workspaceKind: 'single-folder',
+    })
+    const explicitFixture = createMutableSource({
+      workspacePath: explicitSingleRoot,
+      externalSessionId: 'explicit-single-session',
+    })
+    const explicitScan = await scanExternalSessions({}, { adapters: [explicitFixture.adapter] })
+    const explicitImport = await importExternalSessions({
+      scanId: explicitScan.id,
+      candidateIds: [explicitScan.candidates[0]!.candidateId],
+    }, { adapters: [explicitFixture.adapter] })
+    expect(explicitImport.items[0]?.workspaceId).toBe(explicitSingle.id)
+    expect(Workspace.get(explicitSingle.id)?.multiFolder).toBe(false)
+
+    const invalidRoot = makeTempDirectory('cradle-import-invalid-linked-root-')
+    const invalidFolders = [
+      { name: 'api', path: makeTempDirectory('cradle-import-invalid-member-a-') },
+      { name: 'web', path: makeTempDirectory('cradle-import-invalid-member-b-') },
+    ]
+    const wrongLinkTarget = makeTempDirectory('cradle-import-invalid-link-target-')
+    symlinkSync(wrongLinkTarget, join(invalidRoot, 'api'), process.platform === 'win32' ? 'junction' : 'dir')
+    writeFileSync(join(invalidRoot, 'cradle-workspace.json'), JSON.stringify({
+      name: 'invalid-root',
+      folders: invalidFolders,
+    }))
+    const invalidFixture = createMutableSource({ workspacePath: invalidRoot, externalSessionId: 'invalid-root-session' })
+    const invalidScan = await scanExternalSessions({}, { adapters: [invalidFixture.adapter] })
+    const invalidImport = await importExternalSessions({
+      scanId: invalidScan.id,
+      candidateIds: [invalidScan.candidates[0]!.candidateId],
+    }, { adapters: [invalidFixture.adapter] })
+
+    expect(Workspace.get(invalidImport.items[0]!.workspaceId!)).toMatchObject({
+      locator: { path: realpathSync(invalidRoot) },
+      multiFolder: false,
+    })
   })
 
   it('imports into one recovered Workspace, deduplicates, and relinks an offline Workspace', async () => {
@@ -405,6 +529,19 @@ function makeTempDirectory(prefix: string): string {
   const directory = mkdtempSync(join(tmpdir(), prefix))
   tempDirectories.push(directory)
   return directory
+}
+
+function createLinkedWorkspaceRoot(prefix: string): string {
+  const root = makeTempDirectory(prefix)
+  const folders = [
+    { name: 'api', path: makeTempDirectory(`${prefix}member-a-`) },
+    { name: 'web', path: makeTempDirectory(`${prefix}member-b-`) },
+  ]
+  for (const folder of folders) {
+    symlinkSync(folder.path, join(root, folder.name), process.platform === 'win32' ? 'junction' : 'dir')
+  }
+  writeFileSync(join(root, 'cradle-workspace.json'), JSON.stringify({ name: 'linked-root', folders }))
+  return root
 }
 
 function restoreEnvironment(name: string, value: string | undefined): void {

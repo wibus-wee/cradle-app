@@ -3,11 +3,17 @@ import { describe, expect, it } from 'vitest'
 import type { Workspace } from './types'
 import { findRepoShadows, groupWorkspacesByRepo } from './workspace-repo-clusters'
 
-function makeWorkspace(id: string, name: string, gitIdentity: Partial<Workspace['gitIdentity']> = {}, pinned = false): Workspace {
+function makeWorkspace(
+  id: string,
+  name: string,
+  gitIdentity: Partial<Workspace['gitIdentity']> = {},
+  pinned = false,
+  nodeId = 'local',
+): Workspace {
   return {
     id,
     name,
-    locator: { nodeId: 'local', path: `/tmp/${id}` },
+    locator: { nodeId, path: `/tmp/${nodeId}/${id}` },
     gitIdentity: gitIdentity as Workspace['gitIdentity'],
     identifier: id.toUpperCase().slice(0, 3),
     availability: 'available',
@@ -30,6 +36,21 @@ describe('groupWorkspacesByRepo', () => {
     expect(clusters[0]!.replicas.map(replica => replica.id)).toEqual(['b', 'a'])
     expect(clusters[0]!.name).toBe('cradle')
     expect(workspacesWithoutCluster.map(workspace => workspace.id)).toEqual(['c'])
+  })
+
+  it('groups unresolved SSH aliases on one Node but not across Nodes', () => {
+    const workspaces = [
+      makeWorkspace('local-a', 'app', { originUrl: 'code:team/app.git' }),
+      makeWorkspace('local-b', 'app-copy', { originUrl: 'git@code:team/app.git' }),
+      makeWorkspace('node-a', 'app', { originUrl: 'code:team/app.git' }, false, 'node-a'),
+      makeWorkspace('node-b', 'app', { originUrl: 'code:team/app.git' }, false, 'node-b'),
+    ]
+
+    const { clusters, workspacesWithoutCluster } = groupWorkspacesByRepo(workspaces)
+
+    expect(clusters).toHaveLength(1)
+    expect(clusters[0]?.replicas.map(workspace => workspace.id)).toEqual(['local-a', 'local-b'])
+    expect(workspacesWithoutCluster.map(workspace => workspace.id)).toEqual(['node-a', 'node-b'])
   })
 
   it('never groups workspaces without a git identity or single-copy repos', () => {

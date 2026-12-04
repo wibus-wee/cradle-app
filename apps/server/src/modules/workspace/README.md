@@ -27,13 +27,15 @@ Local records are probed directly. Remote projections ask the owning Node to rel
 
 `POST /workspaces/inspect-directory` performs a read-only, best-effort probe of the selected local directory. It reports the exact registered workspace locator, if one exists, and local Git metadata such as repository root and `origin` URL, with origin credentials and URL query/fragment values removed from the inspection response; it does not call GitHub or merge workspace records. A directory without a usable Git identity remains importable as a normal workspace.
 
-The Git origin is a grouping identity, not a workspace identity. Each workspace still owns its own node/path locator and sessions. The web client normalizes common origin URL forms to suggest when a selected directory is another location for an existing project; adding it creates a separate workspace rather than combining files or session data.
+The Git origin is a grouping identity, not a workspace identity. Each workspace still owns its own node/path locator and sessions. Origin keys lowercase hosts, preserve repository path case except for `github.com`, and historical matching remains same-node and unique after exact/containing-path checks. The web client normalizes common origin URL forms to suggest when a selected directory is another location for an existing project; adding it creates a separate workspace rather than combining files or session data.
 
 ## Workspace Kind Migration
 
 Migration `0070_workspace-kind` adds a nullable workspace kind. New ordinary registrations persist `single-folder`; Cradle-created linked roots persist `multi-folder`. Inspecting a registered path is read-only, and importing an already registered path returns its existing kind; Git identity backfill does not change it.
 
 Rows created before the migration have no saved kind, so their original explicit single- or multi-folder choice cannot be reconstructed. To preserve pre-migration behavior, local legacy rows continue to use `cradle-workspace.json` presence to infer multi-folder status. A legacy single-folder row with that file can therefore still appear as multi-folder; new persisted kinds take precedence over the file.
+
+Historical import only marks a newly recovered local workspace as multi-folder when its config parses, declares at least two folders, and every configured member path matches a symlink in the root. An already registered workspace keeps its persisted kind.
 
 ## Write Boundary
 

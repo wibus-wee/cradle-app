@@ -1480,7 +1480,10 @@ const WorkspaceSidebarBody = memo(
                     </WorkspaceRepoRowView>
                   )
                 }
-                const parts = parseRepoKey(workspaceRepoKey(item.workspace.gitIdentity))
+                const parts = parseRepoKey(workspaceRepoKey({
+                  ...item.workspace.gitIdentity,
+                  nodeId: item.workspace.locator.nodeId,
+                }))
                 return (
                   <WorkspaceGroup
                     key={item.workspace.id}

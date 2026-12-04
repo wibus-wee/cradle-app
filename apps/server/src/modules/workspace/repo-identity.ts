@@ -5,12 +5,16 @@ import simpleGit from 'simple-git'
 import type { WorkspaceGitIdentity } from './workspace-locator'
 
 const RE_SCP_LIKE = /^(?:[^@/]+@)?([^:/]+):(.+)$/
-const RE_PROTOCOL_PREFIX = /^(?:https?|ssh|git|git\+ssh):\/\//
+const RE_PROTOCOL_PREFIX = /^(?:https?|ssh|git|git\+ssh):\/\//i
 const RE_LOCAL_PATH = /^(?:\/|\.{1,2}(?:\/|$)|[a-z]:[\\/]|\\\\)/i
 function normalizeHostPath(host: string, pathname: string, preserveScpPathKind = false): string | null {
   const absoluteScpPath = preserveScpPathKind && pathname.startsWith('/')
   const path = pathname.replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '')
-  return host && path ? `${host}${absoluteScpPath ? '//' : '/'}${path}`.toLowerCase() : null
+  const normalizedHost = host.toLowerCase()
+  const normalizedPath = normalizedHost === 'github.com' ? path.toLowerCase() : path
+  return normalizedHost && normalizedPath
+    ? `${normalizedHost}${absoluteScpPath ? '//' : '/'}${normalizedPath}`
+    : null
 }
 
 /**

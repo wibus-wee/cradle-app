@@ -1,6 +1,7 @@
 import type { PostWorkspacesInspectDirectoryResponse } from '~/api-gen/types.gen'
 import type { Workspace } from '~/features/workspace/types'
-import { normalizeRepoKey } from '~/lib/repo-identity'
+import { LOCAL_WORKSPACE_NODE_ID } from '~/features/workspace/types'
+import { workspaceRepoKey } from '~/lib/repo-identity'
 
 export type WorkspaceProjectState
   = | { kind: 'new-project' }
@@ -66,13 +67,16 @@ export function resolveWorkspaceProjectState(
   }
 
   const originUrl = inspection.gitIdentity.originUrl
-  const repoKey = normalizeRepoKey(originUrl)
+  const repoKey = workspaceRepoKey({ originUrl, nodeId: LOCAL_WORKSPACE_NODE_ID })
   if (!repoKey || !originUrl) {
     return { kind: 'new-project' }
   }
 
   const replicas = workspaces.filter(
-    workspace => normalizeRepoKey(workspace.gitIdentity.originUrl) === repoKey,
+    workspace => workspaceRepoKey({
+      ...workspace.gitIdentity,
+      nodeId: workspace.locator.nodeId,
+    }) === repoKey,
   )
   return replicas.length > 0
     ? { kind: 'existing-project', originUrl, workspaces: [...replicas] }

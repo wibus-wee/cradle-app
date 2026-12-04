@@ -102,7 +102,7 @@ describe('mergeNodeWorkspaceInventories', () => {
     expect(entries[0].targets.map(target => target.nodeId)).toEqual(['node-a', 'node-b'])
   })
 
-  it('merges sanitized single-label SSH aliases across Nodes', () => {
+  it('keeps unresolved single-label SSH aliases scoped to their Node', () => {
     const entries = mergeNodeWorkspaceInventories(
       [
         {
@@ -111,14 +111,31 @@ describe('mergeNodeWorkspaceInventories', () => {
         },
         {
           node: nodeB,
-          workspaces: [{ id: 'wb', name: 'app', path: '/home/b/app', originUrl: 'git@code:team/app.git' }],
+          workspaces: [{ id: 'wb', name: 'app', path: '/home/b/app', originUrl: 'ssh://git@code/team/app.git' }],
         },
       ],
       [],
     )
 
+    expect(entries).toHaveLength(2)
+    expect(entries.map(entry => entry.targets[0]?.nodeId)).toEqual(['node-a', 'node-b'])
+    expect(entries[0]?.key).not.toBe(entries[1]?.key)
+  })
+
+  it('still groups unresolved SSH alias variants within one Node', () => {
+    const entries = mergeNodeWorkspaceInventories(
+      [{
+        node: nodeA,
+        workspaces: [
+          { id: 'wa', name: 'app', path: '/home/a/app', originUrl: 'code:team/app.git' },
+          { id: 'wb', name: 'app-copy', path: '/home/a/app-copy', originUrl: 'git@code:team/app.git' },
+        ],
+      }],
+      [],
+    )
+
     expect(entries).toHaveLength(1)
-    expect(entries[0].targets.map(target => target.nodeId)).toEqual(['node-a', 'node-b'])
+    expect(entries[0]?.targets.map(target => target.sourceWorkspaceId)).toEqual(['wa', 'wb'])
   })
 
   it('keeps absolute and home-relative SCP paths in separate entries', () => {

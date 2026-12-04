@@ -14,6 +14,22 @@ describe('normalizeRepoKey', () => {
     expect(normalizeRepoKey('https://GitHub.com/wibus/cradle-app')).toBe(expected)
     expect(normalizeRepoKey('ssh://git@github.com/wibus/cradle-app.git')).toBe(expected)
     expect(normalizeRepoKey('git@github.com:wibus/cradle-app/')).toBe(expected)
+    expect(normalizeRepoKey('git@github.com:Wibus/Cradle-App.git')).toBe(expected)
+  })
+
+  it('preserves repository path case for non-GitHub hosts', () => {
+    expect(normalizeRepoKey('https://Git.Example.com/Team/App.git'))
+      .toBe('git.example.com/Team/App')
+    expect(normalizeRepoKey('https://git.example.com/team/app.git'))
+      .toBe('git.example.com/team/app')
+    expect(normalizeRepoKey('https://git.example.com/Team/App.git'))
+      .not
+      .toBe(normalizeRepoKey('https://git.example.com/team/app.git'))
+    expect(normalizeRepoKey('ssh://git@git.example.com/Team/App.git'))
+      .not
+      .toBe(normalizeRepoKey('ssh://git@git.example.com/team/app.git'))
+    expect(normalizeRepoKey('SSH://git@Git.Example.com/Team/App.git'))
+      .toBe('git.example.com/Team/App')
   })
 
   it('keeps distinct repositories distinct', () => {

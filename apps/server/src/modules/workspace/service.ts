@@ -218,10 +218,12 @@ export function recoverHistoricalWorkspace(input: HistoricalWorkspaceEvidence): 
     return existing
   }
   try {
+    const workspaceKind = isCradleLinkedWorkspaceLocator(plan.locator) ? 'multi-folder' : undefined
     return create({
       name: plan.name,
       locator: plan.locator,
       gitIdentity: plan.gitIdentity,
+      workspaceKind,
     })
   }
   catch (error) {
@@ -245,6 +247,7 @@ export function recoverHistoricalWorkspaceInTransaction(
     name: plan.name,
     locator: plan.locator,
     gitIdentity: plan.gitIdentity,
+    workspaceKind: isCradleLinkedWorkspaceLocator(plan.locator) ? 'multi-folder' : undefined,
   })
 }
 
@@ -1143,6 +1146,29 @@ function isMultiFolderWorkspaceLocator(locator: WorkspaceLocator): boolean {
     return false
   }
   return existsSync(join(locator.path, MULTI_WORKSPACE_CONFIG_FILE))
+}
+
+function isCradleLinkedWorkspaceLocator(locator: WorkspaceLocator): boolean {
+  if (!isLocalWorkspaceLocator(locator)) {
+    return false
+  }
+
+  const configPath = join(locator.path, MULTI_WORKSPACE_CONFIG_FILE)
+  if (!existsSync(configPath)) {
+    return false
+  }
+
+  try {
+    const config = normalizeMultiFolderWorkspaceConfig(readMultiFolderWorkspaceConfig(configPath))
+    return config.folders.length >= 2 && config.folders.every((folder) => {
+      const linkPath = join(locator.path, folder.name)
+      return lstatSync(linkPath).isSymbolicLink()
+        && realpathSync(linkPath) === realpathSync(folder.path)
+    })
+  }
+  catch {
+    return false
+  }
 }
 
 function existingHistoricalWorkspacePlan(

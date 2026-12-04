@@ -89,7 +89,7 @@ export interface LocalWorkspaceLocation {
 }
 
 function workspaceMergeKey(summary: NodeWorkspaceSummary, nodeId: string): string {
-  const key = workspaceRepoKey(summary)
+  const key = workspaceRepoKey({ ...summary, nodeId })
   if (key) {
     return key
   }
