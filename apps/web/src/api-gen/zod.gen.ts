@@ -865,6 +865,10 @@ export const zDeleteSecretsByIdPath = z.object({
     id: z.string().min(1)
 });
 
+export const zDeleteSecretsByIdUnusedPath = z.object({
+    id: z.string().min(1)
+});
+
 export const zDeleteModelRegistryMappingsByModelIdPath = z.object({
     modelId: z.string().min(1)
 });

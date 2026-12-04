@@ -4,7 +4,7 @@
 
 This directory owns the executable user-journey inventory. The broader module and state-combination audit lives in [`../../COVERAGE.md`](../../COVERAGE.md). Retired scenarios live in `e2e/_archive/features/` and are not part of the active suite.
 
-The active suite contains 86 scenarios: 24 `@P0` smoke journeys and 62 `@P1` deeper journeys. Every scenario is tagged `@essence`, one priority, one runtime owner, and one stable `@CRADLE-*` ID.
+The active suite contains 87 scenarios: 25 `@P0` smoke journeys and 62 `@P1` deeper journeys. Every scenario is tagged `@essence`, one priority, one runtime owner, and one stable `@CRADLE-*` ID.
 
 | Feature | Stable IDs | Journey boundary |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ The active suite contains 86 scenarios: 24 `@P0` smoke journeys and 62 `@P1` dee
 | `context.feature` | `CRADLE-CONTEXT-001` | `@mention` filesystem context carried into the provider request |
 | `diff.feature` | `CRADLE-DIFF-001` | Real uncommitted diff review and external refresh |
 | `external-session-import.feature` | `CRADLE-IMPORT-001` | Read-only Claude history discovery, Cradle-owned import, reload persistence, and duplicate prevention |
-| `first-run.feature` | `CRADLE-FIRST-RUN-001` | Clean-install onboarding through first Claude reply |
+| `first-run.feature` | `CRADLE-FIRST-RUN-001`, `CRADLE-FIRST-RUN-002` | Clean-install onboarding, provider recovery, and first Claude reply |
 | `git.feature` | `CRADLE-GIT-001`, `002` | Header branch state, picker, create, and switch |
 | `issue-agent.feature` | `CRADLE-ISSUE-AGENT-001`–`004` | Delegation completion/rerun, active-run cancellation, isolated Work, and retained cancellation audit state |
 | `issue-bulk-actions.feature` | `CRADLE-ISSUE-BULK-001` | Multi-select priority and status updates, selection cleanup, and reload persistence |

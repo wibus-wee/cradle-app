@@ -42,3 +42,11 @@ export const secrets = new Elysia({
     params: SecretsModel.idParams,
     response: { 200: t.Object({ ok: t.Literal(true) }) },
   })
+  .delete('/:id/unused', ({ params }) => {
+    Secrets.removeSecretIfUnused(params.id)
+    return { ok: true as const }
+  }, {
+    detail: { summary: 'Discard a secret if no saved configuration references it' },
+    params: SecretsModel.idParams,
+    response: { 200: t.Object({ ok: t.Literal(true) }) },
+  })

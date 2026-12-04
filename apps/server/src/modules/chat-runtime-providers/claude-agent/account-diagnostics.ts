@@ -10,6 +10,7 @@ import * as Secrets from '../../secrets/service'
 import { removeCradleOwnedClaudeConfigDirFromEnv } from './runtime-context'
 import {
   applyClaudeAgentExecutableToQueryOptions,
+  resolveClaudeAgentCommandPath,
   trackClaudeManagedQuery,
 } from './runtime-executable'
 
@@ -56,6 +57,7 @@ export type ClaudeAgentAccountProbeQueryFactory = (input: Parameters<typeof quer
 interface ClaudeAgentAuthDiagnosticsDeps {
   resolveProviderTarget: typeof ProviderTargets.resolveProviderTarget
   readSecret: typeof Secrets.readSecret
+  resolveCommandPath: typeof resolveClaudeAgentCommandPath
   runCommand: (command: string, args: string[], env: NodeJS.ProcessEnv) => Promise<CommandResult>
   query: ClaudeAgentAccountProbeQueryFactory
 }
@@ -64,6 +66,7 @@ const DEFAULT_COMMAND_TIMEOUT_MS = 8_000
 const DEFAULT_CLAUDE_AUTH_DIAGNOSTICS_DEPS: ClaudeAgentAuthDiagnosticsDeps = {
   resolveProviderTarget: ProviderTargets.resolveProviderTarget,
   readSecret: Secrets.readSecret,
+  resolveCommandPath: resolveClaudeAgentCommandPath,
   runCommand: runCommandWithExecFile,
   query,
 }
@@ -156,15 +159,24 @@ async function readClaudeAiAuthDiagnostics(
 ): Promise<ClaudeAgentAuthDiagnostics> {
   const refreshedAt = Date.now()
   const env = buildClaudeOfficialDiagnosticsEnv()
+  const command = deps.resolveCommandPath({ env })
+  if (!command) {
+    return {
+      ...baseClaudeAiDiagnostics(target.providerTargetId, refreshedAt),
+      status: 'error',
+      available: false,
+      message: 'Claude Code runtime is not installed. Install it from Resources.',
+    }
+  }
 
-  const version = await runClaudeDiagnosticsCommand(['--version'], env, deps)
+  const version = await runClaudeDiagnosticsCommand(command, ['--version'], env, deps)
   if (version.outcome === 'failed') {
     return {
       ...baseClaudeAiDiagnostics(target.providerTargetId, refreshedAt),
       status: 'error',
       available: false,
       message: isMissingCommandError(version.error)
-        ? 'Claude Agent CLI (`claude`) is not installed or not on PATH.'
+        ? 'Claude Code executable not found. Check the runtime installation in Resources.'
         : `Failed to execute Claude Agent CLI health check: ${errorMessage(version.error)}.`,
     }
   }
@@ -183,7 +195,7 @@ async function readClaudeAiAuthDiagnostics(
   }
 
   const parsedVersion = parseGenericCliVersion(`${versionOutput.stdout}\n${versionOutput.stderr}`)
-  const auth = await runClaudeDiagnosticsCommand(['auth', 'status'], env, deps)
+  const auth = await runClaudeDiagnosticsCommand(command, ['auth', 'status'], env, deps)
   if (auth.outcome === 'failed') {
     return {
       ...baseClaudeAiDiagnostics(target.providerTargetId, refreshedAt),
@@ -270,6 +282,7 @@ function buildClaudeOfficialDiagnosticsEnv(): NodeJS.ProcessEnv {
 }
 
 async function runClaudeDiagnosticsCommand(
+  command: string,
   args: string[],
   env: NodeJS.ProcessEnv,
   deps: ClaudeAgentAuthDiagnosticsDeps,
@@ -278,7 +291,7 @@ async function runClaudeDiagnosticsCommand(
   | { outcome: 'failed', error: Error }
 > {
   try {
-    return { outcome: 'completed', result: await deps.runCommand('claude', args, env) }
+    return { outcome: 'completed', result: await deps.runCommand(command, args, env) }
   }
   catch (error) {
     return { outcome: 'failed', error: error instanceof Error ? error : new Error(String(error)) }

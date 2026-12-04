@@ -194,6 +194,16 @@ export function requireClaudeAgentExecutable(
   return executable
 }
 
+export function resolveClaudeAgentCommandPath(
+  input: Parameters<typeof resolveClaudeAgentExecutable>[0] = {},
+): string | null {
+  const runtime = resolveClaudeAgentExecutable(input)
+  if (!runtime) {
+    return null
+  }
+  return runtime.path ?? input.sdkBundledPath ?? resolveSdkBundledClaudePath(input)
+}
+
 /**
  * Apply executable resolution onto SDK query options: sets
  * `pathToClaudeCodeExecutable` for configured/managed/PATH sources and leaves

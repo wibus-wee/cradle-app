@@ -154,9 +154,9 @@ describe('claude agent auth diagnostics', () => {
           authLabel: 'Claude Max Subscription',
           version: '1.2.3',
         } satisfies Partial<ClaudeAgentAuthDiagnostics>)
-        expect(runCommand.mock.calls.map(call => call[1])).toEqual([
-          ['--version'],
-          ['auth', 'status'],
+        expect(runCommand.mock.calls.map(([command, args]) => [command, args])).toEqual([
+          ['/test/managed/claude', ['--version']],
+          ['/test/managed/claude', ['auth', 'status']],
         ])
       }
       finally {
@@ -224,6 +224,23 @@ describe('claude agent auth diagnostics', () => {
     })
   })
 
+  it('reports verification unavailable when no Claude Code runtime resolves', async () => {
+    const runCommand = vi.fn()
+    const diagnostics = await readClaudeAgentAuthDiagnostics({
+      providerTargetId: 'claude-missing-runtime',
+    }, createDiagnosticsDeps({
+      providerTargetId: 'claude-missing-runtime',
+      providerKind: 'anthropic',
+      config: { authMode: 'claudeAi' },
+      credentialRef: null,
+      resolveCommandPath: () => null,
+      runCommand,
+    }))
+
+    expect(diagnostics).toMatchObject({ available: false, authStatus: 'unknown' })
+    expect(runCommand).not.toHaveBeenCalled()
+  })
+
   it('falls back to SDK account metadata when auth status omits subscription type', async () => {
     await withTempCradleDataDir(async () => {
       const query = vi.fn(() => createAccountQuery({
@@ -273,6 +290,7 @@ function createDiagnosticsDeps(input: {
   config: Record<string, unknown>
   credentialRef: string | null
   readSecret?: (secretRef: string) => string
+  resolveCommandPath?: () => string | null
   runCommand?: (command: string, args: string[], env: NodeJS.ProcessEnv) => Promise<{
     code: number
     stdout: string
@@ -283,6 +301,7 @@ function createDiagnosticsDeps(input: {
   return {
     resolveProviderTarget: () => createResolvedProviderTarget(input),
     readSecret: input.readSecret ?? (() => ''),
+    resolveCommandPath: input.resolveCommandPath ?? (() => '/test/managed/claude'),
     runCommand: input.runCommand ?? vi.fn(async () => ({ code: 0, stdout: '', stderr: '' })),
     query: input.query ?? vi.fn(() => createAccountQuery(null)),
   }

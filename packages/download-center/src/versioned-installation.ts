@@ -118,20 +118,24 @@ export function findExecutableOnPath(
   platform: NodeJS.Platform,
 ): string | null {
   const hasSeparator = command.includes('/') || command.includes('\\')
+  const isWindows = platform === 'win32'
+  const readEnv = (name: string) => env[name] ?? (isWindows
+    ? env[Object.keys(env).find(key => key.toUpperCase() === name) ?? name]
+    : undefined)
   const candidates = hasSeparator
     ? [path.resolve(command)]
-    : (env.PATH ?? '').split(path.delimiter).filter(Boolean).flatMap((directory) => {
-        if (platform !== 'win32') {
+    : (readEnv('PATH') ?? '').split(isWindows ? path.win32.delimiter : path.posix.delimiter).filter(Boolean).flatMap((directory) => {
+        if (!isWindows) {
           return [path.join(directory, command)]
         }
-        const extensions = (env.PATHEXT ?? '.EXE;.CMD;.BAT;.COM').split(';').filter(Boolean)
+        const extensions = (readEnv('PATHEXT') ?? '.EXE;.CMD;.BAT;.COM').split(';').filter(Boolean)
         return path.extname(command)
           ? [path.join(directory, command)]
           : extensions.map(extension => path.join(directory, `${command}${extension.toLowerCase()}`))
       })
   for (const candidate of candidates) {
     try {
-      accessSync(candidate, platform === 'win32' ? constants.F_OK : constants.X_OK)
+      accessSync(candidate, isWindows ? constants.F_OK : constants.X_OK)
       if (statSync(candidate).isFile()) {
         return path.resolve(candidate)
       }
