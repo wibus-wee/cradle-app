@@ -72,35 +72,30 @@ test('writes passed and failed Playwright interactions through the shared report
   assert.match(readFileSync(join(outputDir, 'e2e-performance.md'), 'utf8'), /the streamed response is visible/)
 })
 
-test('merges labeled Maestro command timings into the Mobile report', (t) => {
+test('reports repeated Maestro actions as one Mobile sample through the shared response', (t) => {
   const outputDir = mkdtempSync(join(tmpdir(), 'cradle-fabric-performance-'))
   const maestroRoot = mkdtempSync(join(tmpdir(), 'cradle-maestro-artifacts-'))
-  const commandsDir = join(maestroRoot, 'select-node', 'tests', 'run-1', 'select-node')
+  const commandsDir = join(maestroRoot, 'enroll-controller', 'tests', 'run-1', 'enroll-controller')
   mkdirSync(commandsDir, { recursive: true })
-  writeFileSync(join(commandsDir, 'commands.json'), JSON.stringify([
-    {
-      metadata: {
-        duration: 200,
-        evaluatedCommand: {
-          tapOnElement: { label: 'perf-action:select-node|select a Node' },
-        },
-        sequenceNumber: 0,
-        status: 'COMPLETED',
-        timestamp: 1_000,
-      },
+  const action = 'perf-action:enter-fabric-code|focus and enter the Fabric enrollment code'
+  const continuation = 'perf-continuation:enter-fabric-code'
+  const response = 'the request access action is enabled'
+  const entries = [
+    [1_000, 100, 'tapOnElement', action],
+    [1_100, 200, 'inputTextCommand', continuation],
+    [1_500, 100, 'tapOnElement', action],
+    [1_600, 200, 'inputTextCommand', continuation],
+    [1_900, 300, 'assertConditionCommand', `perf-response:enter-fabric-code|${response}`],
+  ].map(([timestamp, duration, type, label], sequenceNumber) => ({
+    metadata: {
+      duration,
+      evaluatedCommand: { [type]: { label } },
+      sequenceNumber,
+      status: 'COMPLETED',
+      timestamp,
     },
-    {
-      metadata: {
-        duration: 300,
-        evaluatedCommand: {
-          assertConditionCommand: { label: 'perf-response:select-node|Node Workspaces are visible' },
-        },
-        sequenceNumber: 1,
-        status: 'COMPLETED',
-        timestamp: 1_200,
-      },
-    },
-  ]))
+  }))
+  writeFileSync(join(commandsDir, 'commands.json'), JSON.stringify(entries))
   const previousMobile = process.env.CRADLE_E2E_MOBILE_IOS
   const previousArtifacts = process.env.CRADLE_E2E_MOBILE_ARTIFACTS_DIR
   process.env.CRADLE_E2E_MOBILE_IOS = '1'
@@ -127,10 +122,14 @@ test('merges labeled Maestro command timings into the Mobile report', (t) => {
 
   const report = JSON.parse(readFileSync(join(outputDir, 'e2e-performance.json'), 'utf8'))
   assert.equal(report.summary.interactions, 1)
-  assert.equal(report.interactions[0].scenario, 'select-node')
-  assert.equal(report.interactions[0].durationMs, 500)
+  assert.equal(report.interactions[0].scenario, 'enroll-controller')
+  assert.equal(report.interactions[0].durationMs, 1_200)
   assert.equal(report.interactions[0].source, 'mobile-ios')
+  assert.equal(report.interactions[0].status, 'PASSED')
+  assert.equal(report.interactions[0].band, 'flow-breaking')
   assert.equal(report.interactions[0].responseBoundary, 'maestro-visible-assertion')
+  assert.deepEqual(report.interactions[0].responses, [response])
+  assert.match(readFileSync(join(outputDir, 'e2e-performance.md'), 'utf8'), /the request access action is enabled/)
 })
 
 test('rejects successful Fabric runs with missing interaction evidence', (t) => {
