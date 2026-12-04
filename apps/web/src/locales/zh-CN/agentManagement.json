@@ -195,7 +195,7 @@
   "runtime.selection.selected": "{{selectedCount}} selected",
   "runtime.setup.checking": "正在保存并测试…",
   "runtime.setup.claudeConnected": "已保存并确认 Claude.ai 登录",
-  "runtime.setup.claudeUnverified": "Provider 已保存，但尚未登录 Claude.ai。请运行 claude auth login 后重试。",
+  "runtime.setup.claudeUnverified": "Provider 已保存。请在 Claude Code 中登录 Claude.ai 后重试。",
   "runtime.setup.verificationUnavailable": "Provider 已保存。Cradle 无法在设置期间验证此连接。",
   "runtime.setup.connected": "已保存，连接耗时 {{latency}} 毫秒",
   "runtime.setup.keepUnverified": "保留未验证的配置",

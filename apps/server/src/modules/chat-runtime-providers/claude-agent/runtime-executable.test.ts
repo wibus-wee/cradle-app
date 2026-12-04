@@ -12,6 +12,7 @@ import {
   isManagedClaudeExecutablePath,
   prepareClaudeManagedPathForRemoval,
   readClaudeManagedExecutableLeaseCount,
+  resolveClaudeAgentCommandPath,
   resolveClaudeAgentExecutable,
   resolveClaudeManagedExecutablePath,
   trackClaudeManagedQuery,
@@ -88,6 +89,15 @@ describe('resolveClaudeAgentExecutable', () => {
     })).toThrowError(expect.objectContaining({
       code: 'claude_agent_runtime_not_installed',
     }) as AppError)
+  })
+
+  it('resolves a concrete CLI command for managed and bundled runtimes with an empty PATH', async () => {
+    const env = { PATH: '' }
+    const rootDir = tempRoot()
+    const managedPath = await writeManagedInstall(rootDir, '0.3.261')
+    expect(resolveClaudeAgentCommandPath({ env, rootDir, sdkBundledPath: '/sdk/claude' })).toBe(managedPath)
+    expect(resolveClaudeAgentCommandPath({ env, rootDir: tempRoot(), sdkBundledPath: '/sdk/claude' })).toBe('/sdk/claude')
+    expect(resolveClaudeAgentCommandPath({ env, rootDir: tempRoot(), sdkBundledPath: null })).toBeNull()
   })
 
   it('sets pathToClaudeCodeExecutable for concrete sources and leaves sdk-bundled unset', async () => {

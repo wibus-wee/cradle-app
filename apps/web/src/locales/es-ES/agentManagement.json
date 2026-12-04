@@ -195,7 +195,7 @@
   "runtime.selection.selected": "{{selectedCount}} selected",
   "runtime.setup.checking": "Guardando y probando la conexión…",
   "runtime.setup.claudeConnected": "Proveedor guardado y sesión iniciada en Claude.ai",
-  "runtime.setup.claudeUnverified": "Se ha guardado el proveedor, pero no has iniciado sesión en Claude.ai. Ejecuta claude auth login y vuelve a intentarlo.",
+  "runtime.setup.claudeUnverified": "Se ha guardado el proveedor. Inicia sesión en Claude.ai desde Claude Code y vuelve a intentarlo.",
   "runtime.setup.verificationUnavailable": "Se ha guardado el proveedor. Cradle no puede verificar la conexión durante la configuración.",
   "runtime.setup.connected": "Proveedor guardado. Conexión en {{latency}} ms",
   "runtime.setup.keepUnverified": "Conservar sin verificar",

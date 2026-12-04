@@ -195,7 +195,7 @@
   "runtime.selection.selected": "{{selectedCount}} selected",
   "runtime.setup.checking": "保存して接続をテストしています…",
   "runtime.setup.claudeConnected": "保存し、Claude.ai へのログインを確認しました",
-  "runtime.setup.claudeUnverified": "プロバイダーは保存されましたが、Claude.ai にログインしていません。claude auth login を実行して再試行してください。",
+  "runtime.setup.claudeUnverified": "プロバイダーを保存しました。Claude Code で Claude.ai にログインしてから再試行してください。",
   "runtime.setup.verificationUnavailable": "プロバイダーを保存しました。Cradle のセットアップ中は接続を確認できません。",
   "runtime.setup.connected": "保存しました。接続時間: {{latency}} ms",
   "runtime.setup.keepUnverified": "接続を確認せずに保持",

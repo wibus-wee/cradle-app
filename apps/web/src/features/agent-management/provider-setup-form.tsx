@@ -473,7 +473,7 @@ export function ProviderSetupForm({
             setStatus({ kind: 'connected', text: t('runtime.setup.claudeConnected') })
           }
           else if (data.authStatus === 'unauthenticated') {
-            setStatus({ kind: 'unverified', text: t('runtime.setup.claudeUnverified'), detail: data.message ?? undefined })
+            setStatus({ kind: 'unverified', text: t('runtime.setup.claudeUnverified') })
           }
           else {
             setStatus({ kind: 'verification-unavailable', text: t('runtime.setup.verificationUnavailable'), detail: data.message ?? undefined })
