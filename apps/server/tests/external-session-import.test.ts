@@ -135,6 +135,21 @@ describe('external session import', () => {
       workspace: { id: migratedWorkspace.id },
     })
 
+    const explicitPortWorkspace = Workspace.create({
+      name: 'explicit-port-checkout',
+      locator: localWorkspaceLocator(join(root, 'explicit-port-current')),
+      gitIdentity: { ...emptyGitIdentity(), originUrl: 'ssh://git@github.com:22/Team/App.git' },
+    })
+    expect(Workspace.planHistoricalWorkspace({
+      sourceHostId: 'local',
+      workspacePath: join(root, 'explicit-port-old'),
+      gitIdentity: { ...emptyGitIdentity(), originUrl: 'ssh://git@github.com:22/team/app.git' },
+    })).toMatchObject({
+      kind: 'existing',
+      reason: 'git-identity',
+      workspace: { id: explicitPortWorkspace.id },
+    })
+
     const exactWorkspace = Workspace.create({
       name: 'exact-path',
       locator: localWorkspaceLocator(join(root, 'exact')),

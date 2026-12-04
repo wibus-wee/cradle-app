@@ -15,6 +15,12 @@ describe('normalizeRepoKey', () => {
     expect(normalizeRepoKey('ssh://git@github.com/wibus/cradle-app.git')).toBe(expected)
     expect(normalizeRepoKey('git@github.com:wibus/cradle-app/')).toBe(expected)
     expect(normalizeRepoKey('git@github.com:Wibus/Cradle-App.git')).toBe(expected)
+    expect(normalizeRepoKey('ssh://git@github.com:22/Team/App.git')).toBe('github.com:22/team/app')
+    expect(normalizeRepoKey('ssh://git@github.com:22/team/app.git'))
+      .toBe('github.com:22/team/app')
+    expect(normalizeRepoKey('ssh://git@github.com:22/team/app.git'))
+      .not
+      .toBe(normalizeRepoKey('ssh://git@github.com:2222/team/app.git'))
   })
 
   it('preserves repository path case for non-GitHub hosts', () => {

@@ -127,6 +127,14 @@ describe('workspace project identity', () => {
       .toBe(normalizeRepoKey('https://git.example.com/team/app.git'))
     expect(normalizeRepoKey('git@github.com:Wibus/Cradle-App.git'))
       .toBe(normalizeRepoKey('https://github.com/wibus/cradle-app.git'))
+    const upperExplicitPortOrigin = 'ssh://git@github.com:22/Team/App.git'
+    const lowerExplicitPortOrigin = 'ssh://git@github.com:22/team/app.git'
+    expect(normalizeRepoKey(upperExplicitPortOrigin)).toBe('github.com:22/team/app')
+    expect(workspaceRepoKey({ originUrl: upperExplicitPortOrigin, nodeId: 'local' }))
+      .toBe(workspaceRepoKey({ originUrl: lowerExplicitPortOrigin, nodeId: 'node-mac' }))
+    expect(workspaceRepoKey({ originUrl: upperExplicitPortOrigin, nodeId: 'local' }))
+      .not
+      .toBe(workspaceRepoKey({ originUrl: 'ssh://git@github.com:2222/team/app.git', nodeId: 'node-mac' }))
   })
 
   it('prefers an exact mounted workspace over origin-level matching', () => {

@@ -3,11 +3,16 @@ const RE_PROTOCOL_PREFIX = /^(?:https?|ssh|git|git\+ssh):\/\//i
 const RE_SSH_PROTOCOL_PREFIX = /^(?:ssh|git\+ssh):\/\//i
 const RE_SINGLE_LABEL_HOST = /^[\w-]+$/
 const RE_LOCAL_PATH = /^(?:\/|\.{1,2}(?:\/|$)|[a-z]:[\\/]|\\\\)/i
-function normalizeHostPath(host: string, pathname: string, preserveScpPathKind = false): string | null {
+function normalizeHostPath(
+  host: string,
+  pathname: string,
+  preserveScpPathKind = false,
+  pathCaseInsensitiveHost = host,
+): string | null {
   const absoluteScpPath = preserveScpPathKind && pathname.startsWith('/')
   const path = pathname.replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '')
   const normalizedHost = host.toLowerCase()
-  const normalizedPath = normalizedHost === 'github.com' ? path.toLowerCase() : path
+  const normalizedPath = pathCaseInsensitiveHost.toLowerCase() === 'github.com' ? path.toLowerCase() : path
   return normalizedHost && normalizedPath
     ? `${normalizedHost}${absoluteScpPath ? '//' : '/'}${normalizedPath}`
     : null
@@ -37,7 +42,7 @@ export function normalizeRepoKey(originUrl: string | null | undefined): string |
   if (RE_PROTOCOL_PREFIX.test(trimmed)) {
     try {
       const parsed = new URL(trimmed)
-      return normalizeHostPath(parsed.host, parsed.pathname)
+      return normalizeHostPath(parsed.host, parsed.pathname, false, parsed.hostname)
     }
     catch {
       return null
