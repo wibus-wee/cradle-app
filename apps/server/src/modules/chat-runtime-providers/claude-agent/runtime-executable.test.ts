@@ -100,6 +100,19 @@ describe('resolveClaudeAgentExecutable', () => {
     expect(resolveClaudeAgentCommandPath({ env, rootDir: tempRoot(), sdkBundledPath: null })).toBeNull()
   })
 
+  it('resolves the Windows CLI from a mixed-case environment Path', async () => {
+    const binDir = tempRoot()
+    const executable = path.join(binDir, 'claude.exe')
+    await writeFile(executable, 'cli')
+
+    expect(resolveClaudeAgentCommandPath({
+      env: { Path: `${tempRoot()};${binDir}` },
+      platform: 'win32',
+      rootDir: tempRoot(),
+      sdkBundledPath: null,
+    })).toBe(executable)
+  })
+
   it('sets pathToClaudeCodeExecutable for concrete sources and leaves sdk-bundled unset', async () => {
     const rootDir = tempRoot()
     const managedPath = await writeManagedInstall(rootDir, '0.3.261')
