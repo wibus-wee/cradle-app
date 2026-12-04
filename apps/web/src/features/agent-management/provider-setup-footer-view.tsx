@@ -10,7 +10,7 @@ import { cn } from '~/lib/cn'
 
 export type ProviderSetupFeedback
   = | { kind: 'connected' | 'error' | 'info', text: string }
-    | { kind: 'unverified', text: string, detail?: string }
+    | { kind: 'unverified' | 'verification-unavailable', text: string, detail?: string }
 
 export function ProviderSetupFooterView({
   feedback,
@@ -28,10 +28,11 @@ export function ProviderSetupFooterView({
   submitLabel: string
   keepLabel: string
   keepDisabled: boolean
-  onSubmit: () => void
+  onSubmit?: () => void
   onKeepUnverified?: () => void
 }) {
   const positive = feedback?.kind === 'connected' || feedback?.kind === 'info'
+  const unavailable = feedback?.kind === 'verification-unavailable'
 
   return (
     <div className={cn(
@@ -44,10 +45,10 @@ export function ProviderSetupFooterView({
           <p
             data-testid="provider-status"
             data-status-ok={positive ? 'true' : 'false'}
-            title={feedback.kind === 'unverified' ? feedback.detail : undefined}
+            title={'detail' in feedback ? feedback.detail : undefined}
             className={cn(
               'flex items-start gap-1.5 text-[12px] font-medium text-pretty',
-              positive ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive',
+              positive ? 'text-emerald-600 dark:text-emerald-400' : unavailable ? 'text-muted-foreground' : 'text-destructive',
             )}
           >
             {positive
@@ -63,10 +64,12 @@ export function ProviderSetupFooterView({
             {keepLabel}
           </Button>
         )}
-        <Button type="button" data-testid="provider-submit" size="sm" onClick={onSubmit} disabled={submitDisabled}>
-          {busy ? <Spinner className="size-3" /> : <CheckIcon aria-hidden="true" />}
-          {submitLabel}
-        </Button>
+        {onSubmit && (
+          <Button type="button" data-testid="provider-submit" size="sm" onClick={onSubmit} disabled={submitDisabled}>
+            {busy ? <Spinner className="size-3" /> : <CheckIcon aria-hidden="true" />}
+            {submitLabel}
+          </Button>
+        )}
       </div>
     </div>
   )

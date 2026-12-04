@@ -1,7 +1,16 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from 'node:crypto'
 
-import { agentCredentials, providerExtensionBindings, providerTargets } from '@cradle/db'
-import { and, asc, eq } from 'drizzle-orm'
+import {
+  acpAgents,
+  agentCredentials,
+  chronicleMessageSources,
+  conversationBridgeConnections,
+  conversationBridgeConnectionSecrets,
+  fabricMembership,
+  providerExtensionBindings,
+  providerTargets,
+} from '@cradle/db'
+import { and, asc, eq, notExists, or, sql } from 'drizzle-orm'
 
 import { AppError } from '../../errors/app-error'
 import { db } from '../../infra'
@@ -358,6 +367,32 @@ export function updateSecretValue(id: string, secret: string): void {
 export function removeSecret(id: string): void {
   assertHostOwnsCredential(id)
   db().delete(agentCredentials).where(eq(agentCredentials.id, id)).run()
+}
+
+export function removeSecretIfUnused(id: string): void {
+  const d = db()
+  const reference = d.select({ found: sql`1` })
+  d.delete(agentCredentials).where(and(
+    eq(agentCredentials.id, id),
+    notExists(reference.from(providerTargets).where(eq(providerTargets.credentialRef, id))),
+    notExists(reference.from(providerExtensionBindings).where(eq(providerExtensionBindings.outputCredentialRef, id))),
+    notExists(reference.from(conversationBridgeConnectionSecrets).where(eq(conversationBridgeConnectionSecrets.secretRef, id))),
+    notExists(reference.from(conversationBridgeConnections).where(
+      sql`exists (select 1 from json_each(${conversationBridgeConnections.secretRefsJson}) where trim(value) = ${id})`,
+    )),
+    notExists(reference.from(acpAgents).where(
+      sql`exists (select 1 from json_each(${acpAgents.remoteHeadersSecretRefsJson}) where trim(value) = ${id})`,
+    )),
+    notExists(reference.from(chronicleMessageSources).where(or(
+      eq(chronicleMessageSources.botTokenRef, id),
+      sql`json_extract(${chronicleMessageSources.configJson}, '$.signingSecretRef') = ${id}`,
+    ))),
+    notExists(reference.from(fabricMembership).where(or(
+      eq(fabricMembership.ownerKeySecretId, id),
+      eq(fabricMembership.identityKeySecretId, id),
+      eq(fabricMembership.encryptionKeySecretId, id),
+    ))),
+  )).run()
 }
 
 export function listSecrets(): SecretMetadata[] {

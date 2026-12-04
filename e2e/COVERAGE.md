@@ -36,6 +36,7 @@ The highest-risk joins are lifecycle joins: a provider request may outlive a vie
 | State combination | Active scenario | What is proved |
 | --- | --- | --- |
 | Clean install × provider setup × workspace × first run | `CRADLE-FIRST-RUN-001` | Setup persistence reaches a real Claude reply |
+| Clean install × native sign-in without a probe | `CRADLE-FIRST-RUN-002` | Unverified Bedrock setup can be completed explicitly and survives reload |
 | Claude runtime × multi-turn context | `CRADLE-CHAT-001` | Context survives the first completed run |
 | Streaming × stop × next run × reload | `CRADLE-CHAT-002` | Abort returns Chat, sidebar, and composer to idle and allows recovery |
 | Provider failure × retry × reload | `CRADLE-CHAT-003` | Error state does not poison the next persisted turn |

@@ -73,6 +73,35 @@ export class FirstRunPage {
     await this.waitForSetupStep('github')
   }
 
+  async replaceProviderKey(apiKey: string): Promise<void> {
+    await this.page.getByTestId('provider-apikey').fill(apiKey)
+    await this.providerSubmit().click()
+  }
+
+  async createBedrockProvider(): Promise<void> {
+    await this.waitForSetupStep('provider')
+    await this.page.getByTestId('provider-preset-openai').click()
+    await this.page.getByTestId('provider-auth-mode-bedrockApiKey').click()
+    await this.page.getByTestId('provider-apikey').fill('e2e-bedrock-test-key')
+    await this.page.getByTestId('provider-bedrock-region').fill('us-east-1')
+    await this.providerSubmit().click()
+  }
+
+  async expectVerificationUnavailable(): Promise<void> {
+    await this.waitForSetupStep('provider')
+    await expect(this.page.getByTestId('provider-status')).toContainText(
+      'Cradle can’t verify the connection during setup.',
+      { timeout: TIMEOUT },
+    )
+    await expect(this.providerSubmit()).toHaveCount(0)
+    await expect(this.setupDialog().getByRole('button', { name: 'Keep without verification' })).toBeEnabled()
+  }
+
+  async keepUnverifiedProvider(): Promise<void> {
+    await this.setupDialog().getByRole('button', { name: 'Keep without verification' }).click()
+    await this.waitForSetupStep('github')
+  }
+
   async skipGithubAndFinish(): Promise<void> {
     await this.waitForSetupStep('github')
     await this.page.locator('[data-testid="first-run-github-continue"]').click()

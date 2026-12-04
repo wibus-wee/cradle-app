@@ -4702,6 +4702,26 @@ export type DeleteSecretsByIdResponses = {
 
 export type DeleteSecretsByIdResponse = DeleteSecretsByIdResponses[keyof DeleteSecretsByIdResponses];
 
+export type DeleteSecretsByIdUnusedData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/secrets/{id}/unused';
+};
+
+export type DeleteSecretsByIdUnusedResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        ok: boolean;
+    };
+};
+
+export type DeleteSecretsByIdUnusedResponse = DeleteSecretsByIdUnusedResponses[keyof DeleteSecretsByIdUnusedResponses];
+
 export type GetModelRegistryMappingsData = {
     body?: never;
     path?: never;

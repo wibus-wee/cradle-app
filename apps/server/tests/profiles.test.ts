@@ -174,6 +174,13 @@ describe('profiles capability', () => {
       ]))
       expect(JSON.stringify(secrets)).not.toContain('sk-test-abcdef')
 
+      const discardSecret = () => app!.handle(
+        new Request(`http://localhost/secrets/${secret.id}/unused`, { method: 'DELETE' }),
+      )
+      expect((await discardSecret()).status).toBe(200)
+      expect(await (await app.handle(new Request('http://localhost/secrets'))).json())
+        .toEqual(expect.arrayContaining([expect.objectContaining({ id: secret.id })]))
+
       const deleteProfile = await app.handle(
         new Request('http://localhost/profiles/profile-1', { method: 'DELETE' }),
       )
@@ -182,6 +189,11 @@ describe('profiles capability', () => {
 
       const afterDelete = await app.handle(new Request('http://localhost/profiles/profile-1'))
       expect(afterDelete.status).toBe(404)
+
+      expect((await discardSecret()).status).toBe(200)
+      expect(await (await app.handle(new Request('http://localhost/secrets'))).json())
+        .not
+.toEqual(expect.arrayContaining([expect.objectContaining({ id: secret.id })]))
 
       const removeSecret = await app.handle(
         new Request(`http://localhost/secrets/${secret.id}`, {

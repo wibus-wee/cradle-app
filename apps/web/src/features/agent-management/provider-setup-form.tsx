@@ -11,7 +11,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
-import { postSecrets } from '~/api-gen/sdk.gen'
+import { deleteSecretsByIdUnused, getProviderTargetsByProviderTargetIdAuthDiagnostics, postSecrets } from '~/api-gen/sdk.gen'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { Spinner } from '~/components/ui/spinner'
@@ -30,6 +30,7 @@ import {
   CODEX_AUTH_MODE_API_KEY,
   CODEX_AUTH_MODE_BEDROCK_API_KEY,
   CODEX_AUTH_MODE_CHATGPT,
+  CODEX_AUTH_MODE_PERSONAL_ACCESS_TOKEN,
   codexCredentialPlaceholder,
   codexSecretKindForAuthMode,
   normalizeCodexAuthMode,
@@ -57,6 +58,15 @@ interface PresetSetupFormValues {
 const SecretCreateResponseSchema = z.object({
   id: z.string().min(1),
 })
+
+async function discardUnusedSetupCredential(id: string) {
+  try {
+    await deleteSecretsByIdUnused({ path: { id }, throwOnError: true })
+  }
+  catch {
+    console.error('[ProviderSetup] could not discard an unused setup credential')
+  }
+}
 
 function universalEndpointDefaults(baseUrl: string): { openaiBaseUrl: string, anthropicBaseUrl: string } {
   const trimmed = baseUrl.trim().replace(/\/+$/, '')
@@ -158,7 +168,12 @@ export function ProviderSetupForm({
   const queryClient = useQueryClient()
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState<ProviderSetupFeedback | null>(null)
-  const [savedProvider, setSavedProvider] = useState<{ id: string, credentialRef: string | null, authMethodId: string } | null>(null)
+  const [savedProvider, setSavedProvider] = useState<{
+    id: string
+    credentialRef: string | null
+    ownedCredentialRef: string | null
+    authMethodId: string
+  } | null>(null)
   const [chatgptLoginId, setChatgptLoginId] = useState<string | null>(null)
   const [activeChatgptLogin, setActiveChatgptLogin] = useState<ChatgptCredentialLoginStart | null>(null)
   const [chatgptCredentialRef, setChatgptCredentialRef] = useState<string | null>(null)
@@ -203,6 +218,8 @@ export function ProviderSetupForm({
     ? normalizeClaudeAuthMode(selectedAuthMethodId)
     : CLAUDE_AUTH_MODE_API_KEY
   const claudeAiLogin = isClaudeProvider && claudeAuthMode === CLAUDE_AUTH_MODE_CLAUDE_AI
+  const nativeVerificationUnavailable = isOpenAiProvider
+    && (codexAuthMode === CODEX_AUTH_MODE_PERSONAL_ACCESS_TOKEN || codexAuthMode === CODEX_AUTH_MODE_BEDROCK_API_KEY)
   const profileId = savedProvider?.id ?? buildProfileId(name, preset.id)
   const connectionTest = useRunConnectionTest(profileId)
   const canSubmit = name.trim().length > 0
@@ -362,6 +379,7 @@ export function ProviderSetupForm({
     }
 
     setBusy(true)
+    let createdCredentialRef: string | null = null
     try {
       let credentialRef: string | null = selectedCodexAuthMode === CODEX_AUTH_MODE_CHATGPT
         ? chatgptCredentialRef
@@ -376,7 +394,8 @@ export function ProviderSetupForm({
             secret: credentialValue,
           },
         })
-        credentialRef = SecretCreateResponseSchema.parse(meta).id
+        createdCredentialRef = SecretCreateResponseSchema.parse(meta).id
+        credentialRef = createdCredentialRef
       }
 
       const config: Record<string, unknown> = { ...preset.defaults }
@@ -423,8 +442,48 @@ export function ProviderSetupForm({
           providerId,
         },
       })
-      setSavedProvider({ id: profileId, credentialRef, authMethodId: selectedAuthId })
+      const previousOwnedRef = savedProvider?.ownedCredentialRef
+      setSavedProvider({
+        id: profileId,
+        credentialRef,
+        ownedCredentialRef: createdCredentialRef ?? (credentialRef === previousOwnedRef ? credentialRef : null),
+        authMethodId: selectedAuthId,
+      })
       form.reset({ ...currentValues, values: { ...currentValues.values, apiKey: '' } })
+
+      if (previousOwnedRef && previousOwnedRef !== credentialRef) {
+        await discardUnusedSetupCredential(previousOwnedRef)
+      }
+
+      if (isOpenAiProvider && (
+        selectedCodexAuthMode === CODEX_AUTH_MODE_PERSONAL_ACCESS_TOKEN
+        || selectedCodexAuthMode === CODEX_AUTH_MODE_BEDROCK_API_KEY
+      )) {
+        setStatus({ kind: 'verification-unavailable', text: t('runtime.setup.verificationUnavailable') })
+        return
+      }
+
+      if (isClaudeProvider && selectedClaudeAuthMode === CLAUDE_AUTH_MODE_CLAUDE_AI) {
+        try {
+          const { data } = await getProviderTargetsByProviderTargetIdAuthDiagnostics({
+            path: { providerTargetId: profileId },
+            throwOnError: true,
+          })
+          if (data.authStatus === 'authenticated') {
+            setStatus({ kind: 'connected', text: t('runtime.setup.claudeConnected') })
+          }
+          else if (data.authStatus === 'unauthenticated') {
+            setStatus({ kind: 'unverified', text: t('runtime.setup.claudeUnverified'), detail: data.message ?? undefined })
+          }
+          else {
+            setStatus({ kind: 'verification-unavailable', text: t('runtime.setup.verificationUnavailable'), detail: data.message ?? undefined })
+          }
+        }
+        catch {
+          setStatus({ kind: 'verification-unavailable', text: t('runtime.setup.verificationUnavailable') })
+        }
+        return
+      }
 
       try {
         const result = await connectionTest.mutateAsync({
@@ -452,6 +511,9 @@ export function ProviderSetupForm({
       }
     }
     catch (err) {
+      if (createdCredentialRef) {
+        await discardUnusedSetupCredential(createdCredentialRef)
+      }
       setStatus({ kind: 'error', text: t('runtime.setup.saveFailed') })
       console.error('[ProviderSetup]', err)
     }
@@ -622,11 +684,17 @@ export function ProviderSetupForm({
         feedback={status}
         busy={busy}
         submitDisabled={!canSubmit || busy || connected}
-        submitLabel={busy ? t('runtime.setup.checking') : savedProvider ? t('runtime.setup.retry') : t('runtime.setup.save')}
+        submitLabel={busy && !nativeVerificationUnavailable
+          ? t('runtime.setup.checking')
+          : savedProvider && !nativeVerificationUnavailable ? t('runtime.setup.retry') : t('runtime.setup.save')}
         keepLabel={t('runtime.setup.keepUnverified')}
         keepDisabled={isDirty}
-        onSubmit={() => void handleConnect()}
-        onKeepUnverified={savedProvider && status?.kind === 'unverified' ? () => onComplete(savedProvider.id) : undefined}
+        onSubmit={nativeVerificationUnavailable && !isDirty && status?.kind === 'verification-unavailable'
+          ? undefined
+          : () => void handleConnect()}
+        onKeepUnverified={savedProvider && (status?.kind === 'unverified' || status?.kind === 'verification-unavailable')
+          ? () => onComplete(savedProvider.id)
+          : undefined}
       />
     </div>
   )
