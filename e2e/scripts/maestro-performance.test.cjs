@@ -79,10 +79,38 @@ test('retains failed retry attempts before the successful interaction', () => {
   ])
 })
 
+test('keeps a failed command within a repeated action visible after the response', () => {
+  const input = { flowName: 'enroll-controller', stableId: 'CRADLE-FABRIC-002' }
+  const entries = [
+    command(0, 1_000, 100, 'COMPLETED', 'tapOnElement', 'perf-action:enter-code|enter code'),
+    command(1, 1_100, 50, 'FAILED', 'inputTextCommand', 'perf-continuation:enter-code'),
+    command(2, 1_200, 100, 'COMPLETED', 'tapOnElement', 'perf-action:enter-code|enter code'),
+    command(3, 1_300, 50, 'COMPLETED', 'inputTextCommand', 'perf-continuation:enter-code'),
+  ]
+
+  const [interrupted] = parseMaestroCommandEntries(entries, input)
+  assert.equal(interrupted.status, 'FAILED')
+  assert.equal(interrupted.responseBoundary, 'maestro-interrupted')
+  assert.equal(interrupted.durationMs, 350)
+
+  const [answered] = parseMaestroCommandEntries([
+    ...entries,
+    command(4, 1_350, 150, 'COMPLETED', 'assertConditionCommand', 'perf-response:enter-code|code accepted'),
+  ], input)
+  assert.equal(answered.status, 'FAILED')
+  assert.equal(answered.responseBoundary, 'maestro-visible-assertion')
+  assert.equal(answered.durationMs, 500)
+})
+
 test('rejects overlapping or mismatched Maestro boundaries', () => {
   assert.throws(() => parseMaestroCommandEntries([
     command(0, 1_000, 10, 'COMPLETED', 'tapOnElement', 'perf-action:first|first action'),
     command(1, 1_010, 10, 'COMPLETED', 'tapOnElement', 'perf-action:second|second action'),
+  ], { flowName: 'invalid', stableId: 'CRADLE-FABRIC-002' }), /has no response/)
+
+  assert.throws(() => parseMaestroCommandEntries([
+    command(0, 1_000, 10, 'COMPLETED', 'tapOnElement', 'perf-action:first|first action'),
+    command(1, 1_010, 10, 'COMPLETED', 'tapOnElement', 'perf-action:first|different action'),
   ], { flowName: 'invalid', stableId: 'CRADLE-FABRIC-002' }), /has no response/)
 
   assert.throws(() => parseMaestroCommandEntries([

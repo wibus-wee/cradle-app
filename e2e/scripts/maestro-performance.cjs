@@ -71,6 +71,10 @@ function parseMaestroCommandEntries(entries, input) {
     const actionMatch = ACTION_LABEL.exec(label || '')
     if (actionMatch) {
       if (active) {
+        // Maestro can repeat the same labeled command inside a single action-to-response span.
+        if (active.id === actionMatch[1] && active.action === actionMatch[2]) {
+          continue
+        }
         throw new Error(`Maestro interaction ${active.id} has no response before ${actionMatch[1]} in ${input.flowName}.`)
       }
       active = {
