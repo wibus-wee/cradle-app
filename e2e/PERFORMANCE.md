@@ -34,9 +34,11 @@ response from raw click events:
   operation a `perf-action:<id>|<action>` label. Multi-command operations such
   as focusing an input before typing use `perf-continuation:<id>`. The final
   independently asserted response carries `perf-response:<id>|<response>`.
-  The parser uses Maestro's command timestamps from action start through
-  response completion. Unselected conditional branches and their runner wait
-  are excluded.
+  A loop that executes the same action label before that response extends the
+  open sample: timing starts at the first execution and includes any failed
+  commands. An action repeated after its response starts a separate sample.
+  The parser uses Maestro's command timestamps through response completion.
+  Unselected conditional branches and their runner wait are excluded.
 
 These are the authored user interaction boundaries in the E2E contracts. The
 Mobile contract test rejects an unlabeled launch, tap, or text entry and rejects
@@ -56,7 +58,7 @@ The report deliberately:
 
 - excludes hooks, fixtures, application build, simulator creation, topology
   startup, unselected Maestro branches, and Cucumber `Context` setup;
-- uses only the latest retry attempt so a recovered retry is not mixed with its failed predecessor;
+- uses only the latest Cucumber scenario retry so it is not mixed with its failed predecessor;
 - retains executed failures so timeout-heavy paths remain visible, while excluding skipped actions that never occurred;
 - groups repeated action definitions by stable `@CRADLE-*` scenario ID for baseline comparison;
 - labels and summarizes samples by `web`, `fabric-web`, or `mobile-ios` surface;
