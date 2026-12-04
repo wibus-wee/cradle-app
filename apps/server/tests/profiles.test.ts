@@ -191,9 +191,8 @@ describe('profiles capability', () => {
       expect(afterDelete.status).toBe(404)
 
       expect((await discardSecret()).status).toBe(200)
-      expect(await (await app.handle(new Request('http://localhost/secrets'))).json())
-        .not
-.toEqual(expect.arrayContaining([expect.objectContaining({ id: secret.id })]))
+      const afterDiscard = await app.handle(new Request('http://localhost/secrets'))
+      expect(await afterDiscard.json()).not.toContainEqual(expect.objectContaining({ id: secret.id }))
 
       const removeSecret = await app.handle(
         new Request(`http://localhost/secrets/${secret.id}`, {
