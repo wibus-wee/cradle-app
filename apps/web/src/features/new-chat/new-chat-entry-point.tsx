@@ -7,6 +7,7 @@ import { getNodesOptions } from '~/api-gen/@tanstack/react-query.gen'
 import { postSessions, postSessionsByIdIsolationStart } from '~/api-gen/sdk.gen'
 import type { PostSessionsData } from '~/api-gen/types.gen'
 import { useRegisterLayoutSlots } from '~/components/layout/use-layout-slots'
+import { toastManager } from '~/components/ui/toast'
 import { runtimeComposerUsesCollapsedInput, useRuntimeCatalog } from '~/features/agent-runtime/use-runtime-catalog'
 import { readBangCommand } from '~/features/chat/commands/bang-command'
 import { describeChatExecutionError } from '~/features/chat/commands/chat-execution-errors'
@@ -37,15 +38,18 @@ import {
 } from '~/features/session/use-session-isolation'
 import { getLocalWorkspacePath, isLocalWorkspace } from '~/features/workspace/types'
 import { useAddWorkspace, useWorkspaces, WORKSPACES_QUERY_KEY } from '~/features/workspace/use-workspace'
+import { WorkspaceProjectTransitionDialogView } from '~/features/workspace/workspace-project-transition-dialog-view'
+import { WorkspaceRecognitionDialogView } from '~/features/workspace/workspace-recognition-dialog-view'
 import { useNow } from '~/hooks/use-now'
 import { parseRepoKey, repoOwnerAvatarUrl, workspaceRepoKey } from '~/lib/repo-identity'
-import { openChatSession } from '~/navigation/navigation-commands'
+import { openChatSession, openWorkspaceDetail } from '~/navigation/navigation-commands'
 import { openTearoffChatSessionWindow } from '~/navigation/tearoff-surfaces'
 import { useNewChatStore } from '~/store/new-chat'
 
 import { NewChatMachineSelectorView } from './new-chat-machine-selector-view'
 import { NewChatQuickActionsView } from './new-chat-quick-actions-view'
 import { NewChatRecentSessionsView } from './new-chat-recent-sessions-view'
+import { buildNewChatMachineOptions, formatNewChatRepoOptionName } from './new-chat-selection-model'
 import { NewChatSurfaceView } from './new-chat-surface-view'
 import type { NewChatWorkspaceOption } from './new-chat-workspace-selector-view'
 import { NewChatWorkspaceSelectorView } from './new-chat-workspace-selector-view'
@@ -74,6 +78,7 @@ function useNewChatPageOwner(
   sessionGroupId: string | null = null,
 ) {
   const { t } = useTranslation('new-chat')
+  const { t: tWorkspace } = useTranslation('workspace')
   const issueIsolationContext = useIssueIsolationContext(issueId)
   const [isolationDialogOpen, setIsolationDialogOpen] = useState(false)
   const pendingSendRef = useRef<{
@@ -84,7 +89,18 @@ function useNewChatPageOwner(
     target: 'tab' | 'window'
   } | null>(null)
   const { workspaces, loading: workspacesLoading } = useWorkspaces()
-  const { addFromPicker, adding: addingWorkspace } = useAddWorkspace()
+  const {
+    addFromPicker,
+    adding: addingWorkspace,
+    recognition,
+    dismissRecognition,
+    projectPrompt,
+    dismissProjectPrompt,
+    addAsWorkspaceLocation,
+    openMountedWorkspace,
+    openAsCradleWorkspace,
+    addAsSingleFolder,
+  } = useAddWorkspace()
   const queryClient = useQueryClient()
 
   const [draft, setDraft] = useState('')
@@ -128,12 +144,15 @@ function useNewChatPageOwner(
     : null
   const { data: nodes = [] } = useQuery({ ...getNodesOptions() })
 
-  // Git-backed workspaces with a parseable origin collapse into one merged
-  // repository entry per repo; other workspaces stay individual options.
+  // Git-backed workspaces with a parseable origin collapse into one repository
+  // entry; unresolved SSH aliases only group within their owning Node.
   const repoReplicasByKey = useMemo(() => {
     const byKey = new Map<string, typeof workspaces>()
     for (const workspace of workspaces) {
-      const key = workspaceRepoKey(workspace.gitIdentity)
+      const key = workspaceRepoKey({
+        ...workspace.gitIdentity,
+        nodeId: workspace.locator.nodeId,
+      })
       if (!key || !parseRepoKey(key)) {
         continue
       }
@@ -155,9 +174,15 @@ function useNewChatPageOwner(
       for (const replica of replicas) {
         groupedWorkspaceIds.add(replica.id)
       }
+      const firstReplica = replicas[0]!
+      const nodeLabel = key.startsWith('node-origin:')
+        ? isLocalWorkspace(firstReplica)
+          ? t('machine.thisDevice')
+          : resolveNodeDisplayName(nodes, firstReplica.locator.nodeId) ?? firstReplica.locator.nodeId
+        : undefined
       options.push({
         id: `repo:${key}`,
-        name: `${parts.owner}/${parts.repo}`,
+        name: formatNewChatRepoOptionName(`${parts.owner}/${parts.repo}`, key, nodeLabel),
         repo: { owner: parts.owner, avatarUrl: repoOwnerAvatarUrl(parts) },
       })
     }
@@ -167,13 +192,16 @@ function useNewChatPageOwner(
       }
     }
     return options
-  }, [repoReplicasByKey, workspaces])
+  }, [nodes, repoReplicasByKey, t, workspaces])
 
   const selectedRepoKey = useMemo(() => {
     if (!selectedWorkspace) {
       return null
     }
-    const key = workspaceRepoKey(selectedWorkspace.gitIdentity)
+    const key = workspaceRepoKey({
+      ...selectedWorkspace.gitIdentity,
+      nodeId: selectedWorkspace.locator.nodeId,
+    })
     return key && repoReplicasByKey.has(key) ? key : null
   }, [repoReplicasByKey, selectedWorkspace])
 
@@ -191,16 +219,11 @@ function useNewChatPageOwner(
     if (!selectedRepoKey) {
       return []
     }
-    return (repoReplicasByKey.get(selectedRepoKey) ?? [])
-      .map(replica => ({
-        nodeId: replica.locator.nodeId,
-        label: isLocalWorkspace(replica)
-          ? t('machine.thisDevice')
-          : resolveNodeDisplayName(nodes, replica.locator.nodeId) ?? replica.locator.nodeId,
-        local: isLocalWorkspace(replica),
-      }))
-      .sort((left, right) =>
-        Number(right.local) - Number(left.local) || left.label.localeCompare(right.label))
+    return buildNewChatMachineOptions(
+      repoReplicasByKey.get(selectedRepoKey) ?? [],
+      t('machine.thisDevice'),
+      nodeId => resolveNodeDisplayName(nodes, nodeId) ?? nodeId,
+    )
   }, [nodes, repoReplicasByKey, selectedRepoKey, t])
 
   const handleSelectWorkspaceOption = useCallback((optionId: string | null) => {
@@ -215,12 +238,12 @@ function useNewChatPageOwner(
     setSelectedWorkspaceId(preferred?.id ?? null)
   }, [repoReplicasByKey])
 
-  const handleSelectMachine = useCallback((machineNodeId: string) => {
+  const handleSelectWorkspaceReplica = useCallback((workspaceId: string) => {
     if (!selectedRepoKey) {
       return
     }
     const replica = (repoReplicasByKey.get(selectedRepoKey) ?? [])
-      .find(candidate => candidate.locator.nodeId === machineNodeId)
+      .find(candidate => candidate.id === workspaceId)
     if (replica) {
       setSelectedWorkspaceId(replica.id)
     }
@@ -529,6 +552,45 @@ function useNewChatPageOwner(
     setIsolationDialogOpen(false)
   }, [])
 
+  const handleAddWorkspaceLocation = useCallback(async () => {
+    try {
+      await addAsWorkspaceLocation()
+    }
+    catch (error) {
+      toastManager.add({
+        type: 'error',
+        title: tWorkspace('workspace.toast.projectLocationAddFailed'),
+        description: error instanceof Error ? error.message : undefined,
+      })
+    }
+  }, [addAsWorkspaceLocation, tWorkspace])
+
+  const handleOpenAsCradleWorkspace = useCallback(async () => {
+    try {
+      await openAsCradleWorkspace()
+    }
+    catch (error) {
+      toastManager.add({
+        type: 'error',
+        title: tWorkspace('workspace.toast.recognitionOpenFailed'),
+        description: error instanceof Error ? error.message : undefined,
+      })
+    }
+  }, [openAsCradleWorkspace, tWorkspace])
+
+  const handleAddAsSingleFolder = useCallback(async () => {
+    try {
+      await addAsSingleFolder()
+    }
+    catch (error) {
+      toastManager.add({
+        type: 'error',
+        title: tWorkspace('workspace.toast.recognitionSingleFailed'),
+        description: error instanceof Error ? error.message : undefined,
+      })
+    }
+  }, [addAsSingleFolder, tWorkspace])
+
   const handleSend = useCallback((text: string, files: FileUIPart[], contextParts: ChatContextPart[], options: DraftChatComposerSubmitOptions) => {
     return handleSendToTarget(text, files, contextParts, options, 'tab')
   }, [handleSendToTarget])
@@ -566,11 +628,19 @@ function useNewChatPageOwner(
     selectedWorkspaceOption,
     machineOptions,
     handleSelectWorkspaceOption,
-    handleSelectMachine,
+    handleSelectWorkspaceReplica,
     setDraft,
     promptInputCollapsed,
     addFromPicker,
     addingWorkspace,
+    recognition,
+    dismissRecognition,
+    projectPrompt,
+    dismissProjectPrompt,
+    handleAddWorkspaceLocation,
+    openMountedWorkspace,
+    handleOpenAsCradleWorkspace,
+    handleAddAsSingleFolder,
     setSelectedWorkspaceId,
     t,
     quickActionKey,
@@ -624,10 +694,10 @@ function NewChatComposerCard({
         ? (
             <NewChatMachineSelectorView
               options={owner.machineOptions}
-              selectedNodeId={selectedWorkspace?.locator.nodeId ?? null}
+              selectedWorkspaceId={selectedWorkspace?.id ?? null}
               groupLabel={t('machine.group')}
               fallbackLabel={t('machine.thisDevice')}
-              onSelectMachine={owner.handleSelectMachine}
+              onSelectWorkspaceReplica={owner.handleSelectWorkspaceReplica}
             />
           )
         : null}
@@ -751,16 +821,45 @@ export function NewChatEntryPoint({
           )
         : null}
       dialog={(
-        <IssueIsolationStartDialog
-          open={owner.isolationDialogOpen}
-          groups={owner.issueIsolationGroups}
-          onOpenChange={(open) => {
-            if (!open) {
-              owner.dismissIsolationDialog()
-            }
-          }}
-          onConfirm={owner.handleIsolationDialogConfirm}
-        />
+        <>
+          <IssueIsolationStartDialog
+            open={owner.isolationDialogOpen}
+            groups={owner.issueIsolationGroups}
+            onOpenChange={(open) => {
+              if (!open) {
+                owner.dismissIsolationDialog()
+              }
+            }}
+            onConfirm={owner.handleIsolationDialogConfirm}
+          />
+          <WorkspaceProjectTransitionDialogView
+            prompt={owner.projectPrompt}
+            busy={owner.addingWorkspace}
+            onOpenChange={(open) => {
+              if (!open) {
+                owner.dismissProjectPrompt()
+              }
+            }}
+            onAddAsWorkspace={owner.handleAddWorkspaceLocation}
+            onOpenExistingWorkspace={(workspaceId) => {
+              if (!owner.openMountedWorkspace(workspaceId)) {
+                return
+              }
+              openWorkspaceDetail(workspaceId)
+            }}
+          />
+          <WorkspaceRecognitionDialogView
+            recognition={owner.recognition}
+            busy={owner.addingWorkspace}
+            onOpenChange={(open) => {
+              if (!open) {
+                owner.dismissRecognition()
+              }
+            }}
+            onOpenAsCradleWorkspace={owner.handleOpenAsCradleWorkspace}
+            onAddAsSingleFolder={owner.handleAddAsSingleFolder}
+          />
+        </>
       )}
     />
   )

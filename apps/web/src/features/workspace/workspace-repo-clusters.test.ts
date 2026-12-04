@@ -3,11 +3,17 @@ import { describe, expect, it } from 'vitest'
 import type { Workspace } from './types'
 import { findRepoShadows, groupWorkspacesByRepo } from './workspace-repo-clusters'
 
-function makeWorkspace(id: string, name: string, gitIdentity: Partial<Workspace['gitIdentity']> = {}, pinned = false): Workspace {
+function makeWorkspace(
+  id: string,
+  name: string,
+  gitIdentity: Partial<Workspace['gitIdentity']> = {},
+  pinned = false,
+  nodeId = 'local',
+): Workspace {
   return {
     id,
     name,
-    locator: { nodeId: 'local', path: `/tmp/${id}` },
+    locator: { nodeId, path: `/tmp/${nodeId}/${id}` },
     gitIdentity: gitIdentity as Workspace['gitIdentity'],
     identifier: id.toUpperCase().slice(0, 3),
     availability: 'available',
@@ -32,6 +38,21 @@ describe('groupWorkspacesByRepo', () => {
     expect(workspacesWithoutCluster.map(workspace => workspace.id)).toEqual(['c'])
   })
 
+  it('groups unresolved SSH aliases on one Node but not across Nodes', () => {
+    const workspaces = [
+      makeWorkspace('local-a', 'app', { originUrl: 'code:team/app.git' }),
+      makeWorkspace('local-b', 'app-copy', { originUrl: 'git@code:team/app.git' }),
+      makeWorkspace('node-a', 'app', { originUrl: 'code:team/app.git' }, false, 'node-a'),
+      makeWorkspace('node-b', 'app', { originUrl: 'code:team/app.git' }, false, 'node-b'),
+    ]
+
+    const { clusters, workspacesWithoutCluster } = groupWorkspacesByRepo(workspaces)
+
+    expect(clusters).toHaveLength(1)
+    expect(clusters[0]?.replicas.map(workspace => workspace.id)).toEqual(['local-a', 'local-b'])
+    expect(workspacesWithoutCluster.map(workspace => workspace.id)).toEqual(['node-a', 'node-b'])
+  })
+
   it('never groups workspaces without a git identity or single-copy repos', () => {
     const workspaces = [
       makeWorkspace('scratch', 'scratch'),
@@ -42,7 +63,7 @@ describe('groupWorkspacesByRepo', () => {
     expect(workspacesWithoutCluster).toHaveLength(2)
   })
 
-  it('falls back to repoRoot identity when origin is missing on both sides', () => {
+  it('does not treat repoRoot paths as cross-machine project identity', () => {
     const workspaces = [
       makeWorkspace('x', 'proj', { repoRoot: '/home/x/proj' }),
       makeWorkspace('y', 'proj', { repoRoot: '/home/y/proj' }),
@@ -55,8 +76,16 @@ describe('groupWorkspacesByRepo', () => {
       makeWorkspace('n', 'proj2', { repoRoot: '/data/proj' }),
     ]
     const grouped = groupWorkspacesByRepo(sameRoot)
-    expect(grouped.clusters).toHaveLength(1)
-    expect(grouped.clusters[0]!.name).toBe('proj')
+    expect(grouped.clusters).toHaveLength(0)
+    expect(grouped.workspacesWithoutCluster.map(workspace => workspace.id)).toEqual(['m', 'n'])
+  })
+
+  it('does not group file URLs or local paths as remote repository origins', () => {
+    const workspaces = [
+      makeWorkspace('file-url', 'repo', { originUrl: 'file:///data/repo' }),
+      makeWorkspace('absolute-path', 'repo', { originUrl: '/data/repo' }),
+    ]
+    expect(groupWorkspacesByRepo(workspaces).clusters).toHaveLength(0)
   })
 })
 

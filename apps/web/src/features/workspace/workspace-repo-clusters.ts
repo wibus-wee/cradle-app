@@ -9,7 +9,7 @@ import type { Workspace } from './types'
  * imports — the same functions drive Stories fixtures and tests.
  */
 
-/** Mounted workspace replicas of one repository across machines. */
+/** Mounted workspace replicas sharing a repository identity. */
 export interface WorkspaceRepoCluster {
   /** Stable key from `workspaceRepoKey` (only git-backed repos cluster). */
   key: string
@@ -33,7 +33,10 @@ export function groupWorkspacesByRepo(workspaces: readonly Workspace[]): Workspa
   const keysByWorkspaceId = new Map<string, string>()
   const replicasByKey = new Map<string, Workspace[]>()
   for (const workspace of workspaces) {
-    const key = workspaceRepoKey(workspace.gitIdentity)
+    const key = workspaceRepoKey({
+      ...workspace.gitIdentity,
+      nodeId: workspace.locator.nodeId,
+    })
     if (!key) {
       continue
     }

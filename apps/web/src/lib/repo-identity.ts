@@ -1,6 +1,22 @@
-const RE_SCP_LIKE = /^git@([^:/]+):/
-const RE_PROTOCOL_PREFIX = /^(?:https?|ssh|git|git\+ssh):\/\//
-const RE_USER_PREFIX = /^[\w.-]+@/
+const RE_SCP_LIKE = /^(?:[^@/]+@)?([^:/]+):(.+)$/
+const RE_PROTOCOL_PREFIX = /^(?:https?|ssh|git|git\+ssh):\/\//i
+const RE_SSH_PROTOCOL_PREFIX = /^(?:ssh|git\+ssh):\/\//i
+const RE_SINGLE_LABEL_HOST = /^[\w-]+$/
+const RE_LOCAL_PATH = /^(?:\/|\.{1,2}(?:\/|$)|[a-z]:[\\/]|\\\\)/i
+function normalizeHostPath(
+  host: string,
+  pathname: string,
+  preserveScpPathKind = false,
+  pathCaseInsensitiveHost = host,
+): string | null {
+  const absoluteScpPath = preserveScpPathKind && pathname.startsWith('/')
+  const path = pathname.replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '')
+  const normalizedHost = host.toLowerCase()
+  const normalizedPath = pathCaseInsensitiveHost.toLowerCase() === 'github.com' ? path.toLowerCase() : path
+  return normalizedHost && normalizedPath
+    ? `${normalizedHost}${absoluteScpPath ? '//' : '/'}${normalizedPath}`
+    : null
+}
 
 /**
  * Canonical cross-machine identity for a git repository.
@@ -20,28 +36,98 @@ export function normalizeRepoKey(originUrl: string | null | undefined): string |
   if (!trimmed) {
     return null
   }
-  const withoutProtocol = trimmed.replace(RE_PROTOCOL_PREFIX, '')
-  const withoutScp = withoutProtocol.replace(RE_SCP_LIKE, '$1/')
-  const withoutUser = withoutScp.replace(RE_USER_PREFIX, '')
-  const stripped = withoutUser.replace(/\/+$/, '').replace(/\.git$/i, '')
-  return stripped.toLowerCase() || null
+  if (/^file:/i.test(trimmed) || RE_LOCAL_PATH.test(trimmed)) {
+    return null
+  }
+  if (RE_PROTOCOL_PREFIX.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed)
+      return normalizeHostPath(parsed.host, parsed.pathname, false, parsed.hostname)
+    }
+    catch {
+      return null
+    }
+  }
+
+  const scpLike = trimmed.match(RE_SCP_LIKE)
+  if (scpLike) {
+    return normalizeHostPath(scpLike[1]!, scpLike[2]!, true)
+  }
+
+  return null
+}
+
+function isUnresolvedSshAlias(originUrl: string | null | undefined): boolean {
+  const trimmed = originUrl?.trim()
+  if (!trimmed) {
+    return false
+  }
+
+  let host: string | null = null
+  if (RE_SSH_PROTOCOL_PREFIX.test(trimmed)) {
+    try {
+      host = new URL(trimmed).hostname
+    }
+    catch {
+      return false
+    }
+  }
+  else if (!RE_PROTOCOL_PREFIX.test(trimmed)) {
+    host = trimmed.match(RE_SCP_LIKE)?.[1] ?? null
+  }
+
+  return Boolean(host && !host.includes('.') && RE_SINGLE_LABEL_HOST.test(host))
+}
+
+export function repoOriginDisplayLabel(originUrl: string | null | undefined): string | null {
+  const trimmed = originUrl?.trim()
+  if (!trimmed) {
+    return null
+  }
+  if (/^file:/i.test(trimmed) || RE_LOCAL_PATH.test(trimmed)) {
+    return null
+  }
+
+  const scpLike = trimmed.match(RE_SCP_LIKE)
+  if (scpLike && !RE_PROTOCOL_PREFIX.test(trimmed)) {
+    return normalizeHostPath(scpLike[1]!, scpLike[2]!, true)
+  }
+
+  try {
+    const parsed = new URL(trimmed)
+    return normalizeHostPath(parsed.host, parsed.pathname)
+  }
+  catch {
+    return null
+  }
 }
 
 /**
- * Stable grouping key for a git-backed workspace replica. Workspaces sharing a
- * key are replicas of the same repository across machines; workspaces without
- * any git identity can never be grouped (`null`).
+ * Stable grouping key for a git-backed workspace replica. Unresolved SSH
+ * aliases are scoped to their owning Node; local paths are never identities.
  */
 export function workspaceRepoKey(input: {
   originUrl?: string | null
-  repoRoot?: string | null
+  nodeId: string
 }): string | null {
   const origin = normalizeRepoKey(input.originUrl)
-  if (origin) {
-    return `origin:${origin}`
+  if (!origin) {
+    return null
   }
-  if (input.repoRoot?.trim()) {
-    return `repo:${input.repoRoot.trim().toLowerCase()}`
+  if (isUnresolvedSshAlias(input.originUrl)) {
+    return input.nodeId ? `node-origin:${encodeURIComponent(input.nodeId)}:${origin}` : null
+  }
+  return `origin:${origin}`
+}
+
+function originKeyFromWorkspaceKey(key: string): string | null {
+  if (key.startsWith('origin:')) {
+    return key.slice('origin:'.length)
+  }
+  if (key.startsWith('node-origin:')) {
+    const scopedKey = key.slice('node-origin:'.length)
+    const separator = scopedKey.indexOf(':')
+    return separator < 0 ? null : scopedKey.slice(separator + 1)
   }
   return null
 }
@@ -55,14 +141,17 @@ export interface RepoKeyParts {
 
 /**
  * Split a repo key from `workspaceRepoKey` into host/owner/repo parts.
- * Only `origin:` keys carry a host/owner structure; `repo:` fallback keys
- * (git repositories without a remote) return `null`.
+ * Only remote-origin keys carry a host/owner structure.
  */
 export function parseRepoKey(key: string | null | undefined): RepoKeyParts | null {
-  if (!key || !key.startsWith('origin:')) {
+  if (!key) {
     return null
   }
-  const segments = key.slice('origin:'.length).split('/').filter(Boolean)
+  const origin = originKeyFromWorkspaceKey(key)
+  if (!origin) {
+    return null
+  }
+  const segments = origin.split('/').filter(Boolean)
   const [host, owner, ...repoSegments] = segments
   if (!host || !owner || repoSegments.length === 0) {
     return null
@@ -82,6 +171,7 @@ export function repoOwnerAvatarUrl(parts: RepoKeyParts): string | null {
 
 /** Short human label for a repo key: the last path segment of the repository. */
 export function repoDisplayNameFromKey(key: string): string {
-  const segment = key.split(':').pop() ?? key
+  const origin = originKeyFromWorkspaceKey(key)
+  const segment = origin ?? key.split(':').pop() ?? key
   return segment.split('/').pop() ?? segment
 }

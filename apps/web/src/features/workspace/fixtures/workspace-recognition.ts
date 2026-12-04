@@ -1,4 +1,4 @@
-import type { WorkspaceRecognition } from '../use-workspace'
+import type { WorkspaceRecognition } from '../workspace-add-state-machine'
 
 export const workspaceRecognitionFixtures = {
   valid: {
@@ -17,6 +17,8 @@ export const workspaceRecognitionFixtures = {
       configError: null,
       featureFlagEnabled: true,
       alreadyImported: false,
+      existingWorkspaceId: null,
+      gitIdentity: {},
       recommendedAction: 'multi-folder',
     },
   },
@@ -38,6 +40,8 @@ export const workspaceRecognitionFixtures = {
       configError: null,
       featureFlagEnabled: false,
       alreadyImported: false,
+      existingWorkspaceId: null,
+      gitIdentity: {},
       recommendedAction: 'multi-folder',
     },
   },
@@ -56,6 +60,8 @@ export const workspaceRecognitionFixtures = {
       configError: null,
       featureFlagEnabled: true,
       alreadyImported: true,
+      existingWorkspaceId: 'already-imported-workspace',
+      gitIdentity: {},
       recommendedAction: 'multi-folder',
     },
   },
@@ -69,6 +75,8 @@ export const workspaceRecognitionFixtures = {
       configError: 'folders[1].path must be an absolute path',
       featureFlagEnabled: true,
       alreadyImported: false,
+      existingWorkspaceId: null,
+      gitIdentity: {},
       recommendedAction: 'single-folder',
     },
   },

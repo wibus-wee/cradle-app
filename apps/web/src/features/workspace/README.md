@@ -5,6 +5,10 @@
 Workspace management UI — sidebar listing, directory picker, session grouping.
 Connects to main-process IPC for workspace CRUD, session listing, and native open actions.
 Also owns the sidebar interaction contract between workspace groups and the launcher route.
+Directory imports distinguish an exact workspace mount from another location with the same normalized Git origin; the latter stays a separate workspace, with no file or session merging.
+The add flow is an event-driven state machine: picker → inspection → new project, existing-origin project, exact mounted workspace, or recognized Cradle Workspace. Only a new project can import immediately, only an existing-origin project can add another location, and only an exact mount can open the existing workspace. Invalid events leave the current state unchanged; failed operations return to their prior decision when one exists.
+
+Project identity is the normalized remote Git origin; local paths and `repoRoot` values are not cross-machine project identities. Hosts are case-insensitive, repository paths preserve case except for `github.com`, and unresolved single-label SSH aliases only group workspaces on the same Node. Workspace identity is its node plus path. A local directory is compared against the known workspace inventory, including remote Node workspaces, so a known remote copy can be shown alongside local copies. Direct remote creation still accepts a node/path locator and does not inspect that path's Git origin before creation; it remains a distinct workspace and is never merged or retargeted.
 Expanded Workspace sections use Session as the single sidebar list entity. Primary
 Work Sessions participate in the same ordering, preview limit, and Session Group
 partitioning as ordinary Chats, with Work metadata decorating their rows and routing
@@ -55,6 +59,11 @@ operations and never composes Session cache topology itself.
 - **workspace-recognition-dialog-view.tsx**: Pure props rendering seam for valid, invalid, experimental, already-imported, and busy Cradle Workspace recognition states.
 - **workspace-recognition-dialog-view.stories.tsx**: Owner-typed Storybook variants for the workspace recognition decision surface.
 - **fixtures/workspace-recognition.ts**: Owner-typed recognition results covering the supported inspection outcomes.
+- **workspace-add-state-machine.ts**: Workspace add states and legal events for local inspection, project-location choice, exact-mount opening, Cradle Workspace recognition, and separate local/remote creation.
+- **workspace-add-state-machine.test.ts**: Focused identity, legal/illegal transition, operation recovery, remote copy, and credential-safe origin display tests.
+- **workspace-project-transition-dialog-view.tsx**: Fixture-driven decision dialog for adding another project location or opening an exact existing mount.
+- **workspace-project-transition-dialog-view.stories.tsx**: Demonstration fixtures for matching local/remote repository copies and exact already-mounted paths.
+- **fixtures/workspace-project-state.ts**: Owner-typed existing-location fixtures used by the project transition Storybook.
 - **workspace-multi-folder-menu-view.tsx**: Submenu checkbox flow for combining already-registered local workspaces into a multi-folder symlink workspace.
 - **workspace-multi-folder-menu-view.stories.tsx**: Storybook states for the multi-folder submenu create surface.
 - **multi-folder-entry-name.ts**: Safe symlink entry names derived from registered workspace identity.

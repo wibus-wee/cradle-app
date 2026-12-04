@@ -72,8 +72,8 @@ export const workspace = new Elysia({
   })
   .post('/inspect-directory', ({ body }) => Workspace.inspectDirectory(trimValue(body.path)), {
     detail: {
-      'summary': 'Inspect directory for Cradle Workspace recognition',
-      'description': 'Read-only probe that reports whether the directory contains a cradle-workspace.json, whether it is valid, and what action Cradle would take. Does not create anything.',
+      'summary': 'Inspect directory and workspace identity',
+      'description': 'Read-only probe of Cradle Workspace configuration, exact registered workspace, and best-effort local Git identity. Origin credentials are removed from this inspection response; no workspace is created.',
       'x-cradle-cli': {
         command: ['workspace', 'inspect'],
       },

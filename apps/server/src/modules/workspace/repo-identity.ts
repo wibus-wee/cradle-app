@@ -4,9 +4,23 @@ import simpleGit from 'simple-git'
 
 import type { WorkspaceGitIdentity } from './workspace-locator'
 
-const RE_SCP_LIKE = /^git@([^:/]+):/
-const RE_PROTOCOL_PREFIX = /^(?:https?|ssh|git|git\+ssh):\/\//
-const RE_USER_PREFIX = /^[\w.-]+@/
+const RE_SCP_LIKE = /^(?:[^@/]+@)?([^:/]+):(.+)$/
+const RE_PROTOCOL_PREFIX = /^(?:https?|ssh|git|git\+ssh):\/\//i
+const RE_LOCAL_PATH = /^(?:\/|\.{1,2}(?:\/|$)|[a-z]:[\\/]|\\\\)/i
+function normalizeHostPath(
+  host: string,
+  pathname: string,
+  preserveScpPathKind = false,
+  pathCaseInsensitiveHost = host,
+): string | null {
+  const absoluteScpPath = preserveScpPathKind && pathname.startsWith('/')
+  const path = pathname.replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '')
+  const normalizedHost = host.toLowerCase()
+  const normalizedPath = pathCaseInsensitiveHost.toLowerCase() === 'github.com' ? path.toLowerCase() : path
+  return normalizedHost && normalizedPath
+    ? `${normalizedHost}${absoluteScpPath ? '//' : '/'}${normalizedPath}`
+    : null
+}
 
 /**
  * Canonical cross-machine identity for a git repository.
@@ -24,11 +38,25 @@ export function normalizeRepoKey(originUrl: string | null | undefined): string |
   if (!trimmed) {
     return null
   }
-  const withoutProtocol = trimmed.replace(RE_PROTOCOL_PREFIX, '')
-  const withoutScp = withoutProtocol.replace(RE_SCP_LIKE, '$1/')
-  const withoutUser = withoutScp.replace(RE_USER_PREFIX, '')
-  const stripped = withoutUser.replace(/\/+$/, '').replace(/\.git$/i, '')
-  return stripped.toLowerCase() || null
+  if (/^file:/i.test(trimmed) || RE_LOCAL_PATH.test(trimmed)) {
+    return null
+  }
+  if (RE_PROTOCOL_PREFIX.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed)
+      return normalizeHostPath(parsed.host, parsed.pathname, false, parsed.hostname)
+    }
+    catch {
+      return null
+    }
+  }
+
+  const scpLike = trimmed.match(RE_SCP_LIKE)
+  if (scpLike) {
+    return normalizeHostPath(scpLike[1]!, scpLike[2]!, true)
+  }
+
+  return null
 }
 
 /**
@@ -47,15 +75,38 @@ export async function probeLocalGitIdentity(path: string): Promise<WorkspaceGitI
       git.revparse(['--abbrev-ref', 'HEAD']).catch(() => null),
       git.revparse('HEAD').catch(() => null),
     ])
-    return {
+    return sanitizeWorkspaceGitIdentity({
       ...(repoRoot ? { repoRoot } : {}),
       ...(originUrl?.trim() ? { originUrl: originUrl.trim() } : {}),
       ...(branch && branch !== 'HEAD' ? { branch } : {}),
       ...(headSha ? { headSha } : {}),
-    }
+    })
   }
   catch {
     return {}
+  }
+}
+
+export function sanitizeWorkspaceGitIdentity(
+  identity: WorkspaceGitIdentity,
+): WorkspaceGitIdentity {
+  if (!identity.originUrl) {
+    return identity
+  }
+
+  try {
+    const parsed = new URL(identity.originUrl)
+    parsed.username = ''
+    parsed.password = ''
+    parsed.search = ''
+    parsed.hash = ''
+    return { ...identity, originUrl: parsed.toString() }
+  }
+  catch {
+    const scpLike = identity.originUrl.match(RE_SCP_LIKE)
+    return scpLike
+      ? { ...identity, originUrl: `${scpLike[1]}:${scpLike[2]}` }
+      : identity
   }
 }
 

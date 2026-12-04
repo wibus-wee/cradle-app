@@ -92,6 +92,7 @@ import {
 import { WorkspaceAddDialog } from './workspace-add-dialog'
 import { WorkspaceGroupDisclosure } from './workspace-group-disclosure'
 import type { WorkspaceMenuAction, WorkspaceRepoDisplay } from './workspace-group-disclosure-view'
+import { WorkspaceProjectTransitionDialogView } from './workspace-project-transition-dialog-view'
 import { WorkspaceProjectsSectionView } from './workspace-projects-section-view'
 import { WorkspaceRecentSessionListView } from './workspace-recent-session-list-view'
 import { WorkspaceRecognitionDialogView } from './workspace-recognition-dialog-view'
@@ -1479,7 +1480,10 @@ const WorkspaceSidebarBody = memo(
                     </WorkspaceRepoRowView>
                   )
                 }
-                const parts = parseRepoKey(workspaceRepoKey(item.workspace.gitIdentity))
+                const parts = parseRepoKey(workspaceRepoKey({
+                  ...item.workspace.gitIdentity,
+                  nodeId: item.workspace.locator.nodeId,
+                }))
                 return (
                   <WorkspaceGroup
                     key={item.workspace.id}
@@ -1555,6 +1559,10 @@ export const WorkspaceSidebar = memo(({ collapsed = false }: { collapsed?: boole
     adding,
     recognition,
     dismissRecognition,
+    projectPrompt,
+    dismissProjectPrompt,
+    addAsWorkspaceLocation,
+    openMountedWorkspace,
     openAsCradleWorkspace,
     addAsSingleFolder,
   } = useAddWorkspace()
@@ -1722,6 +1730,20 @@ export const WorkspaceSidebar = memo(({ collapsed = false }: { collapsed?: boole
     }
   }, [addAsSingleFolder, t])
 
+  const handleAddWorkspaceLocation = useCallback(async () => {
+    try {
+      await addAsWorkspaceLocation()
+      toastManager.add({ type: 'success', title: t('workspace.toast.projectLocationAdded') })
+    }
+    catch (error) {
+      toastManager.add({
+        type: 'error',
+        title: t('workspace.toast.projectLocationAddFailed'),
+        description: formatToastError(error),
+      })
+    }
+  }, [addAsWorkspaceLocation, t])
+
   const openSearch = useCallback(() => useGlobalSearchStore.getState().openSearch(), [])
 
   const handleNewWork = useCallback(() => {
@@ -1804,6 +1826,22 @@ export const WorkspaceSidebar = memo(({ collapsed = false }: { collapsed?: boole
         }}
         onOpenAsCradleWorkspace={handleOpenAsCradleWorkspace}
         onAddAsSingleFolder={handleAddAsSingleFolder}
+      />
+      <WorkspaceProjectTransitionDialogView
+        prompt={projectPrompt}
+        busy={adding}
+        onOpenChange={(open) => {
+          if (!open) {
+            dismissProjectPrompt()
+          }
+        }}
+        onAddAsWorkspace={handleAddWorkspaceLocation}
+        onOpenExistingWorkspace={(workspaceId) => {
+          if (!openMountedWorkspace(workspaceId)) {
+            return
+          }
+          openWorkspaceDetail(workspaceId)
+        }}
       />
     </div>
   )

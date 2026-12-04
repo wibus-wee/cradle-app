@@ -1,11 +1,14 @@
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 
+import { workspaces } from '@cradle/db'
+import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 
 import { createServerApp } from '../src/app'
-import { shutdownInfra } from '../src/infra'
+import { db, shutdownInfra } from '../src/infra'
 
 function makeTempDir(prefix: string): string {
   return mkdtempSync(join(tmpdir(), prefix))
@@ -559,6 +562,7 @@ describe('workspace capability', () => {
     const backendRoot = makeTempDir('cradle-backend-')
     const plainRoot = makeTempDir('cradle-plain-')
     const configRoot = makeTempDir('cradle-config-')
+    const repoRoot = makeTempDir('cradle-repo-')
     const previousDataDir = process.env.CRADLE_DATA_DIR
     const previousMultiRoot = process.env.CRADLE_MULTI_WORKSPACE_ROOT
     process.env.CRADLE_DATA_DIR = dataDir
@@ -653,6 +657,48 @@ describe('workspace capability', () => {
         recommendedAction: 'single-folder',
       }))
       expect(invalid.configError).toBeTruthy()
+
+      execFileSync('git', ['init', '--quiet', '--initial-branch=main'], { cwd: repoRoot })
+      execFileSync('git', ['remote', 'add', 'origin', 'https://user:token@github.com/wibus/cradle-app.git'], { cwd: repoRoot })
+      writeFileSync(join(repoRoot, 'README.md'), 'test workspace\n', 'utf8')
+      execFileSync('git', ['add', 'README.md'], { cwd: repoRoot })
+      execFileSync('git', ['-c', 'user.name=Cradle Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'initial'], { cwd: repoRoot })
+      const gitInspectionResponse = await app.handle(new Request('http://localhost/workspaces/inspect-directory', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ path: repoRoot }),
+      }))
+      const gitInspection = await gitInspectionResponse.json()
+      expect(gitInspection).toEqual(expect.objectContaining({
+        alreadyImported: false,
+        existingWorkspaceId: null,
+        gitIdentity: expect.objectContaining({
+          originUrl: 'https://github.com/wibus/cradle-app.git',
+          repoRoot,
+          branch: 'main',
+        }),
+      }))
+      expect(gitInspection.gitIdentity.originUrl).not.toContain('token')
+      const listAfterGitInspectionResponse = await app.handle(new Request('http://localhost/workspaces'))
+      expect(await listAfterGitInspectionResponse.json()).toEqual([])
+
+      const importedResponse = await app.handle(new Request('http://localhost/workspaces/from-directory', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ path: repoRoot }),
+      }))
+      const imported = await importedResponse.json()
+      expect(imported.gitIdentity.originUrl).toBe('https://github.com/wibus/cradle-app.git')
+      const repeatInspectionResponse = await app.handle(new Request('http://localhost/workspaces/inspect-directory', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ path: repoRoot }),
+      }))
+      const repeatInspection = await repeatInspectionResponse.json()
+      expect(repeatInspection).toEqual(expect.objectContaining({
+        alreadyImported: true,
+        existingWorkspaceId: imported.id,
+      }))
     }
     finally {
       shutdownInfra()
@@ -662,6 +708,7 @@ describe('workspace capability', () => {
       rmSync(backendRoot, { recursive: true, force: true })
       rmSync(plainRoot, { recursive: true, force: true })
       rmSync(configRoot, { recursive: true, force: true })
+      rmSync(repoRoot, { recursive: true, force: true })
       if (previousDataDir === undefined) {
         delete process.env.CRADLE_DATA_DIR
       }
@@ -673,6 +720,106 @@ describe('workspace capability', () => {
       }
       else {
         process.env.CRADLE_MULTI_WORKSPACE_ROOT = previousMultiRoot
+      }
+    }
+  })
+
+  it('keeps an explicitly single-folder workspace single when its directory contains cradle-workspace.json', async () => {
+    const dataDir = makeTempDir('cradle-data-')
+    const workspaceRoot = makeTempDir('cradle-single-folder-config-')
+    const managedWorkspaceRoot = makeTempDir('cradle-managed-workspaces-')
+    const previousDataDir = process.env.CRADLE_DATA_DIR
+    const previousMultiWorkspaceRoot = process.env.CRADLE_MULTI_WORKSPACE_ROOT
+    process.env.CRADLE_DATA_DIR = dataDir
+    process.env.CRADLE_MULTI_WORKSPACE_ROOT = managedWorkspaceRoot
+    let app: Awaited<ReturnType<typeof createServerApp>> | undefined
+
+    try {
+      const frontendPath = join(workspaceRoot, 'frontend')
+      const backendPath = join(workspaceRoot, 'backend')
+      mkdirSync(frontendPath)
+      mkdirSync(backendPath)
+      writeFileSync(join(workspaceRoot, 'cradle-workspace.json'), JSON.stringify({
+        name: 'single-folder-with-config',
+        folders: [
+          { name: 'frontend', path: frontendPath },
+          { name: 'backend', path: backendPath },
+        ],
+      }), 'utf8')
+      app = await createServerApp()
+      const response = await app.handle(new Request('http://localhost/workspaces', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: 'single-folder-with-config',
+          locator: { nodeId: 'local', path: workspaceRoot },
+        }),
+      }))
+
+      expect(response.status).toBe(200)
+      const explicitSingle = await response.json()
+      expect(explicitSingle).toEqual(expect.objectContaining({
+        locator: { nodeId: 'local', path: workspaceRoot },
+        multiFolder: false,
+      }))
+
+      const inspectResponse = await app.handle(new Request('http://localhost/workspaces/inspect-directory', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ path: workspaceRoot }),
+      }))
+      expect(await inspectResponse.json()).toEqual(expect.objectContaining({
+        alreadyImported: true,
+        existingWorkspaceId: explicitSingle.id,
+      }))
+      const registeredAfterInspection = await (await app.handle(new Request('http://localhost/workspaces'))).json()
+      expect(registeredAfterInspection).toEqual([
+        expect.objectContaining({ id: explicitSingle.id, multiFolder: false }),
+      ])
+
+      await app.handle(new Request('http://localhost/preferences/app', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ featureFlags: { multiWorkspacePoc: true } }),
+      }))
+      const importResponse = await app.handle(new Request('http://localhost/workspaces/from-directory', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ path: workspaceRoot }),
+      }))
+      expect(await importResponse.json()).toEqual(expect.objectContaining({
+        id: explicitSingle.id,
+        multiFolder: false,
+      }))
+
+      const registeredAfterImport = await (await app.handle(new Request('http://localhost/workspaces'))).json()
+      expect(registeredAfterImport).toEqual([
+        expect.objectContaining({ id: explicitSingle.id, multiFolder: false }),
+      ])
+
+      // Pre-migration rows cannot recover the user's explicit choice; retain the old file-presence behavior.
+      db().update(workspaces).set({ workspaceKind: null }).where(eq(workspaces.id, explicitSingle.id)).run()
+      const legacyWorkspaces = await (await app.handle(new Request('http://localhost/workspaces'))).json()
+      expect(legacyWorkspaces).toEqual([
+        expect.objectContaining({ id: explicitSingle.id, multiFolder: true }),
+      ])
+    }
+    finally {
+      shutdownInfra()
+      rmSync(dataDir, { recursive: true, force: true })
+      rmSync(workspaceRoot, { recursive: true, force: true })
+      rmSync(managedWorkspaceRoot, { recursive: true, force: true })
+      if (previousDataDir === undefined) {
+        delete process.env.CRADLE_DATA_DIR
+      }
+      else {
+        process.env.CRADLE_DATA_DIR = previousDataDir
+      }
+      if (previousMultiWorkspaceRoot === undefined) {
+        delete process.env.CRADLE_MULTI_WORKSPACE_ROOT
+      }
+      else {
+        process.env.CRADLE_MULTI_WORKSPACE_ROOT = previousMultiWorkspaceRoot
       }
     }
   })

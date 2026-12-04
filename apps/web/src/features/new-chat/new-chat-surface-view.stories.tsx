@@ -3,9 +3,11 @@ import { useState } from 'react'
 
 import { ComposerView } from '~/features/chat/composer/views/composer-view'
 
+import { NewChatMachineSelectorView } from './new-chat-machine-selector-view'
 import type { NewChatQuickAction } from './new-chat-quick-actions-view'
 import { NewChatQuickActionsView } from './new-chat-quick-actions-view'
 import { NewChatRecentSessionsView } from './new-chat-recent-sessions-view'
+import { buildNewChatMachineOptions, formatNewChatRepoOptionName } from './new-chat-selection-model'
 import { NewChatSurfaceView } from './new-chat-surface-view'
 import type { NewChatWorkspaceOption } from './new-chat-workspace-selector-view'
 import { NewChatWorkspaceSelectorView } from './new-chat-workspace-selector-view'
@@ -15,6 +17,24 @@ const workspaceFixtures: NewChatWorkspaceOption[] = [
   { id: 'runtime-contracts', name: 'Runtime Contracts' },
   { id: 'plugin-sdk', name: 'Plugin SDK' },
 ]
+
+const replicaWorkspaceFixtures: NewChatWorkspaceOption[] = [
+  {
+    id: 'repo:node-origin:local:code/team/app',
+    name: formatNewChatRepoOptionName('team/app', 'node-origin:local:code/team/app', 'This device'),
+    repo: { owner: 'team', avatarUrl: null },
+  },
+  {
+    id: 'repo:node-origin:macbook:code/team/app',
+    name: formatNewChatRepoOptionName('team/app', 'node-origin:macbook:code/team/app', 'MacBook'),
+    repo: { owner: 'team', avatarUrl: null },
+  },
+]
+
+const machineOptions = buildNewChatMachineOptions([
+  { id: 'cradle-app-primary', name: 'Cradle App', locator: { nodeId: 'local', path: '/Users/me/code/cradle-app' } },
+  { id: 'cradle-app-secondary', name: 'Cradle App', locator: { nodeId: 'local', path: '/Users/me/worktrees/cradle-app' } },
+], 'This device', nodeId => nodeId)
 
 const quickActionFixtures: NewChatQuickAction[] = [
   { id: 'explain', label: 'Explain code', prompt: 'Explain the selected code and its ownership.' },
@@ -29,14 +49,20 @@ type NewChatStorySceneName = 'surface' | 'recent'
 function NewChatStoryScene({
   scene,
   planMode,
+  showReplicas = false,
 }: {
   scene: NewChatStorySceneName
   planMode: boolean
+  showReplicas?: boolean
 }) {
-  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>('cradle-app')
+  const options = showReplicas ? replicaWorkspaceFixtures : workspaceFixtures
+  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(
+    showReplicas ? replicaWorkspaceFixtures[0]!.id : 'cradle-app',
+  )
+  const [selectedReplicaId, setSelectedReplicaId] = useState<string | null>(machineOptions[0]?.workspaceId ?? null)
   const [draft, setDraft] = useState('')
   const [draftKey, setDraftKey] = useState(0)
-  const selectedWorkspace = workspaceFixtures.find(workspace => workspace.id === selectedWorkspaceId) ?? null
+  const selectedWorkspace = options.find(workspace => workspace.id === selectedWorkspaceId) ?? null
 
   if (scene === 'recent') {
     return (
@@ -81,16 +107,29 @@ function NewChatStoryScene({
           }}
           slots={{
             contextBar: (
-              <NewChatWorkspaceSelectorView
-                selectedWorkspace={selectedWorkspace}
-                workspaces={workspaceFixtures}
-                groupLabel="Workspace"
-                adhocLabel="Ad hoc chat"
-                addProjectLabel="Add project"
-                addingProjectLabel="Adding project..."
-                onSelectWorkspace={setSelectedWorkspaceId}
-                onAddProject={() => setDraft('Add project selected')}
-              />
+              <div className="flex items-center gap-1">
+                <NewChatWorkspaceSelectorView
+                  selectedWorkspace={selectedWorkspace}
+                  workspaces={options}
+                  groupLabel="Workspace"
+                  adhocLabel="Ad hoc chat"
+                  addProjectLabel="Add project"
+                  addingProjectLabel="Adding project..."
+                  onSelectWorkspace={setSelectedWorkspaceId}
+                  onAddProject={() => setDraft('Add project selected')}
+                />
+                {showReplicas
+                  ? (
+                      <NewChatMachineSelectorView
+                        options={machineOptions}
+                        selectedWorkspaceId={selectedReplicaId}
+                        groupLabel="Workspace location"
+                        fallbackLabel="This device"
+                        onSelectWorkspaceReplica={setSelectedReplicaId}
+                      />
+                    )
+                  : null}
+              </div>
             ),
           }}
           externalSignals={{
@@ -118,6 +157,7 @@ const meta = {
   args: {
     scene: 'surface',
     planMode: false,
+    showReplicas: false,
   },
 } satisfies Meta<typeof NewChatStoryScene>
 
@@ -128,3 +168,4 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 export const PlanMode: Story = { args: { planMode: true } }
 export const RecentSessions: Story = { args: { scene: 'recent' } }
+export const SameNodeReplicas: Story = { args: { showReplicas: true } }

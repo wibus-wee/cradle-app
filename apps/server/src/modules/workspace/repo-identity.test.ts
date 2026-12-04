@@ -4,7 +4,7 @@ import { join } from 'node:path'
 
 import { afterAll, describe, expect, it } from 'vitest'
 
-import { normalizeRepoKey, probeLocalGitIdentity } from './repo-identity'
+import { normalizeRepoKey, probeLocalGitIdentity, sanitizeWorkspaceGitIdentity } from './repo-identity'
 
 describe('normalizeRepoKey', () => {
   it('collapses remote syntax variants of the same repository', () => {
@@ -14,6 +14,28 @@ describe('normalizeRepoKey', () => {
     expect(normalizeRepoKey('https://GitHub.com/wibus/cradle-app')).toBe(expected)
     expect(normalizeRepoKey('ssh://git@github.com/wibus/cradle-app.git')).toBe(expected)
     expect(normalizeRepoKey('git@github.com:wibus/cradle-app/')).toBe(expected)
+    expect(normalizeRepoKey('git@github.com:Wibus/Cradle-App.git')).toBe(expected)
+    expect(normalizeRepoKey('ssh://git@github.com:22/Team/App.git')).toBe('github.com:22/team/app')
+    expect(normalizeRepoKey('ssh://git@github.com:22/team/app.git'))
+      .toBe('github.com:22/team/app')
+    expect(normalizeRepoKey('ssh://git@github.com:22/team/app.git'))
+      .not
+      .toBe(normalizeRepoKey('ssh://git@github.com:2222/team/app.git'))
+  })
+
+  it('preserves repository path case for non-GitHub hosts', () => {
+    expect(normalizeRepoKey('https://Git.Example.com/Team/App.git'))
+      .toBe('git.example.com/Team/App')
+    expect(normalizeRepoKey('https://git.example.com/team/app.git'))
+      .toBe('git.example.com/team/app')
+    expect(normalizeRepoKey('https://git.example.com/Team/App.git'))
+      .not
+      .toBe(normalizeRepoKey('https://git.example.com/team/app.git'))
+    expect(normalizeRepoKey('ssh://git@git.example.com/Team/App.git'))
+      .not
+      .toBe(normalizeRepoKey('ssh://git@git.example.com/team/app.git'))
+    expect(normalizeRepoKey('SSH://git@Git.Example.com/Team/App.git'))
+      .toBe('git.example.com/Team/App')
   })
 
   it('keeps distinct repositories distinct', () => {
@@ -22,11 +44,35 @@ describe('normalizeRepoKey', () => {
 .toBe('github.com/wibus/cradle-app')
   })
 
+  it('normalizes sanitized single-label SCP aliases', () => {
+    const sanitized = sanitizeWorkspaceGitIdentity({ originUrl: 'git@code:team/app.git' }).originUrl
+
+    expect(sanitized).toBe('code:team/app.git')
+    expect(normalizeRepoKey(sanitized)).toBe('code/team/app')
+    expect(normalizeRepoKey('git@code:repo.git')).toBe('code/repo')
+  })
+
+  it('keeps absolute and home-relative SCP paths distinct', () => {
+    expect(normalizeRepoKey('git@code.example.com:/team/app.git'))
+      .toBe('code.example.com//team/app')
+    expect(normalizeRepoKey('git@code.example.com:team/app.git'))
+      .toBe('code.example.com/team/app')
+    expect(normalizeRepoKey('git@github.com:wibus/cradle-app.git'))
+      .toBe(normalizeRepoKey('https://github.com/wibus/cradle-app.git'))
+  })
+
   it('returns null for blank or missing urls', () => {
     expect(normalizeRepoKey(null)).toBeNull()
     expect(normalizeRepoKey(undefined)).toBeNull()
     expect(normalizeRepoKey('')).toBeNull()
     expect(normalizeRepoKey('   ')).toBeNull()
+  })
+
+  it('does not use local paths or file URLs as repository identities', () => {
+    expect(normalizeRepoKey('file:///Users/dev/cradle-app')).toBeNull()
+    expect(normalizeRepoKey('/Users/dev/cradle-app')).toBeNull()
+    expect(normalizeRepoKey('C:\\Users\\dev\\cradle-app')).toBeNull()
+    expect(normalizeRepoKey('relative/path/cradle-app')).toBeNull()
   })
 })
 

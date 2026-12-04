@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useState } from 'react'
+import { useCallback, useReducer, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -14,7 +14,7 @@ import {
   postWorkspacesInspectDirectoryMutation,
   postWorkspacesMutation,
 } from '~/api-gen/@tanstack/react-query.gen'
-import type { PostWorkspacesData, PostWorkspacesInspectDirectoryResponse } from '~/api-gen/types.gen'
+import type { PostWorkspacesData } from '~/api-gen/types.gen'
 import { useDirectoryPicker } from '~/features/filesystem/directory-picker-provider'
 import {
   classifyProductAnalyticsFailure,
@@ -26,6 +26,16 @@ import {
   refreshSessionLists,
 } from '~/features/session/api/session-projection'
 import { useAppPreferencesQuery, useUpdateAppPreferencesMutation } from '~/features/settings/use-app-preferences'
+
+import type { WorkspaceAddFlowEvent } from './workspace-add-state-machine'
+import {
+  initialWorkspaceAddFlowState,
+  isWorkspaceAddFlowBusy,
+  resolveWorkspaceProjectState,
+  transitionWorkspaceAddFlow,
+  workspaceProjectPromptFromState,
+  workspaceRecognitionFromState,
+} from './workspace-add-state-machine'
 
 export const WORKSPACES_QUERY_KEY = getWorkspacesQueryKey()
 
@@ -40,10 +50,6 @@ const DEFAULT_FEATURE_FLAGS = {
   threadHandoffs: false,
 }
 
-export type WorkspaceRecognition = {
-  path: string
-  inspection: PostWorkspacesInspectDirectoryResponse
-}
 export type CreateWorkspaceInput = PostWorkspacesData['body']
 
 export function useWorkspaces() {
@@ -57,8 +63,21 @@ export function useWorkspaces() {
 export function useAddWorkspace() {
   const { t } = useTranslation('workspace')
   const queryClient = useQueryClient()
-  const [adding, setAdding] = useState(false)
-  const [recognition, setRecognition] = useState<WorkspaceRecognition | null>(null)
+  const [flowState, dispatchReducerEvent] = useReducer(transitionWorkspaceAddFlow, initialWorkspaceAddFlowState)
+  const flowStateRef = useRef(flowState)
+  const dispatchFlowEvent = useCallback((event: WorkspaceAddFlowEvent) => {
+    const currentState = flowStateRef.current
+    const nextState = transitionWorkspaceAddFlow(currentState, event)
+    if (nextState === currentState) {
+      return false
+    }
+    flowStateRef.current = nextState
+    dispatchReducerEvent(event)
+    return true
+  }, [dispatchReducerEvent])
+  const adding = isWorkspaceAddFlowBusy(flowState)
+  const recognition = workspaceRecognitionFromState(flowState)
+  const projectPrompt = workspaceProjectPromptFromState(flowState)
   const { selectDirectory } = useDirectoryPicker()
   const invalidateWorkspaces = () => queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY })
   const inspectDirectory = useMutation({
@@ -76,57 +95,128 @@ export function useAddWorkspace() {
   const { data: appPrefs } = useAppPreferencesQuery()
 
   const addFromPicker = useCallback(async () => {
-    setAdding(true)
+    if (!dispatchFlowEvent({ type: 'picker-opened' })) {
+      return
+    }
+    let dirPath: string | null
     try {
-      const dirPath = await selectDirectory({ title: t('workspace.dialog.addProject'), description: t('workspace.dialog.addProjectDescription') })
-      if (!dirPath) {
-        return
-      }
-      // Recognize before acting: if the directory holds a cradle-workspace.json,
-      // surface that to the user and let them choose how to open it instead of
-      // silently routing (or blocking) the import.
-      const inspection = await inspectDirectory.mutateAsync({ body: { path: dirPath } })
-      if (inspection.cradleWorkspaceDetected) {
-        setRecognition({ path: dirPath, inspection })
-        return
-      }
-      const analyticsTask = trackProductTaskStarted({
-        feature_domain: 'workspace',
-        task_kind: 'workspace_add',
-        task_variant: 'local',
-      })
+      dirPath = await selectDirectory({ title: t('workspace.dialog.addProject'), description: t('workspace.dialog.addProjectDescription') })
+    }
+    catch (error) {
+      dispatchFlowEvent({ type: 'directory-selection-failed' })
+      throw error
+    }
+    if (!dirPath) {
+      dispatchFlowEvent({ type: 'directory-selection-cancelled' })
+      return
+    }
+
+    if (!dispatchFlowEvent({ type: 'directory-selected', path: dirPath })) {
+      return
+    }
+    const { currentWorkspaces, inspection } = await (async () => {
       try {
-        await addFromDirectory.mutateAsync({ body: { path: dirPath } })
-        trackProductTaskFinished(analyticsTask, 'success')
+        const currentWorkspaces = await queryClient.fetchQuery(getWorkspacesOptions())
+        const inspection = await inspectDirectory.mutateAsync({ body: { path: dirPath } })
+        return { currentWorkspaces, inspection }
       }
       catch (error) {
-        trackProductTaskFinished(
-          analyticsTask,
-          'failed',
-          classifyProductAnalyticsFailure(error),
-        )
+        dispatchFlowEvent({ type: 'inspection-failed' })
         throw error
       }
+    })()
+
+    if (!dispatchFlowEvent({ type: 'inspection-succeeded', inspection, workspaces: currentWorkspaces })) {
+      return
     }
-    finally {
-      setAdding(false)
+    const projectState = resolveWorkspaceProjectState(inspection, currentWorkspaces)
+    if (inspection.cradleWorkspaceDetected || projectState.kind !== 'new-project') {
+      return
     }
-  }, [addFromDirectory, inspectDirectory, selectDirectory, t])
+
+    if (!dispatchFlowEvent({ type: 'import-new-project' })) {
+      return
+    }
+    const analyticsTask = trackProductTaskStarted({
+      feature_domain: 'workspace',
+      task_kind: 'workspace_add',
+      task_variant: 'local',
+    })
+    try {
+      await addFromDirectory.mutateAsync({ body: { path: dirPath } })
+      trackProductTaskFinished(analyticsTask, 'success')
+      dispatchFlowEvent({ type: 'operation-succeeded' })
+    }
+    catch (error) {
+      dispatchFlowEvent({ type: 'operation-failed' })
+      trackProductTaskFinished(
+        analyticsTask,
+        'failed',
+        classifyProductAnalyticsFailure(error),
+      )
+      throw error
+    }
+  }, [addFromDirectory, dispatchFlowEvent, inspectDirectory, queryClient, selectDirectory, t])
 
   const dismissRecognition = useCallback(() => {
-    setRecognition(null)
-  }, [])
+    dispatchFlowEvent({ type: 'dismiss' })
+  }, [dispatchFlowEvent])
+
+  const dismissProjectPrompt = useCallback(() => {
+    dispatchFlowEvent({ type: 'dismiss' })
+  }, [dispatchFlowEvent])
+
+  const addAsWorkspaceLocation = useCallback(async () => {
+    const state = flowStateRef.current
+    if (state.kind !== 'existing-project') {
+      return
+    }
+    const { path } = state
+    if (!dispatchFlowEvent({ type: 'add-project-location' })) {
+      return
+    }
+    const analyticsTask = trackProductTaskStarted({
+      feature_domain: 'workspace',
+      task_kind: 'workspace_add',
+      task_variant: 'local',
+    })
+    try {
+      await addFromDirectory.mutateAsync({ body: { path } })
+      trackProductTaskFinished(analyticsTask, 'success')
+      dispatchFlowEvent({ type: 'operation-succeeded' })
+    }
+    catch (error) {
+      dispatchFlowEvent({ type: 'operation-failed' })
+      trackProductTaskFinished(
+        analyticsTask,
+        'failed',
+        classifyProductAnalyticsFailure(error),
+      )
+      throw error
+    }
+  }, [addFromDirectory, dispatchFlowEvent])
+
+  const openMountedWorkspace = useCallback((workspaceId: string) => {
+    const state = flowStateRef.current
+    if (state.kind !== 'already-mounted' || state.workspaceId !== workspaceId) {
+      return false
+    }
+    return dispatchFlowEvent({ type: 'open-existing-workspace', workspaceId })
+  }, [dispatchFlowEvent])
 
   // Open the recognized directory as a Cradle (multi-folder) workspace. Enables
   // the experimental feature flag on explicit user consent when it is off, then
   // imports the directory — addFromDirectory routes to the multi-folder import
   // once the flag is on.
   const openAsCradleWorkspace = useCallback(async () => {
-    if (!recognition) {
+    const state = flowStateRef.current
+    if (state.kind !== 'cradle-workspace') {
       return
     }
-    const { path, inspection } = recognition
-    setAdding(true)
+    const { path, inspection } = state
+    if (!dispatchFlowEvent({ type: 'open-cradle-workspace' })) {
+      return
+    }
     const analyticsTask = trackProductTaskStarted({
       feature_domain: 'workspace',
       task_kind: 'workspace_add',
@@ -144,9 +234,10 @@ export function useAddWorkspace() {
       }
       await addFromDirectory.mutateAsync({ body: { path } })
       trackProductTaskFinished(analyticsTask, 'success')
-      setRecognition(null)
+      dispatchFlowEvent({ type: 'operation-succeeded' })
     }
     catch (error) {
+      dispatchFlowEvent({ type: 'operation-failed' })
       trackProductTaskFinished(
         analyticsTask,
         'failed',
@@ -154,20 +245,20 @@ export function useAddWorkspace() {
       )
       throw error
     }
-    finally {
-      setAdding(false)
-    }
-  }, [addFromDirectory, appPrefs, recognition, savePreferences])
+  }, [addFromDirectory, appPrefs, dispatchFlowEvent, savePreferences])
 
   // Always-import-as-single-folder: use the plain create endpoint so the result
   // is deterministic regardless of the experimental flag (from-directory would
   // route to multi-folder when the flag is on).
   const addAsSingleFolder = useCallback(async () => {
-    if (!recognition) {
+    const state = flowStateRef.current
+    if (state.kind !== 'cradle-workspace') {
       return
     }
-    const { path } = recognition
-    setAdding(true)
+    const { path } = state
+    if (!dispatchFlowEvent({ type: 'add-single-folder' })) {
+      return
+    }
     const analyticsTask = trackProductTaskStarted({
       feature_domain: 'workspace',
       task_kind: 'workspace_add',
@@ -177,9 +268,10 @@ export function useAddWorkspace() {
       const name = path.split('/').filter(Boolean).pop() ?? path
       await createWorkspace.mutateAsync({ body: { name, locator: { nodeId: 'local', path } } })
       trackProductTaskFinished(analyticsTask, 'success')
-      setRecognition(null)
+      dispatchFlowEvent({ type: 'operation-succeeded' })
     }
     catch (error) {
+      dispatchFlowEvent({ type: 'operation-failed' })
       trackProductTaskFinished(
         analyticsTask,
         'failed',
@@ -187,13 +279,12 @@ export function useAddWorkspace() {
       )
       throw error
     }
-    finally {
-      setAdding(false)
-    }
-  }, [createWorkspace, recognition])
+  }, [createWorkspace, dispatchFlowEvent])
 
   const createFromLocator = useCallback(async (input: CreateWorkspaceInput) => {
-    setAdding(true)
+    if (!dispatchFlowEvent({ type: 'create-workspace', nodeId: input.locator.nodeId })) {
+      return
+    }
     const taskVariant = input.locator.nodeId === 'local' ? 'local' : 'remote'
     const analyticsTask = trackProductTaskStarted({
       feature_domain: 'workspace',
@@ -203,8 +294,10 @@ export function useAddWorkspace() {
     try {
       await createWorkspace.mutateAsync({ body: input })
       trackProductTaskFinished(analyticsTask, 'success')
+      dispatchFlowEvent({ type: 'operation-succeeded' })
     }
     catch (error) {
+      dispatchFlowEvent({ type: 'operation-failed' })
       trackProductTaskFinished(
         analyticsTask,
         'failed',
@@ -212,10 +305,7 @@ export function useAddWorkspace() {
       )
       throw error
     }
-    finally {
-      setAdding(false)
-    }
-  }, [createWorkspace])
+  }, [createWorkspace, dispatchFlowEvent])
 
   return {
     addFromPicker,
@@ -223,6 +313,10 @@ export function useAddWorkspace() {
     adding,
     recognition,
     dismissRecognition,
+    projectPrompt,
+    dismissProjectPrompt,
+    addAsWorkspaceLocation,
+    openMountedWorkspace,
     openAsCradleWorkspace,
     addAsSingleFolder,
   }

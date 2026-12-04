@@ -118,6 +118,8 @@ export const WorkspaceModel = {
     configError: nullableString,
     featureFlagEnabled: t.Boolean(),
     alreadyImported: t.Boolean(),
+    existingWorkspaceId: nullableString,
+    gitIdentity: workspaceGitIdentity,
     recommendedAction: t.Union([t.Literal('multi-folder'), t.Literal('single-folder')]),
   }, { additionalProperties: false }),
 

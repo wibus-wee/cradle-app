@@ -317,6 +317,21 @@ export default {
     'This enables the experimental Workspace feature for Cradle.',
   'workspace.dialog.recognitionAlreadyImported':
     'This folder is already imported as a workspace.',
+  'workspace.dialog.projectAlreadyKnownTitle': 'This repository is already a project in Cradle',
+  'workspace.dialog.projectAlreadyKnownDescription':
+    'Cradle matches Git remote origins to identify a project. This directory will be a separate workspace location; files, sessions, and work do not merge.',
+  'workspace.dialog.projectAddLocation': 'Add as another workspace',
+  'workspace.dialog.projectLocationsLabel': 'Current workspace locations',
+  'workspace.dialog.projectOriginLabel': 'Git remote origin',
+  'workspace.dialog.projectOriginUnavailable': 'Git repository',
+  'workspace.dialog.projectRemoteDevice': 'Remote node {{nodeId}}',
+  'workspace.dialog.projectThisDevice': 'This device',
+  'workspace.dialog.workspaceAlreadyMountedDescription':
+    'This exact folder is already registered. Open the existing workspace instead of adding a duplicate.',
+  'workspace.dialog.workspaceAlreadyMountedTitle': 'Workspace already added',
+  'workspace.dialog.workspaceOpenExisting': 'Open existing workspace',
+  'workspace.toast.projectLocationAdded': 'Workspace location added',
+  'workspace.toast.projectLocationAddFailed': 'Could not add workspace location',
   'workspace.toast.recognitionOpenFailed': 'Cradle Workspace could not be opened',
   'workspace.toast.recognitionSingleFailed': 'Workspace could not be added',
   'workspace.dialog.newFileTitle': 'New file',

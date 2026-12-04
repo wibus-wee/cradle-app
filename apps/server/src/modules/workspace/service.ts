@@ -42,6 +42,7 @@ import {
 import {
   hasWorkspaceGitIdentity,
   mergeWorkspaceGitIdentity,
+  normalizeRepoKey,
   probeLocalGitIdentity,
   workspaceGitIdentityEquals,
 } from './repo-identity'
@@ -85,6 +86,8 @@ export interface WorkspaceView {
   createdAt: number
   updatedAt: number
 }
+
+type WorkspaceKind = 'single-folder' | 'multi-folder'
 
 export interface HistoricalWorkspaceEvidence {
   sourceHostId: string
@@ -215,10 +218,12 @@ export function recoverHistoricalWorkspace(input: HistoricalWorkspaceEvidence): 
     return existing
   }
   try {
+    const workspaceKind = isCradleLinkedWorkspaceLocator(plan.locator) ? 'multi-folder' : undefined
     return create({
       name: plan.name,
       locator: plan.locator,
       gitIdentity: plan.gitIdentity,
+      workspaceKind,
     })
   }
   catch (error) {
@@ -242,6 +247,7 @@ export function recoverHistoricalWorkspaceInTransaction(
     name: plan.name,
     locator: plan.locator,
     gitIdentity: plan.gitIdentity,
+    workspaceKind: isCradleLinkedWorkspaceLocator(plan.locator) ? 'multi-folder' : undefined,
   })
 }
 
@@ -401,6 +407,10 @@ export interface DirectoryInspection {
   featureFlagEnabled: boolean
   /** Whether this path is already registered as a workspace. */
   alreadyImported: boolean
+  /** Existing workspace identity for an exact local locator match. */
+  existingWorkspaceId: string | null
+  /** Best-effort identity read from this directory's Git repository. */
+  gitIdentity: WorkspaceGitIdentity
   /** What Cradle would do on import: multi-folder only when detected + valid + flag on. */
   recommendedAction: DirectoryInspectionAction
 }
@@ -411,12 +421,13 @@ export interface DirectoryInspection {
  * choose how to open it. Never throws for user-data problems (missing/invalid
  * config) — it reports them in the result instead.
  */
-export function inspectDirectory(path: string): DirectoryInspection {
+export async function inspectDirectory(path: string): Promise<DirectoryInspection> {
   const absolutePath = resolve(path.trim())
   const configPath = join(absolutePath, MULTI_WORKSPACE_CONFIG_FILE)
   const detected = existsSync(configPath)
   const featureFlagEnabled = isAppFeatureFlagEnabled('multiWorkspacePoc')
-  const alreadyImported = resolveByPath(absolutePath) !== null
+  const existingWorkspace = resolveByPath(absolutePath)
+  const gitIdentity = await probeLocalGitIdentity(absolutePath)
 
   if (!detected) {
     return {
@@ -426,7 +437,9 @@ export function inspectDirectory(path: string): DirectoryInspection {
       configValid: false,
       configError: null,
       featureFlagEnabled,
-      alreadyImported,
+      alreadyImported: existingWorkspace !== null,
+      existingWorkspaceId: existingWorkspace?.id ?? null,
+      gitIdentity,
       recommendedAction: 'single-folder',
     }
   }
@@ -452,7 +465,9 @@ export function inspectDirectory(path: string): DirectoryInspection {
     configValid,
     configError,
     featureFlagEnabled,
-    alreadyImported,
+    alreadyImported: existingWorkspace !== null,
+    existingWorkspaceId: existingWorkspace?.id ?? null,
+    gitIdentity,
     recommendedAction: configValid && featureFlagEnabled ? 'multi-folder' : 'single-folder',
   }
 }
@@ -470,13 +485,23 @@ export function createAdHocWorkspace(input: { now?: Date } = {}): WorkspaceView 
   })
 }
 
-export function create(input: { name: string, locator: WorkspaceLocator, gitIdentity?: WorkspaceGitIdentity }): WorkspaceView {
+export function create(input: {
+  name: string
+  locator: WorkspaceLocator
+  gitIdentity?: WorkspaceGitIdentity
+  workspaceKind?: WorkspaceKind
+}): WorkspaceView {
   return createWithDatabase(db(), input)
 }
 
 function createWithDatabase(
   database: WorkspaceWriteDatabase,
-  input: { name: string, locator: WorkspaceLocator, gitIdentity?: WorkspaceGitIdentity },
+  input: {
+    name: string
+    locator: WorkspaceLocator
+    gitIdentity?: WorkspaceGitIdentity
+    workspaceKind?: WorkspaceKind
+  },
 ): WorkspaceView {
   const id = randomUUID()
   const identifier = generateIdentifier(input.name, database)
@@ -488,6 +513,7 @@ function createWithDatabase(
       name: input.name,
       locatorJson,
       gitIdentityJson,
+      workspaceKind: input.workspaceKind ?? 'single-folder',
       identifier,
     }).returning().get())
   }
@@ -536,7 +562,7 @@ function createMultiFolderWorkspaceFromConfig(
     if (existsSync(existingConfigPath)) {
       const existingConfig = readMultiFolderWorkspaceConfig(existingConfigPath)
       normalizeMultiFolderWorkspaceConfig(existingConfig)
-      return create({ name: config.name, locator: localWorkspaceLocator(workspaceRoot) })
+      return create({ name: config.name, locator: localWorkspaceLocator(workspaceRoot), workspaceKind: 'multi-folder' })
     }
     throw new AppError({
       code: 'multi_workspace_path_exists',
@@ -554,7 +580,7 @@ function createMultiFolderWorkspaceFromConfig(
     symlinkSync(folder.path, linkPath, process.platform === 'win32' ? 'junction' : 'dir')
   }
 
-  return create({ name: config.name, locator: localWorkspaceLocator(workspaceRoot) })
+  return create({ name: config.name, locator: localWorkspaceLocator(workspaceRoot), workspaceKind: 'multi-folder' })
 }
 
 export function createMultiFolderWorkspaceFromConfigPath(path: string): WorkspaceView {
@@ -1101,7 +1127,9 @@ function toWorkspaceView(row: Workspace): WorkspaceView {
     gitIdentity: readWorkspaceGitIdentity(row),
     identifier: row.identifier,
     availability: workspaceAvailability(locator),
-    multiFolder: isMultiFolderWorkspaceLocator(locator),
+    // Legacy rows cannot recover the user's choice, so retain file-presence classification.
+    multiFolder: row.workspaceKind === 'multi-folder'
+      || (row.workspaceKind === null && isMultiFolderWorkspaceLocator(locator)),
     pinned: row.pinned,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -1110,7 +1138,7 @@ function toWorkspaceView(row: Workspace): WorkspaceView {
 
 /** Whether a workspace view is a Cradle-owned multi-folder symlink root. */
 export function isMultiFolderWorkspace(workspace: Pick<WorkspaceView, 'locator' | 'multiFolder'>): boolean {
-  return workspace.multiFolder || isMultiFolderWorkspaceLocator(workspace.locator)
+  return workspace.multiFolder
 }
 
 function isMultiFolderWorkspaceLocator(locator: WorkspaceLocator): boolean {
@@ -1118,6 +1146,29 @@ function isMultiFolderWorkspaceLocator(locator: WorkspaceLocator): boolean {
     return false
   }
   return existsSync(join(locator.path, MULTI_WORKSPACE_CONFIG_FILE))
+}
+
+function isCradleLinkedWorkspaceLocator(locator: WorkspaceLocator): boolean {
+  if (!isLocalWorkspaceLocator(locator)) {
+    return false
+  }
+
+  const configPath = join(locator.path, MULTI_WORKSPACE_CONFIG_FILE)
+  if (!existsSync(configPath)) {
+    return false
+  }
+
+  try {
+    const config = normalizeMultiFolderWorkspaceConfig(readMultiFolderWorkspaceConfig(configPath))
+    return config.folders.length >= 2 && config.folders.every((folder) => {
+      const linkPath = join(locator.path, folder.name)
+      return lstatSync(linkPath).isSymbolicLink()
+        && realpathSync(linkPath) === realpathSync(folder.path)
+    })
+  }
+  catch {
+    return false
+  }
 }
 
 function existingHistoricalWorkspacePlan(
@@ -1161,13 +1212,13 @@ function findWorkspaceByGitIdentity(
   sourceHostId: string,
   gitIdentity: WorkspaceGitIdentity | undefined,
 ): WorkspaceView | null {
-  const originUrl = gitIdentity?.originUrl?.trim()
-  if (!originUrl) {
+  const repoKey = normalizeRepoKey(gitIdentity?.originUrl)
+  if (!repoKey) {
     return null
   }
   const matches = list().filter(workspace =>
     workspace.locator.nodeId === sourceHostId
-    && workspace.gitIdentity.originUrl?.trim() === originUrl)
+    && normalizeRepoKey(workspace.gitIdentity.originUrl) === repoKey)
   return matches.length === 1 ? matches[0]! : null
 }
 
@@ -1452,7 +1503,7 @@ function assertRegisteredMultiFolderMember(absolutePath: string): WorkspaceView 
       },
     })
   }
-  if (isMultiFolderWorkspaceLocator(workspace.locator)) {
+  if (isMultiFolderWorkspace(workspace)) {
     throw new AppError({
       code: 'multi_workspace_member_is_multi',
       status: 400,

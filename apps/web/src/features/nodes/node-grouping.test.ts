@@ -102,6 +102,61 @@ describe('mergeNodeWorkspaceInventories', () => {
     expect(entries[0].targets.map(target => target.nodeId)).toEqual(['node-a', 'node-b'])
   })
 
+  it('keeps unresolved single-label SSH aliases scoped to their Node', () => {
+    const entries = mergeNodeWorkspaceInventories(
+      [
+        {
+          node: nodeA,
+          workspaces: [{ id: 'wa', name: 'app', path: '/home/a/app', originUrl: 'code:team/app.git' }],
+        },
+        {
+          node: nodeB,
+          workspaces: [{ id: 'wb', name: 'app', path: '/home/b/app', originUrl: 'ssh://git@code/team/app.git' }],
+        },
+      ],
+      [],
+    )
+
+    expect(entries).toHaveLength(2)
+    expect(entries.map(entry => entry.targets[0]?.nodeId)).toEqual(['node-a', 'node-b'])
+    expect(entries[0]?.key).not.toBe(entries[1]?.key)
+  })
+
+  it('still groups unresolved SSH alias variants within one Node', () => {
+    const entries = mergeNodeWorkspaceInventories(
+      [{
+        node: nodeA,
+        workspaces: [
+          { id: 'wa', name: 'app', path: '/home/a/app', originUrl: 'code:team/app.git' },
+          { id: 'wb', name: 'app-copy', path: '/home/a/app-copy', originUrl: 'git@code:team/app.git' },
+        ],
+      }],
+      [],
+    )
+
+    expect(entries).toHaveLength(1)
+    expect(entries[0]?.targets.map(target => target.sourceWorkspaceId)).toEqual(['wa', 'wb'])
+  })
+
+  it('keeps absolute and home-relative SCP paths in separate entries', () => {
+    const entries = mergeNodeWorkspaceInventories(
+      [
+        {
+          node: nodeA,
+          workspaces: [{ id: 'wa', name: 'app', path: '/home/a/app', originUrl: 'git@code.example.com:/team/app.git' }],
+        },
+        {
+          node: nodeB,
+          workspaces: [{ id: 'wb', name: 'app', path: '/home/b/app', originUrl: 'git@code.example.com:team/app.git' }],
+        },
+      ],
+      [],
+    )
+
+    expect(entries).toHaveLength(2)
+    expect(new Set(entries.map(entry => entry.key)).size).toBe(2)
+  })
+
   it('does not merge workspaces without a Git identity', () => {
     const entries = mergeNodeWorkspaceInventories(
       [
@@ -113,7 +168,7 @@ describe('mergeNodeWorkspaceInventories', () => {
     expect(entries).toHaveLength(2)
   })
 
-  it('falls back to repoRoot when originUrl is missing', () => {
+  it('keeps identical local root paths separate across Nodes', () => {
     const entries = mergeNodeWorkspaceInventories(
       [
         { node: nodeA, workspaces: [{ id: 'wa', name: 'repo', path: '/r', repoRoot: '/r' }] },
@@ -121,8 +176,8 @@ describe('mergeNodeWorkspaceInventories', () => {
       ],
       [],
     )
-    expect(entries).toHaveLength(1)
-    expect(entries[0].targets).toHaveLength(2)
+    expect(entries).toHaveLength(2)
+    expect(entries.map(entry => entry.targets[0]?.nodeId).sort()).toEqual(['node-a', 'node-b'])
   })
 
   it('marks targets already mounted with the same locator', () => {

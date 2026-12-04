@@ -5,33 +5,29 @@ import {
 import { Button } from '~/components/ui/button'
 import { Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from '~/components/ui/menu'
 
-export interface NewChatMachineOption {
-  nodeId: string
-  label: string
-  local: boolean
-}
+import type { NewChatMachineOption } from './new-chat-selection-model'
 
 export interface NewChatMachineSelectorViewProps {
   options: NewChatMachineOption[]
-  selectedNodeId: string | null
+  selectedWorkspaceId: string | null
   groupLabel: string
   fallbackLabel: string
-  onSelectMachine: (nodeId: string) => void
+  onSelectWorkspaceReplica: (workspaceId: string) => void
 }
 
 /**
  * Props-only machine picker used by the New Chat composer context bar, shown
- * next to the workspace selector when the selected repository has replicas on
- * several machines.
+ * next to the workspace selector when the selected repository has several
+ * workspace locations, including multiple locations on one machine.
  */
 export function NewChatMachineSelectorView({
   options,
-  selectedNodeId,
+  selectedWorkspaceId,
   groupLabel,
   fallbackLabel,
-  onSelectMachine,
+  onSelectWorkspaceReplica,
 }: NewChatMachineSelectorViewProps) {
-  const selected = options.find(option => option.nodeId === selectedNodeId) ?? null
+  const selected = options.find(option => option.workspaceId === selectedWorkspaceId) ?? null
 
   return (
     <Menu>
@@ -48,9 +44,9 @@ export function NewChatMachineSelectorView({
           <MenuSeparator />
           {options.map(option => (
             <MenuItem
-              key={option.nodeId}
-              onClick={() => onSelectMachine(option.nodeId)}
-              data-testid={`new-chat-machine-option-${option.nodeId}`}
+              key={option.workspaceId}
+              onClick={() => onSelectWorkspaceReplica(option.workspaceId)}
+              data-testid={`new-chat-machine-option-${option.workspaceId}`}
             >
               <ComputerIcon className="size-3" aria-hidden="true" />
               <span className="flex-1">{option.label}</span>

@@ -437,9 +437,9 @@ export const postWorkspacesFromDirectoryMutation = (options?: Partial<Options<Po
 };
 
 /**
- * Inspect directory for Cradle Workspace recognition
+ * Inspect directory and workspace identity
  *
- * Read-only probe that reports whether the directory contains a cradle-workspace.json, whether it is valid, and what action Cradle would take. Does not create anything.
+ * Read-only probe of Cradle Workspace configuration, exact registered workspace, and best-effort local Git identity. Origin credentials are removed from this inspection response; no workspace is created.
  */
 export const postWorkspacesInspectDirectoryMutation = (options?: Partial<Options<PostWorkspacesInspectDirectoryData>>): UseMutationOptions<PostWorkspacesInspectDirectoryResponse, DefaultError, Options<PostWorkspacesInspectDirectoryData>> => {
     const mutationOptions: UseMutationOptions<PostWorkspacesInspectDirectoryResponse, DefaultError, Options<PostWorkspacesInspectDirectoryData>> = {
