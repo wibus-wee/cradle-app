@@ -4,7 +4,7 @@ import { join } from 'node:path'
 
 import { afterAll, describe, expect, it } from 'vitest'
 
-import { normalizeRepoKey, probeLocalGitIdentity } from './repo-identity'
+import { normalizeRepoKey, probeLocalGitIdentity, sanitizeWorkspaceGitIdentity } from './repo-identity'
 
 describe('normalizeRepoKey', () => {
   it('collapses remote syntax variants of the same repository', () => {
@@ -20,6 +20,23 @@ describe('normalizeRepoKey', () => {
     expect(normalizeRepoKey('https://github.com/wibus/other.git'))
       .not
 .toBe('github.com/wibus/cradle-app')
+  })
+
+  it('normalizes sanitized single-label SCP aliases', () => {
+    const sanitized = sanitizeWorkspaceGitIdentity({ originUrl: 'git@code:team/app.git' }).originUrl
+
+    expect(sanitized).toBe('code:team/app.git')
+    expect(normalizeRepoKey(sanitized)).toBe('code/team/app')
+    expect(normalizeRepoKey('git@code:repo.git')).toBe('code/repo')
+  })
+
+  it('keeps absolute and home-relative SCP paths distinct', () => {
+    expect(normalizeRepoKey('git@code.example.com:/team/app.git'))
+      .toBe('code.example.com//team/app')
+    expect(normalizeRepoKey('git@code.example.com:team/app.git'))
+      .toBe('code.example.com/team/app')
+    expect(normalizeRepoKey('git@github.com:wibus/cradle-app.git'))
+      .toBe(normalizeRepoKey('https://github.com/wibus/cradle-app.git'))
   })
 
   it('returns null for blank or missing urls', () => {

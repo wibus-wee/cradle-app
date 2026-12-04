@@ -102,6 +102,44 @@ describe('mergeNodeWorkspaceInventories', () => {
     expect(entries[0].targets.map(target => target.nodeId)).toEqual(['node-a', 'node-b'])
   })
 
+  it('merges sanitized single-label SSH aliases across Nodes', () => {
+    const entries = mergeNodeWorkspaceInventories(
+      [
+        {
+          node: nodeA,
+          workspaces: [{ id: 'wa', name: 'app', path: '/home/a/app', originUrl: 'code:team/app.git' }],
+        },
+        {
+          node: nodeB,
+          workspaces: [{ id: 'wb', name: 'app', path: '/home/b/app', originUrl: 'git@code:team/app.git' }],
+        },
+      ],
+      [],
+    )
+
+    expect(entries).toHaveLength(1)
+    expect(entries[0].targets.map(target => target.nodeId)).toEqual(['node-a', 'node-b'])
+  })
+
+  it('keeps absolute and home-relative SCP paths in separate entries', () => {
+    const entries = mergeNodeWorkspaceInventories(
+      [
+        {
+          node: nodeA,
+          workspaces: [{ id: 'wa', name: 'app', path: '/home/a/app', originUrl: 'git@code.example.com:/team/app.git' }],
+        },
+        {
+          node: nodeB,
+          workspaces: [{ id: 'wb', name: 'app', path: '/home/b/app', originUrl: 'git@code.example.com:team/app.git' }],
+        },
+      ],
+      [],
+    )
+
+    expect(entries).toHaveLength(2)
+    expect(new Set(entries.map(entry => entry.key)).size).toBe(2)
+  })
+
   it('does not merge workspaces without a Git identity', () => {
     const entries = mergeNodeWorkspaceInventories(
       [

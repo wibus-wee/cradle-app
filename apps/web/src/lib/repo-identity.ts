@@ -1,11 +1,10 @@
 const RE_SCP_LIKE = /^(?:[^@/]+@)?([^:/]+):(.+)$/
 const RE_PROTOCOL_PREFIX = /^(?:https?|ssh|git|git\+ssh):\/\//
 const RE_LOCAL_PATH = /^(?:\/|\.{1,2}(?:\/|$)|[a-z]:[\\/]|\\\\)/i
-const RE_USER_PREFIX = /^[\w.-]+@/
-
-function normalizeHostPath(host: string, pathname: string): string | null {
+function normalizeHostPath(host: string, pathname: string, preserveScpPathKind = false): string | null {
+  const absoluteScpPath = preserveScpPathKind && pathname.startsWith('/')
   const path = pathname.replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '')
-  return host && path ? `${host}/${path}`.toLowerCase() : null
+  return host && path ? `${host}${absoluteScpPath ? '//' : '/'}${path}`.toLowerCase() : null
 }
 
 /**
@@ -40,8 +39,8 @@ export function normalizeRepoKey(originUrl: string | null | undefined): string |
   }
 
   const scpLike = trimmed.match(RE_SCP_LIKE)
-  if (scpLike && (RE_USER_PREFIX.test(trimmed) || scpLike[1]!.includes('.'))) {
-    return normalizeHostPath(scpLike[1]!, scpLike[2]!)
+  if (scpLike) {
+    return normalizeHostPath(scpLike[1]!, scpLike[2]!, true)
   }
 
   return null
@@ -58,7 +57,7 @@ export function repoOriginDisplayLabel(originUrl: string | null | undefined): st
 
   const scpLike = trimmed.match(RE_SCP_LIKE)
   if (scpLike && !RE_PROTOCOL_PREFIX.test(trimmed)) {
-    return normalizeHostPath(scpLike[1]!, scpLike[2]!)
+    return normalizeHostPath(scpLike[1]!, scpLike[2]!, true)
   }
 
   try {

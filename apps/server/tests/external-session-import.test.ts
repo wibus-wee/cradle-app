@@ -104,6 +104,60 @@ describe('external session import', () => {
     expect(rootWorkspace.id).not.toBe(packagesWorkspace.id)
   })
 
+  it('matches canonical same-node origins after exact and containing path checks', () => {
+    activateTestDatabase()
+    const root = makeTempDirectory('cradle-import-origin-match-')
+    const migratedWorkspace = Workspace.create({
+      name: 'current-checkout',
+      locator: localWorkspaceLocator(join(root, 'current')),
+      gitIdentity: { ...emptyGitIdentity(), originUrl: 'github.com:team/app.git' },
+    })
+
+    expect(Workspace.planHistoricalWorkspace({
+      sourceHostId: 'local',
+      workspacePath: join(root, 'old-checkout'),
+      gitIdentity: { ...emptyGitIdentity(), originUrl: 'git@github.com:team/app.git' },
+    })).toMatchObject({
+      kind: 'existing',
+      reason: 'git-identity',
+      workspace: { id: migratedWorkspace.id },
+    })
+
+    const exactWorkspace = Workspace.create({
+      name: 'exact-path',
+      locator: localWorkspaceLocator(join(root, 'exact')),
+      gitIdentity: { ...emptyGitIdentity(), originUrl: 'https://github.com/team/app.git' },
+    })
+    Workspace.create({
+      name: 'another-replica',
+      locator: localWorkspaceLocator(join(root, 'another')),
+      gitIdentity: { ...emptyGitIdentity(), originUrl: 'git@github.com:team/app.git' },
+    })
+
+    expect(Workspace.planHistoricalWorkspace({
+      sourceHostId: 'local',
+      workspacePath: join(root, 'exact'),
+      gitIdentity: { ...emptyGitIdentity(), originUrl: 'git@github.com:team/app.git' },
+    })).toMatchObject({ kind: 'existing', reason: 'exact-path', workspace: { id: exactWorkspace.id } })
+
+    expect(Workspace.planHistoricalWorkspace({
+      sourceHostId: 'local',
+      workspacePath: join(root, 'ambiguous'),
+      gitIdentity: { ...emptyGitIdentity(), originUrl: 'git@github.com:team/app.git' },
+    })).toMatchObject({ kind: 'create', reason: 'offline-historical-root' })
+
+    Workspace.create({
+      name: 'remote-only',
+      locator: { nodeId: 'node-mac', path: '/remote/only' },
+      gitIdentity: { ...emptyGitIdentity(), originUrl: 'https://github.com/remote/only.git' },
+    })
+    expect(Workspace.planHistoricalWorkspace({
+      sourceHostId: 'local',
+      workspacePath: join(root, 'remote-old'),
+      gitIdentity: { ...emptyGitIdentity(), originUrl: 'git@github.com:remote/only.git' },
+    })).toMatchObject({ kind: 'create', reason: 'offline-historical-root' })
+  })
+
   it('imports into one recovered Workspace, deduplicates, and relinks an offline Workspace', async () => {
     activateTestDatabase()
     const missingPath = join(makeTempDirectory('cradle-import-offline-parent-'), 'deleted-project')

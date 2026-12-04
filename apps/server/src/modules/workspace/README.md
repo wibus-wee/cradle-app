@@ -29,6 +29,12 @@ Local records are probed directly. Remote projections ask the owning Node to rel
 
 The Git origin is a grouping identity, not a workspace identity. Each workspace still owns its own node/path locator and sessions. The web client normalizes common origin URL forms to suggest when a selected directory is another location for an existing project; adding it creates a separate workspace rather than combining files or session data.
 
+## Workspace Kind Migration
+
+Migration `0070_workspace-kind` adds a nullable workspace kind. New ordinary registrations persist `single-folder`; Cradle-created linked roots persist `multi-folder`. Inspecting a registered path is read-only, and importing an already registered path returns its existing kind; Git identity backfill does not change it.
+
+Rows created before the migration have no saved kind, so their original explicit single- or multi-folder choice cannot be reconstructed. To preserve pre-migration behavior, local legacy rows continue to use `cradle-workspace.json` presence to infer multi-folder status. A legacy single-folder row with that file can therefore still appear as multi-folder; new persisted kinds take precedence over the file.
+
 ## Write Boundary
 
 Workspace file writes target non-Cradle-owned user directories. Write, create, and rename requests must include `confirmedNonCradleOwnedWrite: true`; the controller checks that confirmation before forwarding and the target Node enforces the same contract. Successful responses identify the workspace path, relative path, and resolved target in `ownerBoundary` metadata.

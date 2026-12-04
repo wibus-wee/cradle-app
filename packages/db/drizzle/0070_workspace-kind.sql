@@ -1,0 +1,1 @@
+ALTER TABLE `workspaces` ADD `workspace_kind` text;

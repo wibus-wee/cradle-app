@@ -76,6 +76,24 @@ describe('workspace project identity', () => {
       .toEqual(['local-copy', 'remote-copy'])
   })
 
+  it('matches sanitized single-label SSH aliases as the same project', () => {
+    const existing = makeWorkspace('internal-copy', 'local', 'code:team/app.git')
+
+    expect(resolveWorkspaceProjectState(
+      inspect({ gitIdentity: { originUrl: 'code:team/app.git' } }),
+      [existing],
+    )).toMatchObject({ kind: 'existing-project', workspaces: [existing] })
+  })
+
+  it('keeps absolute and home-relative SCP origins distinct without breaking GitHub equivalents', () => {
+    const absolute = normalizeRepoKey('git@code.example.com:/team/app.git')
+    const homeRelative = normalizeRepoKey('git@code.example.com:team/app.git')
+
+    expect(absolute).not.toBe(homeRelative)
+    expect(normalizeRepoKey('git@github.com:wibus/cradle-app.git'))
+      .toBe(normalizeRepoKey('https://github.com/wibus/cradle-app.git'))
+  })
+
   it('prefers an exact mounted workspace over origin-level matching', () => {
     const existing = makeWorkspace('mounted-copy', 'local', 'https://github.com/wibus/cradle-app')
     expect(inspectDirectory(inspect({ existingWorkspaceId: existing.id }), [existing]))

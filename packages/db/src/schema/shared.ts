@@ -17,6 +17,7 @@ export const workspaces = sqliteTable('workspaces', {
   name: text('name').notNull(),
   locatorJson: text('locator_json').notNull(),
   gitIdentityJson: text('git_identity_json').notNull().default('{}'),
+  workspaceKind: text('workspace_kind', { enum: ['single-folder', 'multi-folder'] }),
   identifier: text('identifier').notNull().default(''),
   pinned: int('pinned').notNull().default(0),
   ...timestamps(),
