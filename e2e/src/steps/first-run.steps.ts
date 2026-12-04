@@ -10,16 +10,16 @@ Given('我已为首次启动准备 Claude Agent Simulator', async function (this
   const simulator = await this.ensureSimulator()
   simulator.reset()
   this.enqueue(anthropicScenario([
-    asConcurrent(anthropicTextExchange({
-      label: 'first-run-chat-title',
-      text: 'First Cradle task',
-      bodyTextIncludes: CLAUDE_TITLE_PROMPT_MARKER,
-    })),
     anthropicTextExchange({
       label: 'first-run-first-chat',
       text: '首次启动链路已完成',
       bodyTextIncludes: '首次启动后的第一条消息',
     }),
+    asConcurrent(anthropicTextExchange({
+      label: 'first-run-chat-title',
+      text: 'First Cradle task',
+      bodyTextIncludes: CLAUDE_TITLE_PROMPT_MARKER,
+    })),
   ]))
 })
 
