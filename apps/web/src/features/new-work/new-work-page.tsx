@@ -18,8 +18,10 @@ import { trackProductTaskFinished, trackProductTaskStarted } from '~/features/pr
 import { refreshSessionLists } from '~/features/session/api/session-projection'
 import { isLocalWorkspace, isWorkEligibleWorkspace } from '~/features/workspace/types'
 import { useAddWorkspace, useWorkspaces, WORKSPACES_QUERY_KEY } from '~/features/workspace/use-workspace'
+import { WorkspaceProjectTransitionDialogView } from '~/features/workspace/workspace-project-transition-dialog-view'
+import { WorkspaceRecognitionDialogView } from '~/features/workspace/workspace-recognition-dialog-view'
 import { apiErrorMessage } from '~/lib/api-error'
-import { openWork, openWorkspaceDiffs } from '~/navigation/navigation-commands'
+import { openWork, openWorkspaceDetail, openWorkspaceDiffs } from '~/navigation/navigation-commands'
 import { useSurfaceActive } from '~/navigation/surface-activity-context'
 
 import { NewWorkBaseBranchControlView } from './new-work-base-branch-control-view'
@@ -40,7 +42,18 @@ export function NewWorkPage() {
   const search = useSearch({ from: '/work/new' })
   const queryClient = useQueryClient()
   const { workspaces, loading } = useWorkspaces()
-  const { addFromPicker, adding } = useAddWorkspace()
+  const {
+    addFromPicker,
+    adding,
+    recognition,
+    dismissRecognition,
+    projectPrompt,
+    dismissProjectPrompt,
+    addAsWorkspaceLocation,
+    openMountedWorkspace,
+    openAsCradleWorkspace,
+    addAsSingleFolder,
+  } = useAddWorkspace()
   const localWorkspaces = useMemo(
     () => workspaces.filter(isWorkEligibleWorkspace),
     [workspaces],
@@ -195,6 +208,15 @@ export function NewWorkPage() {
     }
   }
 
+  const handleAddWorkspaceLocation = async () => {
+    try {
+      await addAsWorkspaceLocation()
+    }
+    catch (requestError) {
+      setError(requestError)
+    }
+  }
+
   const dirty = isDirtySourceError(error)
   const failureKind: NewWorkFailureKind | null = error === null
     ? null
@@ -245,23 +267,52 @@ export function NewWorkPage() {
   )
 
   return (
-    <NewWorkPageView
-      composer={composer}
-      workspaceCount={localWorkspaces.length}
-      loadingWorkspaces={loading}
-      addingWorkspace={adding}
-      failureKind={failureKind}
-      failureMessage={failureKind === 'generic' ? apiErrorMessage(error) : null}
-      canOpenChanges={dirty && selectedWorkspace !== null}
-      onOpenChanges={() => {
-        if (selectedWorkspace) {
-          openWorkspaceDiffs({ workspaceId: selectedWorkspace.id })
-        }
-      }}
-      onAddWorkspace={() => void addFromPicker()}
-      onDismissFailure={() => {
-        setError(null)
-      }}
-    />
+    <>
+      <NewWorkPageView
+        composer={composer}
+        workspaceCount={localWorkspaces.length}
+        loadingWorkspaces={loading}
+        addingWorkspace={adding}
+        failureKind={failureKind}
+        failureMessage={failureKind === 'generic' ? apiErrorMessage(error) : null}
+        canOpenChanges={dirty && selectedWorkspace !== null}
+        onOpenChanges={() => {
+          if (selectedWorkspace) {
+            openWorkspaceDiffs({ workspaceId: selectedWorkspace.id })
+          }
+        }}
+        onAddWorkspace={() => void addFromPicker()}
+        onDismissFailure={() => {
+          setError(null)
+        }}
+      />
+      <WorkspaceProjectTransitionDialogView
+        prompt={projectPrompt}
+        busy={adding}
+        onOpenChange={(open) => {
+          if (!open) {
+            dismissProjectPrompt()
+          }
+        }}
+        onAddAsWorkspace={handleAddWorkspaceLocation}
+        onOpenExistingWorkspace={(workspaceId) => {
+          if (!openMountedWorkspace(workspaceId)) {
+            return
+          }
+          openWorkspaceDetail(workspaceId)
+        }}
+      />
+      <WorkspaceRecognitionDialogView
+        recognition={recognition}
+        busy={adding}
+        onOpenChange={(open) => {
+          if (!open) {
+            dismissRecognition()
+          }
+        }}
+        onOpenAsCradleWorkspace={openAsCradleWorkspace}
+        onAddAsSingleFolder={addAsSingleFolder}
+      />
+    </>
   )
 }

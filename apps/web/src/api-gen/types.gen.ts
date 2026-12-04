@@ -665,6 +665,13 @@ export type PostWorkspacesInspectDirectoryResponses = {
         configError: string | null;
         featureFlagEnabled: boolean;
         alreadyImported: boolean;
+        existingWorkspaceId: string | null;
+        gitIdentity: {
+            originUrl?: string | null;
+            repoRoot?: string | null;
+            headSha?: string | null;
+            branch?: string | null;
+        };
         recommendedAction: 'multi-folder' | 'single-folder';
     };
 };

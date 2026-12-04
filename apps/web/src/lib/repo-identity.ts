@@ -1,6 +1,12 @@
-const RE_SCP_LIKE = /^git@([^:/]+):/
+const RE_SCP_LIKE = /^(?:[^@/]+@)?([^:/]+):(.+)$/
 const RE_PROTOCOL_PREFIX = /^(?:https?|ssh|git|git\+ssh):\/\//
+const RE_LOCAL_PATH = /^(?:\/|\.{1,2}(?:\/|$)|[a-z]:[\\/]|\\\\)/i
 const RE_USER_PREFIX = /^[\w.-]+@/
+
+function normalizeHostPath(host: string, pathname: string): string | null {
+  const path = pathname.replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '')
+  return host && path ? `${host}/${path}`.toLowerCase() : null
+}
 
 /**
  * Canonical cross-machine identity for a git repository.
@@ -20,28 +26,61 @@ export function normalizeRepoKey(originUrl: string | null | undefined): string |
   if (!trimmed) {
     return null
   }
-  const withoutProtocol = trimmed.replace(RE_PROTOCOL_PREFIX, '')
-  const withoutScp = withoutProtocol.replace(RE_SCP_LIKE, '$1/')
-  const withoutUser = withoutScp.replace(RE_USER_PREFIX, '')
-  const stripped = withoutUser.replace(/\/+$/, '').replace(/\.git$/i, '')
-  return stripped.toLowerCase() || null
+  if (/^file:/i.test(trimmed) || RE_LOCAL_PATH.test(trimmed)) {
+    return null
+  }
+  if (RE_PROTOCOL_PREFIX.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed)
+      return normalizeHostPath(parsed.host, parsed.pathname)
+    }
+    catch {
+      return null
+    }
+  }
+
+  const scpLike = trimmed.match(RE_SCP_LIKE)
+  if (scpLike && (RE_USER_PREFIX.test(trimmed) || scpLike[1]!.includes('.'))) {
+    return normalizeHostPath(scpLike[1]!, scpLike[2]!)
+  }
+
+  return null
+}
+
+export function repoOriginDisplayLabel(originUrl: string | null | undefined): string | null {
+  const trimmed = originUrl?.trim()
+  if (!trimmed) {
+    return null
+  }
+  if (/^file:/i.test(trimmed) || RE_LOCAL_PATH.test(trimmed)) {
+    return null
+  }
+
+  const scpLike = trimmed.match(RE_SCP_LIKE)
+  if (scpLike && !RE_PROTOCOL_PREFIX.test(trimmed)) {
+    return normalizeHostPath(scpLike[1]!, scpLike[2]!)
+  }
+
+  try {
+    const parsed = new URL(trimmed)
+    return normalizeHostPath(parsed.host, parsed.pathname)
+  }
+  catch {
+    return null
+  }
 }
 
 /**
  * Stable grouping key for a git-backed workspace replica. Workspaces sharing a
- * key are replicas of the same repository across machines; workspaces without
- * any git identity can never be grouped (`null`).
+ * key are replicas of the same repository across machines. A local root path
+ * is not a cross-machine repository identity (`null`).
  */
 export function workspaceRepoKey(input: {
   originUrl?: string | null
-  repoRoot?: string | null
 }): string | null {
   const origin = normalizeRepoKey(input.originUrl)
   if (origin) {
     return `origin:${origin}`
-  }
-  if (input.repoRoot?.trim()) {
-    return `repo:${input.repoRoot.trim().toLowerCase()}`
   }
   return null
 }
@@ -55,8 +94,7 @@ export interface RepoKeyParts {
 
 /**
  * Split a repo key from `workspaceRepoKey` into host/owner/repo parts.
- * Only `origin:` keys carry a host/owner structure; `repo:` fallback keys
- * (git repositories without a remote) return `null`.
+ * Only remote-origin keys carry a host/owner structure.
  */
 export function parseRepoKey(key: string | null | undefined): RepoKeyParts | null {
   if (!key || !key.startsWith('origin:')) {

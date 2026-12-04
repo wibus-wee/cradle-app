@@ -401,6 +401,10 @@ export interface DirectoryInspection {
   featureFlagEnabled: boolean
   /** Whether this path is already registered as a workspace. */
   alreadyImported: boolean
+  /** Existing workspace identity for an exact local locator match. */
+  existingWorkspaceId: string | null
+  /** Best-effort identity read from this directory's Git repository. */
+  gitIdentity: WorkspaceGitIdentity
   /** What Cradle would do on import: multi-folder only when detected + valid + flag on. */
   recommendedAction: DirectoryInspectionAction
 }
@@ -411,12 +415,13 @@ export interface DirectoryInspection {
  * choose how to open it. Never throws for user-data problems (missing/invalid
  * config) — it reports them in the result instead.
  */
-export function inspectDirectory(path: string): DirectoryInspection {
+export async function inspectDirectory(path: string): Promise<DirectoryInspection> {
   const absolutePath = resolve(path.trim())
   const configPath = join(absolutePath, MULTI_WORKSPACE_CONFIG_FILE)
   const detected = existsSync(configPath)
   const featureFlagEnabled = isAppFeatureFlagEnabled('multiWorkspacePoc')
-  const alreadyImported = resolveByPath(absolutePath) !== null
+  const existingWorkspace = resolveByPath(absolutePath)
+  const gitIdentity = await probeLocalGitIdentity(absolutePath)
 
   if (!detected) {
     return {
@@ -426,7 +431,9 @@ export function inspectDirectory(path: string): DirectoryInspection {
       configValid: false,
       configError: null,
       featureFlagEnabled,
-      alreadyImported,
+      alreadyImported: existingWorkspace !== null,
+      existingWorkspaceId: existingWorkspace?.id ?? null,
+      gitIdentity,
       recommendedAction: 'single-folder',
     }
   }
@@ -452,7 +459,9 @@ export function inspectDirectory(path: string): DirectoryInspection {
     configValid,
     configError,
     featureFlagEnabled,
-    alreadyImported,
+    alreadyImported: existingWorkspace !== null,
+    existingWorkspaceId: existingWorkspace?.id ?? null,
+    gitIdentity,
     recommendedAction: configValid && featureFlagEnabled ? 'multi-folder' : 'single-folder',
   }
 }

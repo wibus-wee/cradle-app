@@ -365,9 +365,9 @@ export const postWorkspacesFromDirectory = <ThrowOnError extends boolean = false
 });
 
 /**
- * Inspect directory for Cradle Workspace recognition
+ * Inspect directory and workspace identity
  *
- * Read-only probe that reports whether the directory contains a cradle-workspace.json, whether it is valid, and what action Cradle would take. Does not create anything.
+ * Read-only probe of Cradle Workspace configuration, exact registered workspace, and best-effort local Git identity. Origin credentials are removed from this inspection response; no workspace is created.
  */
 export const postWorkspacesInspectDirectory = <ThrowOnError extends boolean = false>(options: Options<PostWorkspacesInspectDirectoryData, ThrowOnError>): RequestResult<PostWorkspacesInspectDirectoryResponses, unknown, ThrowOnError> => (options.client ?? client).post<PostWorkspacesInspectDirectoryResponses, unknown, ThrowOnError>({
     requestValidator: async (data) => await z.object({

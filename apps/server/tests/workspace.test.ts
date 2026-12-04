@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
@@ -559,6 +560,7 @@ describe('workspace capability', () => {
     const backendRoot = makeTempDir('cradle-backend-')
     const plainRoot = makeTempDir('cradle-plain-')
     const configRoot = makeTempDir('cradle-config-')
+    const repoRoot = makeTempDir('cradle-repo-')
     const previousDataDir = process.env.CRADLE_DATA_DIR
     const previousMultiRoot = process.env.CRADLE_MULTI_WORKSPACE_ROOT
     process.env.CRADLE_DATA_DIR = dataDir
@@ -653,6 +655,48 @@ describe('workspace capability', () => {
         recommendedAction: 'single-folder',
       }))
       expect(invalid.configError).toBeTruthy()
+
+      execFileSync('git', ['init', '--quiet', '--initial-branch=main'], { cwd: repoRoot })
+      execFileSync('git', ['remote', 'add', 'origin', 'https://user:token@github.com/wibus/cradle-app.git'], { cwd: repoRoot })
+      writeFileSync(join(repoRoot, 'README.md'), 'test workspace\n', 'utf8')
+      execFileSync('git', ['add', 'README.md'], { cwd: repoRoot })
+      execFileSync('git', ['-c', 'user.name=Cradle Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'initial'], { cwd: repoRoot })
+      const gitInspectionResponse = await app.handle(new Request('http://localhost/workspaces/inspect-directory', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ path: repoRoot }),
+      }))
+      const gitInspection = await gitInspectionResponse.json()
+      expect(gitInspection).toEqual(expect.objectContaining({
+        alreadyImported: false,
+        existingWorkspaceId: null,
+        gitIdentity: expect.objectContaining({
+          originUrl: 'https://github.com/wibus/cradle-app.git',
+          repoRoot,
+          branch: 'main',
+        }),
+      }))
+      expect(gitInspection.gitIdentity.originUrl).not.toContain('token')
+      const listAfterGitInspectionResponse = await app.handle(new Request('http://localhost/workspaces'))
+      expect(await listAfterGitInspectionResponse.json()).toEqual([])
+
+      const importedResponse = await app.handle(new Request('http://localhost/workspaces/from-directory', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ path: repoRoot }),
+      }))
+      const imported = await importedResponse.json()
+      expect(imported.gitIdentity.originUrl).toBe('https://github.com/wibus/cradle-app.git')
+      const repeatInspectionResponse = await app.handle(new Request('http://localhost/workspaces/inspect-directory', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ path: repoRoot }),
+      }))
+      const repeatInspection = await repeatInspectionResponse.json()
+      expect(repeatInspection).toEqual(expect.objectContaining({
+        alreadyImported: true,
+        existingWorkspaceId: imported.id,
+      }))
     }
     finally {
       shutdownInfra()
@@ -662,6 +706,7 @@ describe('workspace capability', () => {
       rmSync(backendRoot, { recursive: true, force: true })
       rmSync(plainRoot, { recursive: true, force: true })
       rmSync(configRoot, { recursive: true, force: true })
+      rmSync(repoRoot, { recursive: true, force: true })
       if (previousDataDir === undefined) {
         delete process.env.CRADLE_DATA_DIR
       }

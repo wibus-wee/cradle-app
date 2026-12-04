@@ -12,7 +12,7 @@ import {
 import { SettingsGroup } from '~/features/settings/settings-container'
 import { SettingsRow } from '~/features/settings/settings-row'
 
-import type { WorkspaceRecognition } from './use-workspace'
+import type { WorkspaceRecognition } from './workspace-add-state-machine'
 
 export interface WorkspaceRecognitionDialogViewProps {
   recognition: WorkspaceRecognition | null

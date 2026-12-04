@@ -66,7 +66,7 @@ export interface NodeWorkspaceTarget {
 }
 
 export interface NodeWorkspaceEntry {
-  /** Stable merge key: normalized origin URL, repo root, or `path@nodeId`. */
+  /** Stable merge key: normalized origin URL or `path@nodeId`. */
   key: string
   name: string
   originUrl: string | null

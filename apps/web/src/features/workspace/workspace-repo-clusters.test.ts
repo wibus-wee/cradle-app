@@ -42,7 +42,7 @@ describe('groupWorkspacesByRepo', () => {
     expect(workspacesWithoutCluster).toHaveLength(2)
   })
 
-  it('falls back to repoRoot identity when origin is missing on both sides', () => {
+  it('does not treat repoRoot paths as cross-machine project identity', () => {
     const workspaces = [
       makeWorkspace('x', 'proj', { repoRoot: '/home/x/proj' }),
       makeWorkspace('y', 'proj', { repoRoot: '/home/y/proj' }),
@@ -55,8 +55,16 @@ describe('groupWorkspacesByRepo', () => {
       makeWorkspace('n', 'proj2', { repoRoot: '/data/proj' }),
     ]
     const grouped = groupWorkspacesByRepo(sameRoot)
-    expect(grouped.clusters).toHaveLength(1)
-    expect(grouped.clusters[0]!.name).toBe('proj')
+    expect(grouped.clusters).toHaveLength(0)
+    expect(grouped.workspacesWithoutCluster.map(workspace => workspace.id)).toEqual(['m', 'n'])
+  })
+
+  it('does not group file URLs or local paths as remote repository origins', () => {
+    const workspaces = [
+      makeWorkspace('file-url', 'repo', { originUrl: 'file:///data/repo' }),
+      makeWorkspace('absolute-path', 'repo', { originUrl: '/data/repo' }),
+    ]
+    expect(groupWorkspacesByRepo(workspaces).clusters).toHaveLength(0)
   })
 })
 

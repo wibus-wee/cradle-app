@@ -113,7 +113,7 @@ describe('mergeNodeWorkspaceInventories', () => {
     expect(entries).toHaveLength(2)
   })
 
-  it('falls back to repoRoot when originUrl is missing', () => {
+  it('keeps identical local root paths separate across Nodes', () => {
     const entries = mergeNodeWorkspaceInventories(
       [
         { node: nodeA, workspaces: [{ id: 'wa', name: 'repo', path: '/r', repoRoot: '/r' }] },
@@ -121,8 +121,8 @@ describe('mergeNodeWorkspaceInventories', () => {
       ],
       [],
     )
-    expect(entries).toHaveLength(1)
-    expect(entries[0].targets).toHaveLength(2)
+    expect(entries).toHaveLength(2)
+    expect(entries.map(entry => entry.targets[0]?.nodeId).sort()).toEqual(['node-a', 'node-b'])
   })
 
   it('marks targets already mounted with the same locator', () => {

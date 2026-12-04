@@ -7,6 +7,7 @@ import { getNodesOptions } from '~/api-gen/@tanstack/react-query.gen'
 import { postSessions, postSessionsByIdIsolationStart } from '~/api-gen/sdk.gen'
 import type { PostSessionsData } from '~/api-gen/types.gen'
 import { useRegisterLayoutSlots } from '~/components/layout/use-layout-slots'
+import { toastManager } from '~/components/ui/toast'
 import { runtimeComposerUsesCollapsedInput, useRuntimeCatalog } from '~/features/agent-runtime/use-runtime-catalog'
 import { readBangCommand } from '~/features/chat/commands/bang-command'
 import { describeChatExecutionError } from '~/features/chat/commands/chat-execution-errors'
@@ -37,9 +38,11 @@ import {
 } from '~/features/session/use-session-isolation'
 import { getLocalWorkspacePath, isLocalWorkspace } from '~/features/workspace/types'
 import { useAddWorkspace, useWorkspaces, WORKSPACES_QUERY_KEY } from '~/features/workspace/use-workspace'
+import { WorkspaceProjectTransitionDialogView } from '~/features/workspace/workspace-project-transition-dialog-view'
+import { WorkspaceRecognitionDialogView } from '~/features/workspace/workspace-recognition-dialog-view'
 import { useNow } from '~/hooks/use-now'
 import { parseRepoKey, repoOwnerAvatarUrl, workspaceRepoKey } from '~/lib/repo-identity'
-import { openChatSession } from '~/navigation/navigation-commands'
+import { openChatSession, openWorkspaceDetail } from '~/navigation/navigation-commands'
 import { openTearoffChatSessionWindow } from '~/navigation/tearoff-surfaces'
 import { useNewChatStore } from '~/store/new-chat'
 
@@ -74,6 +77,7 @@ function useNewChatPageOwner(
   sessionGroupId: string | null = null,
 ) {
   const { t } = useTranslation('new-chat')
+  const { t: tWorkspace } = useTranslation('workspace')
   const issueIsolationContext = useIssueIsolationContext(issueId)
   const [isolationDialogOpen, setIsolationDialogOpen] = useState(false)
   const pendingSendRef = useRef<{
@@ -84,7 +88,18 @@ function useNewChatPageOwner(
     target: 'tab' | 'window'
   } | null>(null)
   const { workspaces, loading: workspacesLoading } = useWorkspaces()
-  const { addFromPicker, adding: addingWorkspace } = useAddWorkspace()
+  const {
+    addFromPicker,
+    adding: addingWorkspace,
+    recognition,
+    dismissRecognition,
+    projectPrompt,
+    dismissProjectPrompt,
+    addAsWorkspaceLocation,
+    openMountedWorkspace,
+    openAsCradleWorkspace,
+    addAsSingleFolder,
+  } = useAddWorkspace()
   const queryClient = useQueryClient()
 
   const [draft, setDraft] = useState('')
@@ -529,6 +544,19 @@ function useNewChatPageOwner(
     setIsolationDialogOpen(false)
   }, [])
 
+  const handleAddWorkspaceLocation = useCallback(async () => {
+    try {
+      await addAsWorkspaceLocation()
+    }
+    catch (error) {
+      toastManager.add({
+        type: 'error',
+        title: tWorkspace('workspace.toast.projectLocationAddFailed'),
+        description: error instanceof Error ? error.message : undefined,
+      })
+    }
+  }, [addAsWorkspaceLocation, tWorkspace])
+
   const handleSend = useCallback((text: string, files: FileUIPart[], contextParts: ChatContextPart[], options: DraftChatComposerSubmitOptions) => {
     return handleSendToTarget(text, files, contextParts, options, 'tab')
   }, [handleSendToTarget])
@@ -571,6 +599,14 @@ function useNewChatPageOwner(
     promptInputCollapsed,
     addFromPicker,
     addingWorkspace,
+    recognition,
+    dismissRecognition,
+    projectPrompt,
+    dismissProjectPrompt,
+    handleAddWorkspaceLocation,
+    openMountedWorkspace,
+    openAsCradleWorkspace,
+    addAsSingleFolder,
     setSelectedWorkspaceId,
     t,
     quickActionKey,
@@ -751,16 +787,45 @@ export function NewChatEntryPoint({
           )
         : null}
       dialog={(
-        <IssueIsolationStartDialog
-          open={owner.isolationDialogOpen}
-          groups={owner.issueIsolationGroups}
-          onOpenChange={(open) => {
-            if (!open) {
-              owner.dismissIsolationDialog()
-            }
-          }}
-          onConfirm={owner.handleIsolationDialogConfirm}
-        />
+        <>
+          <IssueIsolationStartDialog
+            open={owner.isolationDialogOpen}
+            groups={owner.issueIsolationGroups}
+            onOpenChange={(open) => {
+              if (!open) {
+                owner.dismissIsolationDialog()
+              }
+            }}
+            onConfirm={owner.handleIsolationDialogConfirm}
+          />
+          <WorkspaceProjectTransitionDialogView
+            prompt={owner.projectPrompt}
+            busy={owner.addingWorkspace}
+            onOpenChange={(open) => {
+              if (!open) {
+                owner.dismissProjectPrompt()
+              }
+            }}
+            onAddAsWorkspace={owner.handleAddWorkspaceLocation}
+            onOpenExistingWorkspace={(workspaceId) => {
+              if (!owner.openMountedWorkspace(workspaceId)) {
+                return
+              }
+              openWorkspaceDetail(workspaceId)
+            }}
+          />
+          <WorkspaceRecognitionDialogView
+            recognition={owner.recognition}
+            busy={owner.addingWorkspace}
+            onOpenChange={(open) => {
+              if (!open) {
+                owner.dismissRecognition()
+              }
+            }}
+            onOpenAsCradleWorkspace={owner.openAsCradleWorkspace}
+            onAddAsSingleFolder={owner.addAsSingleFolder}
+          />
+        </>
       )}
     />
   )

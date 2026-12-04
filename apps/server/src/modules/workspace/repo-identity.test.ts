@@ -28,6 +28,13 @@ describe('normalizeRepoKey', () => {
     expect(normalizeRepoKey('')).toBeNull()
     expect(normalizeRepoKey('   ')).toBeNull()
   })
+
+  it('does not use local paths or file URLs as repository identities', () => {
+    expect(normalizeRepoKey('file:///Users/dev/cradle-app')).toBeNull()
+    expect(normalizeRepoKey('/Users/dev/cradle-app')).toBeNull()
+    expect(normalizeRepoKey('C:\\Users\\dev\\cradle-app')).toBeNull()
+    expect(normalizeRepoKey('relative/path/cradle-app')).toBeNull()
+  })
 })
 
 describe('probeLocalGitIdentity', () => {

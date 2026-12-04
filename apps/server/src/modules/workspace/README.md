@@ -23,6 +23,12 @@ Workspace owns the `workspace/backfill-git-identity` maintenance activity. It ru
 
 Local records are probed directly. Remote projections ask the owning Node to relink the source workspace to its current path, which refreshes identity against the owner filesystem before the controller updates its projection. Unreachable remote records are reported as deferred and retried by the scheduled activity; they do not block eligible records in the same pass.
 
+## Project Identity And Directory Inspection
+
+`POST /workspaces/inspect-directory` performs a read-only, best-effort probe of the selected local directory. It reports the exact registered workspace locator, if one exists, and local Git metadata such as repository root and `origin` URL, with origin credentials and URL query/fragment values removed from the inspection response; it does not call GitHub or merge workspace records. A directory without a usable Git identity remains importable as a normal workspace.
+
+The Git origin is a grouping identity, not a workspace identity. Each workspace still owns its own node/path locator and sessions. The web client normalizes common origin URL forms to suggest when a selected directory is another location for an existing project; adding it creates a separate workspace rather than combining files or session data.
+
 ## Write Boundary
 
 Workspace file writes target non-Cradle-owned user directories. Write, create, and rename requests must include `confirmedNonCradleOwnedWrite: true`; the controller checks that confirmation before forwarding and the target Node enforces the same contract. Successful responses identify the workspace path, relative path, and resolved target in `ownerBoundary` metadata.
