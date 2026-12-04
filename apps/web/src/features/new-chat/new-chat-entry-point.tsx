@@ -49,6 +49,7 @@ import { useNewChatStore } from '~/store/new-chat'
 import { NewChatMachineSelectorView } from './new-chat-machine-selector-view'
 import { NewChatQuickActionsView } from './new-chat-quick-actions-view'
 import { NewChatRecentSessionsView } from './new-chat-recent-sessions-view'
+import { buildNewChatMachineOptions, formatNewChatRepoOptionName } from './new-chat-selection-model'
 import { NewChatSurfaceView } from './new-chat-surface-view'
 import type { NewChatWorkspaceOption } from './new-chat-workspace-selector-view'
 import { NewChatWorkspaceSelectorView } from './new-chat-workspace-selector-view'
@@ -173,9 +174,15 @@ function useNewChatPageOwner(
       for (const replica of replicas) {
         groupedWorkspaceIds.add(replica.id)
       }
+      const firstReplica = replicas[0]!
+      const nodeLabel = key.startsWith('node-origin:')
+        ? isLocalWorkspace(firstReplica)
+          ? t('machine.thisDevice')
+          : resolveNodeDisplayName(nodes, firstReplica.locator.nodeId) ?? firstReplica.locator.nodeId
+        : undefined
       options.push({
         id: `repo:${key}`,
-        name: `${parts.owner}/${parts.repo}`,
+        name: formatNewChatRepoOptionName(`${parts.owner}/${parts.repo}`, key, nodeLabel),
         repo: { owner: parts.owner, avatarUrl: repoOwnerAvatarUrl(parts) },
       })
     }
@@ -185,7 +192,7 @@ function useNewChatPageOwner(
       }
     }
     return options
-  }, [repoReplicasByKey, workspaces])
+  }, [nodes, repoReplicasByKey, t, workspaces])
 
   const selectedRepoKey = useMemo(() => {
     if (!selectedWorkspace) {
@@ -212,16 +219,11 @@ function useNewChatPageOwner(
     if (!selectedRepoKey) {
       return []
     }
-    return (repoReplicasByKey.get(selectedRepoKey) ?? [])
-      .map(replica => ({
-        nodeId: replica.locator.nodeId,
-        label: isLocalWorkspace(replica)
-          ? t('machine.thisDevice')
-          : resolveNodeDisplayName(nodes, replica.locator.nodeId) ?? replica.locator.nodeId,
-        local: isLocalWorkspace(replica),
-      }))
-      .sort((left, right) =>
-        Number(right.local) - Number(left.local) || left.label.localeCompare(right.label))
+    return buildNewChatMachineOptions(
+      repoReplicasByKey.get(selectedRepoKey) ?? [],
+      t('machine.thisDevice'),
+      nodeId => resolveNodeDisplayName(nodes, nodeId) ?? nodeId,
+    )
   }, [nodes, repoReplicasByKey, selectedRepoKey, t])
 
   const handleSelectWorkspaceOption = useCallback((optionId: string | null) => {
@@ -236,12 +238,12 @@ function useNewChatPageOwner(
     setSelectedWorkspaceId(preferred?.id ?? null)
   }, [repoReplicasByKey])
 
-  const handleSelectMachine = useCallback((machineNodeId: string) => {
+  const handleSelectWorkspaceReplica = useCallback((workspaceId: string) => {
     if (!selectedRepoKey) {
       return
     }
     const replica = (repoReplicasByKey.get(selectedRepoKey) ?? [])
-      .find(candidate => candidate.locator.nodeId === machineNodeId)
+      .find(candidate => candidate.id === workspaceId)
     if (replica) {
       setSelectedWorkspaceId(replica.id)
     }
@@ -626,7 +628,7 @@ function useNewChatPageOwner(
     selectedWorkspaceOption,
     machineOptions,
     handleSelectWorkspaceOption,
-    handleSelectMachine,
+    handleSelectWorkspaceReplica,
     setDraft,
     promptInputCollapsed,
     addFromPicker,
@@ -692,10 +694,10 @@ function NewChatComposerCard({
         ? (
             <NewChatMachineSelectorView
               options={owner.machineOptions}
-              selectedNodeId={selectedWorkspace?.locator.nodeId ?? null}
+              selectedWorkspaceId={selectedWorkspace?.id ?? null}
               groupLabel={t('machine.group')}
               fallbackLabel={t('machine.thisDevice')}
-              onSelectMachine={owner.handleSelectMachine}
+              onSelectWorkspaceReplica={owner.handleSelectWorkspaceReplica}
             />
           )
         : null}
