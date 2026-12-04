@@ -1,7 +1,4 @@
 import {
-  AlertLine as CircleAlertIcon,
-  CheckCircleLine as CircleCheckIcon,
-  CheckLine as CheckIcon,
   CloseLine as XIcon,
   CopyLine as CopyIcon,
   EnterDoorLine as LogInIcon,
@@ -9,13 +6,12 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, m } from 'motion/react'
 import type { ReactNode } from 'react'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useEffectEvent, useId, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
-import { getProviderTargetsByProviderTargetIdTestQueryKey } from '~/api-gen/@tanstack/react-query.gen'
-import { postProviderTargetsByProviderTargetIdTest, postSecrets } from '~/api-gen/sdk.gen'
+import { postSecrets } from '~/api-gen/sdk.gen'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { Spinner } from '~/components/ui/spinner'
@@ -38,8 +34,11 @@ import {
   codexSecretKindForAuthMode,
   normalizeCodexAuthMode,
 } from './codex-auth-modes'
+import { useRunConnectionTest } from './provider-connection-test'
 import { warmManualProviderModelCache } from './provider-model-cache'
 import { buildProfileId } from './provider-settings-utils'
+import type { ProviderSetupFeedback } from './provider-setup-footer-view'
+import { ProviderSetupFooterView } from './provider-setup-footer-view'
 import type { ProviderPreset } from './provider-templates'
 import type { ChatgptCredentialLoginStart } from './use-chatgpt-credential-login'
 import {
@@ -158,7 +157,8 @@ export function ProviderSetupForm({
   const { createProfile } = useAgentProfiles()
   const queryClient = useQueryClient()
   const [busy, setBusy] = useState(false)
-  const [status, setStatus] = useState<{ ok: boolean, text: string } | null>(null)
+  const [status, setStatus] = useState<ProviderSetupFeedback | null>(null)
+  const [savedProvider, setSavedProvider] = useState<{ id: string, credentialRef: string | null, authMethodId: string } | null>(null)
   const [chatgptLoginId, setChatgptLoginId] = useState<string | null>(null)
   const [activeChatgptLogin, setActiveChatgptLogin] = useState<ChatgptCredentialLoginStart | null>(null)
   const [chatgptCredentialRef, setChatgptCredentialRef] = useState<string | null>(null)
@@ -183,6 +183,7 @@ export function ProviderSetupForm({
       },
     },
   })
+  const { isDirty } = form.formState
   const watchedValues = useWatch({ control: form.control }) as PresetSetupFormValues
   const name = watchedValues.name ?? ''
   const values = watchedValues.values ?? {}
@@ -202,8 +203,19 @@ export function ProviderSetupForm({
     ? normalizeClaudeAuthMode(selectedAuthMethodId)
     : CLAUDE_AUTH_MODE_API_KEY
   const claudeAiLogin = isClaudeProvider && claudeAuthMode === CLAUDE_AUTH_MODE_CLAUDE_AI
-  const profileId = buildProfileId(name, preset.id)
+  const profileId = savedProvider?.id ?? buildProfileId(name, preset.id)
+  const connectionTest = useRunConnectionTest(profileId)
   const canSubmit = name.trim().length > 0
+  const connected = status?.kind === 'connected'
+  const complete = useEffectEvent((id: string) => onComplete(id))
+
+  useEffect(() => {
+    if (!connected) {
+      return
+    }
+    const timer = setTimeout(complete, 900, profileId)
+    return () => clearTimeout(timer)
+  }, [connected, profileId])
 
   // ── Auth method + credential field visibility ───────────────────────────
   const hasAuthMethodChoice = authMethods.length > 1
@@ -219,11 +231,13 @@ export function ProviderSetupForm({
   const showKeyInput = !claudeAiLogin && !isChatgptMode && preset.fields.some(f => f.key === 'apiKey')
   const authModeOptions = authMethods.map(m => ({ value: m.id, label: m.label }))
   const selectedAuthMode = selectedAuthMethodId
-  const keyPlaceholder = isOpenAiProvider
-    ? codexCredentialPlaceholder(codexAuthMode, false)
-    : isClaudeProvider
-      ? claudeCredentialPlaceholder(false, claudeAuthMode)
-      : (preset.fields.find(f => f.key === 'apiKey')?.placeholder ?? 'sk-...')
+  const keyPlaceholder = savedProvider?.authMethodId === selectedAuthMode && savedProvider.credentialRef
+    ? t('runtime.setup.replaceCredential')
+    : isOpenAiProvider
+      ? codexCredentialPlaceholder(codexAuthMode, false)
+      : isClaudeProvider
+        ? claudeCredentialPlaceholder(false, claudeAuthMode)
+        : (preset.fields.find(f => f.key === 'apiKey')?.placeholder ?? 'sk-...')
   const endpointPlaceholder = preset.fields.find(f => f.key === 'baseUrl')?.placeholder ?? 'https://api.example.com/v1'
   const authHint = !hasAuthMethodChoice
     ? 'Stored locally and encrypted.'
@@ -267,11 +281,11 @@ export function ProviderSetupForm({
       form.setValue('values.baseUrl', '', { shouldDirty: true })
       setChatgptLoginId(null)
       setActiveChatgptLogin(null)
-      setStatus({ ok: true, text: 'ChatGPT credential connected' })
+      setStatus({ kind: 'info', text: 'ChatGPT credential connected' })
     }
     if (login.state === 'failed') {
       setActiveChatgptLogin(null)
-      setStatus({ ok: false, text: login.error ?? 'ChatGPT login failed' })
+      setStatus({ kind: 'error', text: login.error ?? 'ChatGPT login failed' })
     }
   }, [chatgptLoginStatus.data, form])
 
@@ -283,11 +297,11 @@ export function ProviderSetupForm({
       setActiveChatgptLogin(login)
       await navigator.clipboard?.writeText(login.userCode).catch(() => undefined)
       await openChatgptCredentialLoginUrl(login.verificationUrl, reservedWindow)
-      setStatus({ ok: true, text: 'ChatGPT login opened. Device code copied.' })
+      setStatus({ kind: 'info', text: 'ChatGPT login opened. Device code copied.' })
     }
     catch (error) {
       reservedWindow?.close()
-      setStatus({ ok: false, text: error instanceof Error ? error.message : 'ChatGPT login failed' })
+      setStatus({ kind: 'error', text: error instanceof Error ? error.message : 'ChatGPT login failed' })
     }
   }
 
@@ -308,6 +322,7 @@ export function ProviderSetupForm({
     const credentialValue = currentValues.values.apiKey?.trim() ?? ''
     const bedrockRegion = currentValues.values.bedrockRegion?.trim() ?? ''
     const selectedAuthId = currentValues.values.authMethodId ?? authMethods[0]!.id
+    const retainedCredentialRef = savedProvider?.authMethodId === selectedAuthId ? savedProvider.credentialRef : null
     const selectedCodexAuthMode = isOpenAiProvider
       ? normalizeCodexAuthMode(selectedAuthId)
       : CODEX_AUTH_MODE_API_KEY
@@ -318,30 +333,30 @@ export function ProviderSetupForm({
       const openaiBaseUrl = currentValues.values.openaiBaseUrl?.trim() ?? ''
       const anthropicBaseUrl = currentValues.values.anthropicBaseUrl?.trim() ?? ''
       if (!openaiBaseUrl || !anthropicBaseUrl) {
-        setStatus({ ok: false, text: 'Both OpenAI and Anthropic endpoints are required' })
+        setStatus({ kind: 'error', text: 'Both OpenAI and Anthropic endpoints are required' })
         return
       }
     }
     if (requiresApiKey) {
       if (isOpenAiProvider) {
         if (selectedCodexAuthMode === CODEX_AUTH_MODE_CHATGPT && !chatgptCredentialRef) {
-          setStatus({ ok: false, text: 'Credential is required' })
+          setStatus({ kind: 'error', text: 'Credential is required' })
           return
         }
-        if (selectedCodexAuthMode !== CODEX_AUTH_MODE_CHATGPT && !credentialValue) {
-          setStatus({ ok: false, text: 'Credential is required' })
+        if (selectedCodexAuthMode !== CODEX_AUTH_MODE_CHATGPT && !credentialValue && !retainedCredentialRef) {
+          setStatus({ kind: 'error', text: 'Credential is required' })
           return
         }
         if (selectedCodexAuthMode === CODEX_AUTH_MODE_BEDROCK_API_KEY && !bedrockRegion) {
-          setStatus({ ok: false, text: 'Bedrock region is required' })
+          setStatus({ kind: 'error', text: 'Bedrock region is required' })
           return
         }
       }
       else if (isClaudeProvider && selectedClaudeAuthMode === CLAUDE_AUTH_MODE_CLAUDE_AI) {
         // Claude.ai subscription login needs no API key.
       }
-      else if (!credentialValue) {
-        setStatus({ ok: false, text: 'Credential is required' })
+      else if (!credentialValue && !retainedCredentialRef) {
+        setStatus({ kind: 'error', text: 'Credential is required' })
         return
       }
     }
@@ -350,7 +365,7 @@ export function ProviderSetupForm({
     try {
       let credentialRef: string | null = selectedCodexAuthMode === CODEX_AUTH_MODE_CHATGPT
         ? chatgptCredentialRef
-        : null
+        : retainedCredentialRef
       if (credentialValue && selectedCodexAuthMode !== CODEX_AUTH_MODE_CHATGPT) {
         const { data: meta } = await postSecrets({
           body: {
@@ -408,41 +423,36 @@ export function ProviderSetupForm({
           providerId,
         },
       })
+      setSavedProvider({ id: profileId, credentialRef, authMethodId: selectedAuthId })
+      form.reset({ ...currentValues, values: { ...currentValues.values, apiKey: '' } })
 
-      void warmManualProviderModelCache({
-        id: profileId,
-        name: currentValues.name,
-        providerKind: preset.providerKind,
-        config,
-        credentialRef,
-      })
-        .then(() => queryClient.invalidateQueries({ queryKey: AGENT_MODELS_QUERY_KEY }))
-        .catch(error => console.error('[ProviderSetup] model cache warm failed', error))
-
-      // Close the add-and-verify loop: run the connection test right away so
-      // the user sees a working provider (or a precise failure) before leaving.
       try {
-        const { data: testResult } = await postProviderTargetsByProviderTargetIdTest({
+        const result = await connectionTest.mutateAsync({
           path: { providerTargetId: profileId },
           body: {},
         })
-        if (testResult) {
-          queryClient.setQueryData(
-            getProviderTargetsByProviderTargetIdTestQueryKey({ path: { providerTargetId: profileId } }),
-            testResult,
-          )
-          setStatus(testResult.status === 'ok'
-            ? { ok: true, text: `Saved — connected in ${testResult.latencyMs}ms` }
-            : { ok: false, text: `Saved, but the connection test failed: ${testResult.detail ?? testResult.status}` })
+        if (result.status !== 'ok') {
+          setStatus({ kind: 'unverified', text: t('runtime.setup.unverified'), detail: result.detail })
+          return
         }
+
+        setStatus({ kind: 'connected', text: t('runtime.setup.connected', { latency: result.latencyMs }) })
+        void warmManualProviderModelCache({
+          id: profileId,
+          name: currentValues.name,
+          providerKind: preset.providerKind,
+          config,
+          credentialRef,
+        })
+          .then(() => queryClient.invalidateQueries({ queryKey: AGENT_MODELS_QUERY_KEY }))
+          .catch(error => console.error('[ProviderSetup] model cache warm failed', error))
       }
       catch {
-        setStatus({ ok: true, text: 'Saved' })
+        setStatus({ kind: 'unverified', text: t('runtime.setup.unverified') })
       }
-      setTimeout(onComplete, 900, profileId)
     }
     catch (err) {
-      setStatus({ ok: false, text: 'Failed to save provider' })
+      setStatus({ kind: 'error', text: t('runtime.setup.saveFailed') })
       console.error('[ProviderSetup]', err)
     }
     finally {
@@ -453,7 +463,7 @@ export function ProviderSetupForm({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Fields */}
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-5">
+      <fieldset disabled={busy || connected} className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-5">
         <SetupField
           label="Display name"
           hint="This is how the provider shows up in chat and agent settings."
@@ -606,44 +616,18 @@ export function ProviderSetupForm({
             </AnimatePresence>
           </div>
         </SetupField>
-      </div>
+      </fieldset>
 
-      {/* Pinned footer: status has a reserved slot, actions never move. */}
-      <div className="flex shrink-0 items-center gap-3 border-t border-border/60 bg-muted/30 px-5 py-3">
-        <div className="min-w-0 flex-1">
-          <AnimatePresence>
-            {status && (
-              <m.p
-                data-testid="provider-status"
-                data-status-ok={status.ok ? 'true' : 'false'}
-                initial={{ opacity: 0, x: -4 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0 }}
-                className={cn(
-                  'flex items-center gap-1.5 truncate text-[12px] font-medium',
-                  status.ok
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-destructive',
-                )}
-              >
-                {status.ok
-                  ? <CircleCheckIcon className="size-3.5 shrink-0" />
-                  : <CircleAlertIcon className="size-3.5 shrink-0" />}
-                <span className="truncate">{status.text}</span>
-              </m.p>
-            )}
-          </AnimatePresence>
-        </div>
-        <Button
-          data-testid="provider-submit"
-          size="sm"
-          onClick={() => void handleConnect()}
-          disabled={busy || !canSubmit}
-        >
-          {busy ? <Spinner className="size-3" /> : <CheckIcon />}
-          {busy ? 'Saving...' : 'Save provider'}
-        </Button>
-      </div>
+      <ProviderSetupFooterView
+        feedback={status}
+        busy={busy}
+        submitDisabled={!canSubmit || busy || connected}
+        submitLabel={busy ? t('runtime.setup.checking') : savedProvider ? t('runtime.setup.retry') : t('runtime.setup.save')}
+        keepLabel={t('runtime.setup.keepUnverified')}
+        keepDisabled={isDirty}
+        onSubmit={() => void handleConnect()}
+        onKeepUnverified={savedProvider && status?.kind === 'unverified' ? () => onComplete(savedProvider.id) : undefined}
+      />
     </div>
   )
 }

@@ -9,7 +9,9 @@
     而且 我已为首次启动准备 Claude Agent Simulator
     那么 我应该看到品牌首次启动页
     当 我完成品牌首次启动页
-    而且 我在首次设置中创建 Simulator Provider
+    而且 我在首次设置中以错误的端点保存 Simulator Provider
+    那么 首次设置应显示连接失败并允许重新测试
+    当 我在首次设置中修正 Simulator Provider 的端点并重新测试
     而且 我跳过 GitHub 并完成首次设置
     而且 我通过原生对话框添加工作区
     而且 我点击"新建聊天"导航项

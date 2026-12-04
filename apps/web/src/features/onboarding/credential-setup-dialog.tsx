@@ -156,7 +156,10 @@ export function CredentialSetupDialog() {
           </DialogDescription>
         </div>
 
-        <div className="max-h-[min(60vh,480px)] overflow-y-auto px-5 pb-4">
+        <div className={step === 'provider'
+          ? 'flex h-[min(60dvh,480px)] min-h-0 flex-col'
+          : 'max-h-[min(60vh,480px)] overflow-y-auto px-5 pb-4'}
+        >
           {step === null || !inventoryReady
             ? (
                 <p className="py-6 text-center text-[13px] text-muted-foreground">
@@ -165,21 +168,15 @@ export function CredentialSetupDialog() {
               )
             : null}
 
-          {step === 'provider'
-            ? (
-                // Full-bleed: the flow owns its own horizontal padding and
-                // pinned footer, matching the settings AddProviderDialog.
-                <div className="-mx-5 -mb-4">
-                  <ProviderSetupFlow
-                    presetId={providerPresetId}
-                    onSelectPreset={presetId => setProviderPresetId(presetId || null)}
-                    onComplete={() => advanceFrom('provider')}
-                    onCancel={() => advanceFrom('provider')}
-                    showGalleryHeader={false}
-                  />
-                </div>
-              )
-            : null}
+          {step === 'provider' && (
+            <ProviderSetupFlow
+              presetId={providerPresetId}
+              onSelectPreset={presetId => setProviderPresetId(presetId || null)}
+              onComplete={() => advanceFrom('provider')}
+              onCancel={() => advanceFrom('provider')}
+              showGalleryHeader={false}
+            />
+          )}
 
           {step === 'github'
             ? (
