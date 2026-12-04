@@ -59,7 +59,7 @@ function createLayoutStore(): LayoutStore {
       bottomPanelHeight: 200,
       asideOpen: false,
       asideActiveTab: 'files',
-      bottomPanelOpen: !isTearoffWindow,
+      bottomPanelOpen: false,
       browserPanelRatio: 0.4,
       setSidebarWidth: sidebarWidth => set(s => s.sidebarWidth === sidebarWidth ? s : { sidebarWidth }),
       setSidebarCollapsed: sidebarCollapsed => set(s => s.sidebarCollapsed === sidebarCollapsed ? s : { sidebarCollapsed }),
@@ -80,7 +80,7 @@ function createLayoutStore(): LayoutStore {
     {
       name: layoutPersistKey,
       storage: persistStorage,
-      version: 2,
+      version: 3,
       migrate: (persistedState, version) => {
         const state = persistedState as PersistedLayoutState
         if (isTearoffWindow) {
@@ -90,10 +90,10 @@ function createLayoutStore(): LayoutStore {
             bottomPanelOpen: false,
           }
         }
-        if (version < 2) {
+        if (version < 3) {
           return {
             ...state,
-            bottomPanelOpen: true,
+            bottomPanelOpen: false,
           }
         }
         return state
