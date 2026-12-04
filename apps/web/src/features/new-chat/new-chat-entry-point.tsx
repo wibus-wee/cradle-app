@@ -557,6 +557,32 @@ function useNewChatPageOwner(
     }
   }, [addAsWorkspaceLocation, tWorkspace])
 
+  const handleOpenAsCradleWorkspace = useCallback(async () => {
+    try {
+      await openAsCradleWorkspace()
+    }
+    catch (error) {
+      toastManager.add({
+        type: 'error',
+        title: tWorkspace('workspace.toast.recognitionOpenFailed'),
+        description: error instanceof Error ? error.message : undefined,
+      })
+    }
+  }, [openAsCradleWorkspace, tWorkspace])
+
+  const handleAddAsSingleFolder = useCallback(async () => {
+    try {
+      await addAsSingleFolder()
+    }
+    catch (error) {
+      toastManager.add({
+        type: 'error',
+        title: tWorkspace('workspace.toast.recognitionSingleFailed'),
+        description: error instanceof Error ? error.message : undefined,
+      })
+    }
+  }, [addAsSingleFolder, tWorkspace])
+
   const handleSend = useCallback((text: string, files: FileUIPart[], contextParts: ChatContextPart[], options: DraftChatComposerSubmitOptions) => {
     return handleSendToTarget(text, files, contextParts, options, 'tab')
   }, [handleSendToTarget])
@@ -605,8 +631,8 @@ function useNewChatPageOwner(
     dismissProjectPrompt,
     handleAddWorkspaceLocation,
     openMountedWorkspace,
-    openAsCradleWorkspace,
-    addAsSingleFolder,
+    handleOpenAsCradleWorkspace,
+    handleAddAsSingleFolder,
     setSelectedWorkspaceId,
     t,
     quickActionKey,
@@ -822,8 +848,8 @@ export function NewChatEntryPoint({
                 owner.dismissRecognition()
               }
             }}
-            onOpenAsCradleWorkspace={owner.openAsCradleWorkspace}
-            onAddAsSingleFolder={owner.addAsSingleFolder}
+            onOpenAsCradleWorkspace={owner.handleOpenAsCradleWorkspace}
+            onAddAsSingleFolder={owner.handleAddAsSingleFolder}
           />
         </>
       )}

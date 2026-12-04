@@ -8,6 +8,7 @@ import { getWorksQueryKey } from '~/api-gen/@tanstack/react-query.gen'
 import { postWorks } from '~/api-gen/sdk.gen'
 import type { PostWorksData } from '~/api-gen/types.gen'
 import { useRegisterLayoutSlots } from '~/components/layout/use-layout-slots'
+import { toastManager } from '~/components/ui/toast'
 import type { DraftChatComposerSubmitOptions } from '~/features/chat/composer/containers/draft-chat-composer-container'
 import { DraftChatComposerWithState } from '~/features/chat/composer/containers/draft-chat-composer-container'
 import type { ChatContextPart } from '~/features/chat/context/chat-context-parts'
@@ -38,6 +39,7 @@ function isDirtySourceError(error: unknown): boolean {
 
 export function NewWorkPage() {
   const { t } = useTranslation('work')
+  const { t: tWorkspace } = useTranslation('workspace')
   const active = useSurfaceActive()
   const search = useSearch({ from: '/work/new' })
   const queryClient = useQueryClient()
@@ -213,7 +215,37 @@ export function NewWorkPage() {
       await addAsWorkspaceLocation()
     }
     catch (requestError) {
-      setError(requestError)
+      toastManager.add({
+        type: 'error',
+        title: tWorkspace('workspace.toast.projectLocationAddFailed'),
+        description: apiErrorMessage(requestError),
+      })
+    }
+  }
+
+  const handleOpenAsCradleWorkspace = async () => {
+    try {
+      await openAsCradleWorkspace()
+    }
+    catch (requestError) {
+      toastManager.add({
+        type: 'error',
+        title: tWorkspace('workspace.toast.recognitionOpenFailed'),
+        description: apiErrorMessage(requestError),
+      })
+    }
+  }
+
+  const handleAddAsSingleFolder = async () => {
+    try {
+      await addAsSingleFolder()
+    }
+    catch (requestError) {
+      toastManager.add({
+        type: 'error',
+        title: tWorkspace('workspace.toast.recognitionSingleFailed'),
+        description: apiErrorMessage(requestError),
+      })
     }
   }
 
@@ -310,8 +342,8 @@ export function NewWorkPage() {
             dismissRecognition()
           }
         }}
-        onOpenAsCradleWorkspace={openAsCradleWorkspace}
-        onAddAsSingleFolder={addAsSingleFolder}
+        onOpenAsCradleWorkspace={handleOpenAsCradleWorkspace}
+        onAddAsSingleFolder={handleAddAsSingleFolder}
       />
     </>
   )
