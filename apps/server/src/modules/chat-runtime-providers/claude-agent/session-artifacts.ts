@@ -398,13 +398,13 @@ export class ClaudeAgentSessionArtifacts {
             signal: abortController.signal,
           })
           if (generatedTitle) {
+            input.reportSessionTitle?.(generatedTitle)
             await renameSession(input.mainSessionId, generatedTitle, {
               dir: this.resolveClaudeSessionProjectDir({
                 workspacePath: input.workspacePath,
                 agentId: input.agentId,
               }),
-            })
-            input.reportSessionTitle?.(generatedTitle)
+            }).catch(() => undefined)
           }
         }
  catch {

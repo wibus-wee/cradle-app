@@ -5,12 +5,20 @@
 
 import type { Options } from '@anthropic-ai/claude-agent-sdk'
 import { query } from '@anthropic-ai/claude-agent-sdk'
+import Anthropic from '@anthropic-ai/sdk'
 
 import type { GetCapabilitiesInput, RuntimeProviderTargetProfile, RuntimeSession } from '../../chat-runtime/runtime-provider-types'
-import { ProviderRuntimeError } from '../../chat-runtime/runtime-provider-types'
-import { readTrustedClaudeAgentConfig } from '../../provider-contracts/provider-base'
+import { ProviderErrors, ProviderRuntimeError } from '../../chat-runtime/runtime-provider-types'
+import { resolveAnthropicWireAuth } from '../../provider-catalog/provider-endpoint-registry'
+import { readTrustedClaudeAgentConfig, resolveApiKey } from '../../provider-contracts/provider-base'
 import { createBoundedTextCollector } from '../bounded-text-collector'
-import { buildClaudeQueryOptions, createClaudeStderrSink } from './input-projector'
+import {
+  buildClaudeQueryOptions,
+  createClaudeStderrSink,
+  projectAnthropicCredentialEnvVar,
+  resolveAnthropicBaseUrl,
+  resolveClaudeAgentAuthMode,
+} from './input-projector'
 import { trackClaudeManagedQuery } from './runtime-executable'
 import type { ClaudeAgentProviderDeps, ClaudeTitleGenerationThinkingEffort } from './types'
 
@@ -52,6 +60,20 @@ export async function generateClaudeSessionTitle(input: {
 
   try {
     const config = readTrustedClaudeAgentConfig(input.profile.configJson)
+    const modelId = input.modelId ?? config.model ?? null
+    if (resolveClaudeAgentAuthMode(config) === 'apiKey' && modelId) {
+      const generatedTitle = await generateTitleThroughAnthropicMessagesApi({
+        profile: input.profile,
+        config,
+        modelId,
+        titlePrompt,
+        thinkingEffort: input.thinkingEffort,
+        deps: input.deps,
+        signal: abortController.signal,
+      })
+      return readGeneratedTitle(generatedTitle, input)
+    }
+
     const titleRuntimeInput = {
       runtimeSession: input.runtimeSession,
       profile: input.profile,
@@ -114,23 +136,7 @@ export async function generateClaudeSessionTitle(input: {
     if (typeof closeTitleQuery === 'function') {
       closeTitleQuery.call(titleQuery)
     }
-    const generatedTitle = titleCollector.read()?.trim() ?? ''
-    if (generatedTitle.length === 0) {
-      input.deps.logger?.warn('claude session title generation produced no assistant text', {
-        modelId: input.modelId ?? null,
-      })
-      return null
-    }
-    if (generatedTitle.length > CLAUDE_SESSION_TITLE_MAX_LENGTH * 1.5) {
-      input.deps.logger?.warn('claude session title generation exceeded length cap', {
-        modelId: input.modelId ?? null,
-        length: generatedTitle.length,
-        cap: CLAUDE_SESSION_TITLE_MAX_LENGTH * 1.5,
-        preview: generatedTitle.slice(0, 80),
-      })
-      return null
-    }
-    return generatedTitle
+    return readGeneratedTitle(titleCollector.read(), input)
   }
   catch (error) {
     const enriched = stderrSink.enrichError(error)
@@ -151,6 +157,73 @@ export async function generateClaudeSessionTitle(input: {
     clearTimeout(timeout)
     input.signal.removeEventListener('abort', abortTitleRead)
   }
+}
+
+async function generateTitleThroughAnthropicMessagesApi(input: {
+  profile: RuntimeProviderTargetProfile
+  config: ReturnType<typeof readTrustedClaudeAgentConfig>
+  modelId: string
+  titlePrompt: string
+  thinkingEffort: ClaudeTitleGenerationThinkingEffort
+  deps: ClaudeAgentProviderDeps
+  signal: AbortSignal
+}): Promise<string> {
+  const baseUrl = resolveAnthropicBaseUrl(input.profile, input.config)
+  const credentialEnvVar = projectAnthropicCredentialEnvVar(input.config.baseUrl ?? null)
+  const credential = resolveApiKey(input.profile, input.config.apiKey, credentialEnvVar, input.deps)
+  if (!credential) {
+    throw new ProviderRuntimeError(ProviderErrors.authFailed('claude-agent'))
+  }
+
+  const useBearerToken = resolveAnthropicWireAuth(baseUrl ?? null) === 'bearer-token'
+  const client = new Anthropic({
+    baseURL: baseUrl,
+    timeout: CLAUDE_SESSION_TITLE_TIMEOUT_MS,
+    maxRetries: 0,
+    ...(useBearerToken ? { authToken: credential } : { apiKey: credential }),
+  })
+  const stream = client.beta.messages.stream({
+    model: input.modelId,
+    max_tokens: 1024,
+    messages: [{ role: 'user', content: input.titlePrompt }],
+    output_config: {
+      effort: input.thinkingEffort === 'minimal' ? 'low' : input.thinkingEffort,
+    },
+  }, { signal: input.signal })
+
+  let text = ''
+  for await (const event of stream) {
+    if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
+      text += event.delta.text
+    }
+  }
+  return text
+}
+
+function readGeneratedTitle(
+  rawTitle: string | null | undefined,
+  input: {
+    modelId: string | null
+    deps: ClaudeAgentProviderDeps
+  },
+): string | null {
+  const generatedTitle = rawTitle?.trim() ?? ''
+  if (generatedTitle.length === 0) {
+    input.deps.logger?.warn('claude session title generation produced no assistant text', {
+      modelId: input.modelId ?? null,
+    })
+    return null
+  }
+  if (generatedTitle.length > CLAUDE_SESSION_TITLE_MAX_LENGTH * 1.5) {
+    input.deps.logger?.warn('claude session title generation exceeded length cap', {
+      modelId: input.modelId ?? null,
+      length: generatedTitle.length,
+      cap: CLAUDE_SESSION_TITLE_MAX_LENGTH * 1.5,
+      preview: generatedTitle.slice(0, 80),
+    })
+    return null
+  }
+  return generatedTitle
 }
 
 export function shouldGenerateClaudeSessionTitle(input: {

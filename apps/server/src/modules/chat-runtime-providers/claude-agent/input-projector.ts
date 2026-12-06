@@ -460,7 +460,7 @@ function claudeAgentSettingSourcesForAuthMode(
 
 type AnthropicCredentialEnvVar = 'ANTHROPIC_API_KEY' | 'ANTHROPIC_AUTH_TOKEN'
 
-function projectAnthropicCredentialEnvVar(baseUrl: string | null): AnthropicCredentialEnvVar {
+export function projectAnthropicCredentialEnvVar(baseUrl: string | null): AnthropicCredentialEnvVar {
   return resolveAnthropicWireAuth(baseUrl) === 'bearer-token'
     ? 'ANTHROPIC_AUTH_TOKEN'
     : 'ANTHROPIC_API_KEY'
@@ -739,7 +739,7 @@ function readSelectedSkillNames(message: RuntimeMessageInput): string[] {
     part.type === 'skill' ? [part.skill.name] : [])
 }
 
-function resolveAnthropicBaseUrl(
+export function resolveAnthropicBaseUrl(
   profile: RuntimeProviderTargetProfile,
   config: ReturnType<typeof readTrustedClaudeAgentConfig>,
 ): string | undefined {
