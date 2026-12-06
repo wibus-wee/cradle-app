@@ -669,6 +669,9 @@ importers:
       '@anthropic-ai/claude-agent-sdk':
         specifier: 0.3.332
         version: 0.3.332(@anthropic-ai/sdk@0.115.0(zod@4.5.4))(@modelcontextprotocol/sdk@1.32.2(supports-color@5.5.0)(zod@4.5.4))(zod@4.5.4)
+      '@anthropic-ai/sdk':
+        specifier: 0.115.0
+        version: 0.115.0(zod@4.5.4)
       '@arcships/light-ocr':
         specifier: 0.5.7
         version: 0.5.7

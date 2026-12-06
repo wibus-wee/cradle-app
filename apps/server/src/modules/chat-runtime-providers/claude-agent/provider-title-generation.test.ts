@@ -1,34 +1,29 @@
-import type { Options } from '@anthropic-ai/claude-agent-sdk'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Logger } from '../../../logging/logger'
 import type { RuntimeProviderTargetProfile, RuntimeSession } from '../../chat-runtime/runtime-provider-types'
 import { generateClaudeSessionTitle } from './provider-title-generation'
 import type { ClaudeAgentProviderDeps, ClaudeTitleGenerationThinkingEffort } from './types'
 
-const sdkMocks = vi.hoisted(() => ({
-  query: vi.fn(),
+const sdkMocks = vi.hoisted(() => ({ query: vi.fn() }))
+const anthropicMocks = vi.hoisted(() => ({
+  stream: vi.fn(),
+  constructorArgs: [] as unknown[],
 }))
 
-vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
-  query: sdkMocks.query,
+vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: sdkMocks.query }))
+vi.mock('@anthropic-ai/sdk', () => ({
+  default: class MockAnthropic {
+    beta = { messages: { stream: anthropicMocks.stream } }
+    constructor(options: unknown) {
+      anthropicMocks.constructorArgs.push(options)
+    }
+  },
 }))
 
-function createFakeQuery(items: unknown[]) {
-  let index = 0
-  return {
-    [Symbol.asyncIterator]() {
-      return this
-    },
-    async next() {
-      if (index >= items.length) {
-        return { done: true as const, value: undefined }
-      }
-      const value = items[index]
-      index += 1
-      return { done: false as const, value }
-    },
-    close: vi.fn(),
+async function* titleStreamEvents(text: string) {
+  if (text) {
+    yield { type: 'content_block_delta', delta: { type: 'text_delta', text } }
   }
 }
 
@@ -41,10 +36,7 @@ function createTestLogger(): Logger {
 }
 
 function createDeps(logger = createTestLogger()): ClaudeAgentProviderDeps {
-  return {
-    readSecret: () => 'sk-ant-test',
-    logger,
-  }
+  return { readSecret: () => 'sk-ant-test', logger }
 }
 
 function createProfile(thinkingEffort: ClaudeTitleGenerationThinkingEffort = 'minimal'): RuntimeProviderTargetProfile {
@@ -66,7 +58,7 @@ function createProfileWithConfig(id: string, config: object): RuntimeProviderTar
   }
 }
 
-function createRuntimeSession(overrides: Partial<RuntimeSession> = {}): RuntimeSession {
+function createRuntimeSession(): RuntimeSession {
   return {
     id: 'runtime-session-1',
     chatSessionId: 'chat-session-1',
@@ -74,129 +66,62 @@ function createRuntimeSession(overrides: Partial<RuntimeSession> = {}): RuntimeS
     runtimeKind: 'claude-agent',
     providerSessionId: null,
     providerStateSnapshot: null,
+  }
+}
+
+function input(overrides: Partial<Parameters<typeof generateClaudeSessionTitle>[0]> = {}) {
+  return {
+    runtimeSession: createRuntimeSession(),
+    profile: createProfile(),
+    promptText: 'Help me debug the login flow',
+    modelId: 'claude-test-model',
+    thinkingEffort: 'minimal' as const,
+    workspacePath: '/tmp/cradle-test-workspace',
+    agentId: null,
+    deps: createDeps(),
+    signal: new AbortController().signal,
     ...overrides,
   }
 }
 
+beforeEach(() => {
+  anthropicMocks.stream.mockReturnValue(titleStreamEvents('Investigate the bug'))
+})
+
 afterEach(() => {
   sdkMocks.query.mockReset()
+  anthropicMocks.stream.mockReset()
+  anthropicMocks.constructorArgs.length = 0
+  vi.unstubAllEnvs()
 })
 
 describe('generateClaudeSessionTitle', () => {
-  it('extracts text from BetaMessage content blocks', async () => {
-    sdkMocks.query.mockImplementation(({ options }: { prompt: string, options: Options }) => {
-      expect(options.model).toBe('claude-test-model')
-      expect(options.persistSession).toBe(false)
-      return createFakeQuery([
-        {
-          type: 'assistant',
-          session_id: 'claude-session-1',
-          message: {
-            id: 'msg_1',
-            container: null,
-            content: [
-              { type: 'text', text: 'Investigate ', citations: null },
-              { type: 'tool_use', id: 'tool_1', name: 'Bash', input: {} },
-              { type: 'text', text: 'the bug', citations: null },
-            ],
-            usage: { input_tokens: 10, output_tokens: 20 },
-          },
-        },
-        {
-          type: 'result',
-          session_id: 'claude-session-1',
-          usage: { input_tokens: 10, output_tokens: 20 },
-        },
-      ])
-    })
-
-    const logger = createTestLogger()
-    const title = await generateClaudeSessionTitle({
-      runtimeSession: createRuntimeSession(),
-      profile: createProfile(),
-      promptText: 'Help me debug the login flow',
-      modelId: 'claude-test-model',
-      thinkingEffort: 'minimal',
-      workspacePath: '/tmp/cradle-test-workspace',
-      agentId: null,
-      deps: createDeps(logger),
-      signal: new AbortController().signal,
-    })
+  it('uses the Anthropic Messages API for api-key profiles', async () => {
+    const title = await generateClaudeSessionTitle(input())
 
     expect(title).toBe('Investigate the bug')
-    expect(logger.warn).not.toHaveBeenCalled()
+    expect(anthropicMocks.stream).toHaveBeenCalledWith(expect.objectContaining({
+      model: 'claude-test-model',
+      messages: [{ role: 'user', content: expect.stringContaining('Help me debug the login flow') }],
+    }), expect.objectContaining({ signal: expect.any(AbortSignal) }))
+    expect(sdkMocks.query).not.toHaveBeenCalled()
   })
 
   it('falls back to the profile config model when modelId is null', async () => {
-    sdkMocks.query.mockImplementation(({ options }: { prompt: string, options: Options }) => {
-      expect(options.model).toBe('claude-config-model')
-      return createFakeQuery([
-        {
-          type: 'assistant',
-          session_id: 'claude-session-2',
-          message: {
-            id: 'msg_2',
-            container: null,
-            content: [{ type: 'text', text: 'Untitled session', citations: null }],
-            usage: { input_tokens: 1, output_tokens: 1 },
-          },
-        },
-        {
-          type: 'result',
-          session_id: 'claude-session-2',
-          usage: { input_tokens: 1, output_tokens: 1 },
-        },
-      ])
-    })
-
     const profile = createProfileWithConfig('profile-2', { apiKey: 'sk-ant-test', model: 'claude-config-model' })
 
-    const title = await generateClaudeSessionTitle({
-      runtimeSession: createRuntimeSession(),
-      profile,
-      promptText: 'Refactor the auth middleware',
-      modelId: null,
-      thinkingEffort: 'minimal',
-      workspacePath: '/tmp/cradle-test-workspace',
-      agentId: null,
-      deps: createDeps(),
-      signal: new AbortController().signal,
-    })
+    await generateClaudeSessionTitle(input({ profile, modelId: null }))
 
-    expect(title).toBe('Untitled session')
+    expect(anthropicMocks.stream).toHaveBeenCalledWith(expect.objectContaining({
+      model: 'claude-config-model',
+    }), expect.anything())
   })
 
-  it('warns and returns null when the SDK emits no text content', async () => {
-    sdkMocks.query.mockReturnValue(createFakeQuery([
-      {
-        type: 'assistant',
-        session_id: 'claude-session-3',
-        message: {
-          id: 'msg_3',
-          container: null,
-          content: [{ type: 'tool_use', id: 'tool_3', name: 'Bash', input: {} }],
-          usage: { input_tokens: 1, output_tokens: 1 },
-        },
-      },
-      {
-        type: 'result',
-        session_id: 'claude-session-3',
-        usage: { input_tokens: 1, output_tokens: 1 },
-      },
-    ]))
-
+  it('warns and returns null when generation produces no text', async () => {
+    anthropicMocks.stream.mockReturnValue(titleStreamEvents(''))
     const logger = createTestLogger()
-    const title = await generateClaudeSessionTitle({
-      runtimeSession: createRuntimeSession(),
-      profile: createProfile(),
-      promptText: 'Run the build script',
-      modelId: 'claude-test-model',
-      thinkingEffort: 'minimal',
-      workspacePath: '/tmp/cradle-test-workspace',
-      agentId: null,
-      deps: createDeps(logger),
-      signal: new AbortController().signal,
-    })
+
+    const title = await generateClaudeSessionTitle(input({ deps: createDeps(logger) }))
 
     expect(title).toBeNull()
     expect(logger.warn).toHaveBeenCalledWith(
@@ -210,70 +135,31 @@ describe('generateClaudeSessionTitle', () => {
     vi.stubEnv('ANTHROPIC_AUTH_TOKEN', '')
     vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', '')
     const logger = createTestLogger()
-    const title = await generateClaudeSessionTitle({
-      runtimeSession: createRuntimeSession(),
+
+    const title = await generateClaudeSessionTitle(input({
       profile: createProfileWithConfig('profile-no-key', {}),
-      promptText: 'Hello',
-      modelId: 'claude-test-model',
-      thinkingEffort: 'minimal',
-      workspacePath: '/tmp/cradle-test-workspace',
-      agentId: null,
-      deps: {
-        readSecret: () => { throw new Error('no secret') },
-        logger,
-      },
-      signal: new AbortController().signal,
-    })
+      deps: { readSecret: () => 'unused', logger },
+    }))
 
     expect(title).toBeNull()
-    expect(sdkMocks.query).not.toHaveBeenCalled()
+    expect(anthropicMocks.stream).not.toHaveBeenCalled()
     expect(logger.warn).toHaveBeenCalledWith(
       'claude session title generation skipped: no api key resolved',
       expect.objectContaining({ modelId: 'claude-test-model' }),
     )
-    vi.unstubAllEnvs()
   })
 
-  it('projects the provider base URL into the title query environment', async () => {
-    sdkMocks.query.mockImplementation(({ options }: { prompt: string, options: Options }) => {
-      expect(options.env?.ANTHROPIC_BASE_URL).toBe('https://proxy.example')
-      expect(options.tools).toEqual([])
-      expect(options.mcpServers).toBeUndefined()
-      expect(options.skills).toBeUndefined()
-      return createFakeQuery([
-        {
-          type: 'assistant',
-          session_id: 'claude-session-4',
-          message: {
-            id: 'msg_4',
-            container: null,
-            content: [{ type: 'text', text: 'Proxy-backed title', citations: null }],
-            usage: { input_tokens: 1, output_tokens: 1 },
-          },
-        },
-        {
-          type: 'result',
-          session_id: 'claude-session-4',
-          usage: { input_tokens: 1, output_tokens: 1 },
-        },
-      ])
-    })
-
-    const title = await generateClaudeSessionTitle({
-      runtimeSession: createRuntimeSession(),
+  it('normalizes the provider base URL for the Messages API', async () => {
+    await generateClaudeSessionTitle(input({
       profile: createProfileWithConfig('proxy-profile', {
         apiKey: 'sk-proxy-test',
         baseUrl: 'https://proxy.example',
       }),
-      promptText: 'Name this session',
-      modelId: 'claude-test-model',
-      thinkingEffort: 'minimal',
-      workspacePath: '/tmp/cradle-test-workspace',
-      agentId: null,
-      deps: createDeps(),
-      signal: new AbortController().signal,
-    })
+    }))
 
-    expect(title).toBe('Proxy-backed title')
+    expect(anthropicMocks.constructorArgs[0]).toEqual(expect.objectContaining({
+      baseURL: 'https://proxy.example',
+      apiKey: 'sk-proxy-test',
+    }))
   })
 })

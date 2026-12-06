@@ -1,8 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ClaudeAgentProvider } from './provider'
-import { createProfile, createResumedRuntimeSession } from './test-kit'
+import { ClaudeAgentSessionArtifacts } from './session-artifacts'
+import { createProfile, createResumedRuntimeSession, createRuntimeSession } from './test-kit'
 
+const anthropicMocks = vi.hoisted(() => ({
+  stream: vi.fn(),
+}))
 const sdkMocks = vi.hoisted(() => ({
   query: vi.fn(),
   getSessionInfo: vi.fn(),
@@ -12,6 +16,11 @@ const sdkMocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@anthropic-ai/claude-agent-sdk', () => sdkMocks)
+vi.mock('@anthropic-ai/sdk', () => ({
+  default: class MockAnthropic {
+    beta = { messages: { stream: anthropicMocks.stream } }
+  },
+}))
 
 describe('claudeAgentSessionArtifacts', () => {
   afterEach(() => {
@@ -74,5 +83,42 @@ describe('claudeAgentSessionArtifacts', () => {
     expect(sdkMocks.getSubagentMessages).toHaveBeenCalledWith('claude-session-1', 'agent-a', {
       dir: '/tmp/cradle-workspace',
     })
+  })
+
+  it('reports a generated title even when provider-native rename races the transcript write', async () => {
+    async function* events() {
+      yield { type: 'content_block_delta', delta: { type: 'text_delta', text: '自动化工作区审阅' } }
+    }
+    anthropicMocks.stream.mockReturnValue(events())
+    sdkMocks.renameSession.mockRejectedValue(new Error('transcript is not durable yet'))
+    vi.useFakeTimers()
+    try {
+      const artifacts = new ClaudeAgentSessionArtifacts({
+        readSecret: () => 'sk-ant-test',
+      })
+      const reportSessionTitle = vi.fn()
+
+      artifacts.generateClaudeSessionTitleInBackground({
+        runtimeSession: createRuntimeSession(),
+        profile: createProfile(),
+        mainSessionId: 'claude-session-1',
+        promptText: '审阅当前工作区并生成一份简短报告。',
+        modelId: 'claude-sonnet-4-20250514',
+        fallbackModel: null,
+        thinkingEffort: 'minimal',
+        workspacePath: '/tmp/cradle-workspace',
+        agentId: null,
+        reportSessionTitle,
+      })
+      await vi.runAllTimersAsync()
+
+      expect(reportSessionTitle).toHaveBeenCalledWith('自动化工作区审阅')
+      expect(sdkMocks.renameSession).toHaveBeenCalledWith('claude-session-1', '自动化工作区审阅', {
+        dir: '/tmp/cradle-workspace',
+      })
+    }
+    finally {
+      vi.useRealTimers()
+    }
   })
 })
