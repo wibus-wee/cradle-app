@@ -69,6 +69,7 @@
     "@noble/curves": "^2.4.0",
     "@noble/hashes": "^2.4.0",
     "@node-rs/jieba": "^2.0.2",
+    "@node-rs/jieba-wasm32-wasi": "2.0.2",
     "@octokit/plugin-retry": "^8.1.1",
     "@octokit/plugin-throttling": "^11.0.5",
     "@opencode-ai/sdk": "^1.19.6",

@@ -4,6 +4,7 @@
     "@arcships/light-ocr",
     "@ff-labs/fff-node",
     "@node-rs/jieba",
+    "@node-rs/jieba-wasm32-wasi",
     "better-sqlite3",
     "node-pty",
     "sharp"

@@ -12,6 +12,9 @@ packageExtensions:
   tiptap-markdown:
     peerDependencies:
       '@tiptap/pm': '*'
+  '@node-rs/jieba@2.0.2':
+    dependencies:
+      '@node-rs/jieba-wasm32-wasi': 2.0.2
   # electron-vite resolves Electron from its own realpath. Link the app's
   # Electron runtime into the virtual package so this works with GVS enabled.
   electron-vite:

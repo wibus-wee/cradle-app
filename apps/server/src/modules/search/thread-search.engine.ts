@@ -1,11 +1,12 @@
+import { createRequire } from 'node:module'
+
 import {
   chatMessagePayloads,
   messages,
   sessions,
   workspaces,
 } from '@cradle/db'
-import { Jieba } from '@node-rs/jieba'
-import { dict } from '@node-rs/jieba/dict.js'
+import type { Jieba } from '@node-rs/jieba'
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
@@ -69,13 +70,16 @@ const ThreadSearchParamsSchema = z.object({
 })
 type ParsedThreadSearchParams = z.infer<typeof ThreadSearchParamsSchema>
 
-let _jieba: Jieba | null = null
+const require = createRequire(import.meta.url)
+let _jieba: Jieba | null | undefined
 
 function getJieba(): Jieba | null {
-  if (_jieba) {
+  if (_jieba !== undefined) {
     return _jieba
   }
   try {
+    const { Jieba } = require('@node-rs/jieba') as typeof import('@node-rs/jieba')
+    const { dict } = require('@node-rs/jieba/dict.js') as typeof import('@node-rs/jieba/dict.js')
     _jieba = Jieba.withDict(dict)
   }
   catch {

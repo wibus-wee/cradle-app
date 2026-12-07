@@ -134,6 +134,16 @@ jobs:
               console.log(`loaded ${specifier}: ${typeof loaded}`)
             }
 
+            delete req.cache[req.resolve('@node-rs/jieba')]
+            process.env.NAPI_RS_FORCE_WASI = 'error'
+            const { Jieba } = req('@node-rs/jieba')
+            const { dict } = req('@node-rs/jieba/dict.js')
+            const segments = Jieba.withDict(dict).cutForSearch('中文搜索', true)
+            if (!segments.includes('中文') || !segments.includes('搜索')) {
+              throw new Error(`Unexpected jieba WASI segmentation: ${segments.join(', ')}`)
+            }
+            delete process.env.NAPI_RS_FORCE_WASI
+
             const fffEntry = path.join(root, 'node_modules/@ff-labs/fff-node/dist/src/index.js')
             console.log(`loading ${fffEntry}`)
             const fff = await import(pathToFileURL(fffEntry).href)

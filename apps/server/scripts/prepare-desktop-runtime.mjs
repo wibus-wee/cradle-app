@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process'
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -60,6 +61,7 @@ if (!existsSync(join(tempDeployDir, 'node_modules'))) {
 }
 
 pruneExternalRuntimeDependencies()
+verifyJiebaRuntime()
 pruneDeployMetadata()
 writeFileSync(
   join(tempDeployDir, 'desktop-runtime.json'),
@@ -131,8 +133,7 @@ function pruneExternalRuntimeDependencies() {
   for (const packageName of externalRuntimePackages) {
     const packagePath = resolvePackageFrom(packageName, tempDeployDir, nodeModulesDir)
     if (!packagePath) {
-      console.warn(`[desktop-runtime] External package ${packageName} was not deployed; skipping.`)
-      continue
+      throw new Error(`Desktop runtime external package ${packageName} was not deployed under ${nodeModulesDir}.`)
     }
     stack.push(packagePath)
   }
@@ -167,6 +168,31 @@ function pruneExternalRuntimeDependencies() {
   pruneUnreachableTopLevelNodeModules(nodeModulesDir, reachablePackageRoots)
   prunePnpmVirtualStore(nodeModulesDir)
   pruneBinDirectories(nodeModulesDir)
+}
+
+function verifyJiebaRuntime() {
+  const require = createRequire(join(tempDeployDir, 'package.json'))
+  for (const packageName of ['@node-rs/jieba', '@node-rs/jieba-wasm32-wasi']) {
+    if (!isPathInsideDirectory(tempDeployDir, require.resolve(packageName))) {
+      throw new Error(`Desktop runtime ${packageName} resolves outside the deployed package.`)
+    }
+  }
+
+  const previousForceWasi = process.env.NAPI_RS_FORCE_WASI
+  process.env.NAPI_RS_FORCE_WASI = 'error'
+  try {
+    const { Jieba } = require('@node-rs/jieba')
+    const { dict } = require('@node-rs/jieba/dict.js')
+    Jieba.withDict(dict).cutForSearch('中文搜索', true)
+  }
+  finally {
+    if (previousForceWasi === undefined) {
+      delete process.env.NAPI_RS_FORCE_WASI
+    }
+    else {
+      process.env.NAPI_RS_FORCE_WASI = previousForceWasi
+    }
+  }
 }
 
 function joinPackagePath(root, packageName) {
