@@ -91,6 +91,8 @@ export interface ComposerStateResult {
   effectiveAcpAgent: AcpInstalledAgent | null
   effectiveProfile: ProviderModelOption | null
   effectiveModel: ModelDescriptor | null
+  /** Remote Fabric Node owning the provider catalog; null for the local host. */
+  catalogNodeId: string | null
 }
 
 const EMPTY_MODELS: ModelDescriptor[] = []
@@ -727,5 +729,6 @@ export function useComposerState(config: ComposerStateConfig): ComposerStateResu
     effectiveAcpAgent: selectedNewChatAcpAgent,
     effectiveProfile,
     effectiveModel,
+    catalogNodeId: usesRemoteCatalog ? nodeId : null,
   }
 }

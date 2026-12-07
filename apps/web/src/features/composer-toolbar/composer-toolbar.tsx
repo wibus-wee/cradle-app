@@ -16,14 +16,13 @@ import { AcpAgentSelector } from './acp-agent-selector'
 import { AcpModelSelector } from './acp-model-selector'
 import { AgentSelector } from './agent-selector'
 import { ChatAgentIdentity } from './chat-agent-identity'
-import { filterThinkingOptionsForModel } from './constants'
+import { AGENTS_RUNTIME_SELECTOR_VALUE, filterThinkingOptionsForModel } from './constants'
+import { ExecutionTargetPicker } from './execution-target-picker-container'
 import type { ThinkingOption } from './provider-model-menu'
-import { ProviderModelSelector, useProviderThinkingOptions } from './provider-model-selector'
+import { useProviderThinkingOptions } from './provider-model-selector'
 import { ThinkingEffortButton } from './thinking-effort-button'
 import type { ComposerContext, ThinkingEffort } from './types'
 import type { ComposerStateResult } from './use-composer-state'
-
-const AGENTS_RUNTIME_SELECTOR_VALUE = 'agents'
 
 function includeSelectedThinkingOption(
   options: Array<ThinkingOption<ThinkingEffort>>,
@@ -72,7 +71,6 @@ export function ComposerToolbar({ context, state, claudeModelAliases }: Composer
     acpModels,
     profiles,
     models,
-    modelsByProfileId,
     loadingProfileIds,
     requestProfileModels,
     isLoadingModels,
@@ -120,7 +118,7 @@ export function ComposerToolbar({ context, state, claudeModelAliases }: Composer
   const showClaudeModelAliases = selection.targetMode === 'provider'
     && usesAliasMatrixModelSelection
     && !!claudeModelAliases
-  const claudeMatrixPopoverContent = context === 'chat' && showClaudeModelAliases && claudeModelAliases
+  const claudeMatrixContent = showClaudeModelAliases && claudeModelAliases
     ? (
         <ClaudeModelMatrixEditor
           aliases={claudeModelAliases.slot.aliases}
@@ -139,7 +137,7 @@ export function ComposerToolbar({ context, state, claudeModelAliases }: Composer
       readOnly={context === 'chat'}
       options={runtimeSelectorOptions}
       occludeNativeBrowserSurface
-      readOnlyPopoverContent={claudeMatrixPopoverContent}
+      readOnlyPopoverContent={context === 'chat' ? claudeMatrixContent : null}
     />
   )
   const agentIdentity = boundChatAgent ? <ChatAgentIdentity agent={boundChatAgent} /> : null
@@ -175,23 +173,31 @@ export function ComposerToolbar({ context, state, claudeModelAliases }: Composer
         />
       )
     : null
-  const providerSelector = selection.targetMode === 'provider' && runtimeComposerUsesModelSelection(state.runtimeComposer)
+  const usesUnifiedExecutionPicker = selection.targetMode === 'provider'
+    && runtimeComposerUsesModelSelection(state.runtimeComposer)
+  const providerSelector = usesUnifiedExecutionPicker
     ? (
-        <ProviderModelSelector
+        <ExecutionTargetPicker
+          context={context}
+          selection={selection}
+          runtimeOptions={runtimeSelectorOptions}
+          agents={agents}
+          acpAgents={acpAgents}
           profiles={profiles}
-          selectedProfileId={selection.profileId}
-          selectedModelId={selection.modelId}
           models={models}
-          modelsByProfileId={modelsByProfileId}
           loadingProfileIds={loadingProfileIds}
-          thinkingEffort={selection.thinkingEffort}
           isLoadingModels={isLoadingModels}
-          showThinkingInModelMenu={false}
-          claudeModelAliases={showClaudeModelAliases ? claudeModelAliases : null}
+          catalogNodeId={state.catalogNodeId}
+          leadingContent={claudeMatrixContent}
+          occludeNativeBrowserSurface
+          getThinkingOptionsForModel={model => filterThinkingOptionsForModel(model, thinkingOptions)}
           requestProfileModels={requestProfileModels}
+          onRuntimeChange={handleRuntimeChange}
+          onSelectAgent={setAgentId}
+          onSelectAcpAgent={setAcpAgentId}
           onSelectProfile={setProfileId}
           onSelectModel={setModelId}
-          onSelectThinkingEffort={setThinkingEffort}
+          onSelectThinking={setThinkingEffort}
         />
       )
     : null
@@ -214,7 +220,7 @@ export function ComposerToolbar({ context, state, claudeModelAliases }: Composer
 
   return (
     <div className="flex min-w-0 items-center gap-2">
-      {runtimeControl}
+      {usesUnifiedExecutionPicker ? null : runtimeControl}
       {targetControl}
       {thinkingControl}
     </div>

@@ -18,6 +18,8 @@ export const THINKING_EFFORTS: { value: ConcreteThinkingEffort, label: string, d
   { value: 'ultra', label: '', description: '' },
 ]
 
+export const AGENTS_RUNTIME_SELECTOR_VALUE = 'agents'
+
 export interface RuntimeKindOption extends RuntimeSelectorOption {
   degradations?: RuntimeCatalogCapabilityDegradation[]
 }
