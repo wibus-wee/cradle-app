@@ -667,8 +667,8 @@ importers:
         specifier: ^1.0.184
         version: 1.0.184(zod@4.5.4)
       '@anthropic-ai/claude-agent-sdk':
-        specifier: 0.3.332
-        version: 0.3.332(@anthropic-ai/sdk@0.115.0(zod@4.5.4))(@modelcontextprotocol/sdk@1.32.2(supports-color@5.5.0)(zod@4.5.4))(zod@4.5.4)
+        specifier: 0.3.337
+        version: 0.3.337(@anthropic-ai/sdk@0.115.0(zod@4.5.4))(@modelcontextprotocol/sdk@1.32.2(supports-color@5.5.0)(zod@4.5.4))(zod@4.5.4)
       '@anthropic-ai/sdk':
         specifier: 0.115.0
         version: 0.115.0(zod@4.5.4)
@@ -1191,7 +1191,7 @@ importers:
         version: 6.3.289
       posthog-js:
         specifier: ^1.422.5
-        version: 1.422.5(@types/react@19.2.18)(preact-render-to-string@6.6.5(preact@11.0.0-beta.0))(react@19.2.3)
+        version: 1.422.5(@types/react@19.2.18)(preact-render-to-string@6.6.5)(react@19.2.3)
       pretty-bytes:
         specifier: ^7.1.2
         version: 7.1.2
@@ -1291,7 +1291,7 @@ importers:
         version: 0.2.0(react@19.2.3)
       react-scan:
         specifier: ^0.5.7
-        version: 0.5.7(@opentelemetry/core@2.10.0(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.221.0(@opentelemetry/api@1.9.1))(esbuild@0.28.0)(eslint@10.9.1(jiti@2.7.0)(supports-color@11.0.0))(preact-render-to-string@6.6.5(preact@11.0.0-beta.0))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(rolldown@1.2.6)(rollup@4.60.1)(supports-color@11.0.0)(vite@8.2.2(@types/node@22.20.1)(esbuild@0.28.0)(jiti@2.7.0)(terser@5.49.0)(tsx@4.23.13)(yaml@2.9.0))
+        version: 0.5.7(@opentelemetry/core@2.10.0(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.221.0(@opentelemetry/api@1.9.1))(esbuild@0.28.0)(eslint@10.9.1(jiti@2.7.0)(supports-color@11.0.0))(preact-render-to-string@6.6.5)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(rolldown@1.2.6)(rollup@4.60.1)(supports-color@11.0.0)(vite@8.2.2(@types/node@22.20.1)(esbuild@0.28.0)(jiti@2.7.0)(terser@5.49.0)(tsx@4.23.13)(yaml@2.9.0))
       storybook:
         specifier: ^10.5.10
         version: 10.5.10(@types/react@19.2.18)(prettier@3.9.6)(react@19.2.3)
@@ -1921,52 +1921,52 @@ packages:
   '@antfu/install-pkg@1.1.0':
     resolution: {integrity: sha512-MGQsmw10ZyI+EJo45CdSER4zEb+p31LpDAFp2Z3gkSd1yqVZGi0Ebx++YTEMonJy4oChEMLsxZ64j8FH6sSqtQ==}
 
-  '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.332':
-    resolution: {integrity: sha512-EFqYJyg1zpgQM3NxfOsOLCi2ktm8uYwgSR1DP9D6Z/InlQ0KSBbWAXL/s11itvLTAj6Pn15VeFtNJS7Ehw4xpg==}
+  '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.337':
+    resolution: {integrity: sha512-elshmmBZ3tSdCzxf44MX9erd3Xb52+ciPdv0YaxHXzOZjKocsvJNOoVn40DVqpI5D2HYmkqtEGmiYiBUg1EBdg==}
     cpu: [arm64]
     os: [darwin]
 
-  '@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.332':
-    resolution: {integrity: sha512-vHanIaflUZ5OGgkefYjLjUBfQfiduETCqFlnpvh3DjelEdpphDkBvVmYnPLgH1Lx/eAQBLbIwR8z0qry30u8Dw==}
+  '@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.337':
+    resolution: {integrity: sha512-/7G3trnNXxtNzo32FF4XwYPhonvjf2OZmXj6eCoxT72frsOEYXgYBK6dimH3xVfv4gc2ud+ai/SIqYRmiFJzbg==}
     cpu: [x64]
     os: [darwin]
 
-  '@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.3.332':
-    resolution: {integrity: sha512-dlt1/pFZ4PNTsmSa/cS3m/DD4D17c5S7LEtlD0I8Ue4jbTIdYaNZOIUOYulhy9iD4Eoa47rWfP9L8MkmCrCMUg==}
+  '@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.3.337':
+    resolution: {integrity: sha512-vSseFHOCbto6sk7cnnwMMcfo6ksrVmcdxXbZ+busqNBPSIC3eSdN674jpyoDjXhxBJIE0iyN3JMvoNyBhD8TCQ==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@anthropic-ai/claude-agent-sdk-linux-arm64@0.3.332':
-    resolution: {integrity: sha512-sFApHjuWc+1+1cPoEvC9OpSKv+1LxWQJisjgGK2zIVXE+tBGYSodbsVvhLfLHFKc3pWEnqm90QqUqEQ+v+5vWA==}
+  '@anthropic-ai/claude-agent-sdk-linux-arm64@0.3.337':
+    resolution: {integrity: sha512-BV8IEFrtRf4IfE3iTonXOcSGGb7ofZqDKzXIMFBU+gzfygTTk5lk8nGG00/o2iPoTp/fvjdapfEv9/cF+/ickQ==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@anthropic-ai/claude-agent-sdk-linux-x64-musl@0.3.332':
-    resolution: {integrity: sha512-weDfrdbgQVDuIKjk4kMoQA2x+/FPCpWno/5a9tDKeYg+jbqjIhlpvfvniteEjViL7GVf/U3SfTrjHljylsvSSg==}
+  '@anthropic-ai/claude-agent-sdk-linux-x64-musl@0.3.337':
+    resolution: {integrity: sha512-m2VolTUf6/jwGMwHqzmcaiorfnaNh4c9ju+rLMp5x5BtOL/hjznRSFuI030XBh1/MFCXIwR3vDOq5d0iK00N2g==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@anthropic-ai/claude-agent-sdk-linux-x64@0.3.332':
-    resolution: {integrity: sha512-jcy9+qHfZp8chlyAzugVCDSVoMv3lNIrDxuWo8ukM2SkZWJn0pr4K8sXhJIKbUIvbGrZhZeY5E68zPHNfpv6Sw==}
+  '@anthropic-ai/claude-agent-sdk-linux-x64@0.3.337':
+    resolution: {integrity: sha512-4O0BKnqie2cr4Ey2KT3s5jwt7xHVz+qTWcqSJ8tNyiSr2p0DJbxcoHwT8neP+5+KV75kjN+UixBCpXPdcWe/4w==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@anthropic-ai/claude-agent-sdk-win32-arm64@0.3.332':
-    resolution: {integrity: sha512-FWzNarl2AiOzNlF6FQZRFMN1t75elEdDsgVfrB+yIlMZeoMZG9OhFv38oWfgcVbZe4Hv+sR0VEQ5aYRtFDh0AQ==}
+  '@anthropic-ai/claude-agent-sdk-win32-arm64@0.3.337':
+    resolution: {integrity: sha512-HXPfXw7SbkkXIKk7DwCKkay5CWAr0Nv+MAgylfFnti86plsWMl6wn4NLw/k2fcnRO7kp4XjLXBF3I8vT8R372Q==}
     cpu: [arm64]
     os: [win32]
 
-  '@anthropic-ai/claude-agent-sdk-win32-x64@0.3.332':
-    resolution: {integrity: sha512-UgAe9yBXZJU3km8SY2/jRetE16HpPtWhEcfmQscS4PQFwqGvKHbpUjIZ6J917gAKA8jpJ2PRtDNpDHvCcgrOqg==}
+  '@anthropic-ai/claude-agent-sdk-win32-x64@0.3.337':
+    resolution: {integrity: sha512-QLeMa2J8jke/8XHxwlmW1GSu9c2IAIqb3ToWhKeV809AyFLhyr2ilFrO6uwbj8E5N1PX9VhFHJYnLAixC9Xnwg==}
     cpu: [x64]
     os: [win32]
 
-  '@anthropic-ai/claude-agent-sdk@0.3.332':
-    resolution: {integrity: sha512-N0ejnrTLMNJYXkvhdmLEy8QSfjym2ljJCkUBCrLKesYNGgqooi8zHDHawNsi+An6zav/ImPnpi27sbRsRjfcOw==}
+  '@anthropic-ai/claude-agent-sdk@0.3.337':
+    resolution: {integrity: sha512-hYyN5haRBmiYwIoGeOfpZ7NiboSXBk7rK1rUwzIMagiLXqJEiCjIw5ifZzg1OwhFwdSEcPnDJbX5vTuUq7QIyQ==}
     engines: {node: '>=18.14.0'}
     peerDependencies:
       '@anthropic-ai/sdk': '>=0.93.0'
@@ -9354,6 +9354,7 @@ packages:
     resolution: {integrity: sha512-tNLKzPF3FYmEcHSYvWp/LEpjHHAtDR13hwo6/gdCkYMi9x59CWn2obczKzWNe7kDor4/1AMZuJDEVRpFkTSefw==}
     cpu: [arm64]
     os: [darwin]
+    deprecated: yuku-codegen is pure JavaScript since 0.14
 
   '@yuku-codegen/binding-darwin-x64@0.8.4':
     resolution: {integrity: sha512-tK7LWzXNb5JbZpnoCNHB0nEhPFss/LwwehM6m/f0oYDan+iZgFZXzdoy80JdE7dVxjTZDIhUNPx8X8xbIdaoxA==}
@@ -9431,6 +9432,7 @@ packages:
     resolution: {integrity: sha512-Elf/B/2m3OsyvxoQnBk8Dtu+9csHkzBNs5Yv9GbHjT3x0kVKNWjFusyZgm41VwxcPDqdpRi8tWxNX7OqXkmf/A==}
     cpu: [arm64]
     os: [darwin]
+    deprecated: yuku-parser runs on yuku-core since 0.14
 
   '@yuku-parser/binding-darwin-x64@0.8.4':
     resolution: {integrity: sha512-CjZuMoXnL5XUkVpDqh4WDPwpAw8CwmtHHnTerGkS45So/sNuwkXdyIAEqqIZfaLopi5W/V9NApAT2md9XizjsQ==}
@@ -12569,6 +12571,7 @@ packages:
   image-size@0.7.5:
     resolution: {integrity: sha512-Hiyv+mXHfFEP7LzUL/llg9RwFxxY+o9N3JVLIeG5E7iFIFAalxvRU9UZthBdYDEVnzHMgjnKJPPpay5BWf1g9g==}
     engines: {node: '>=6.9.0'}
+    deprecated: Please migrate to image-size@2.x
     hasBin: true
 
   immer@11.1.18:
@@ -17317,44 +17320,44 @@ snapshots:
       package-manager-detector: 1.8.0
       tinyexec: 1.3.0
 
-  '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.332':
+  '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.337':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.332':
+  '@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.337':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.3.332':
+  '@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.3.337':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-linux-arm64@0.3.332':
+  '@anthropic-ai/claude-agent-sdk-linux-arm64@0.3.337':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-linux-x64-musl@0.3.332':
+  '@anthropic-ai/claude-agent-sdk-linux-x64-musl@0.3.337':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-linux-x64@0.3.332':
+  '@anthropic-ai/claude-agent-sdk-linux-x64@0.3.337':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-win32-arm64@0.3.332':
+  '@anthropic-ai/claude-agent-sdk-win32-arm64@0.3.337':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-win32-x64@0.3.332':
+  '@anthropic-ai/claude-agent-sdk-win32-x64@0.3.337':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk@0.3.332(@anthropic-ai/sdk@0.115.0(zod@4.5.4))(@modelcontextprotocol/sdk@1.32.2(supports-color@5.5.0)(zod@4.5.4))(zod@4.5.4)':
+  '@anthropic-ai/claude-agent-sdk@0.3.337(@anthropic-ai/sdk@0.115.0(zod@4.5.4))(@modelcontextprotocol/sdk@1.32.2(supports-color@5.5.0)(zod@4.5.4))(zod@4.5.4)':
     dependencies:
       '@anthropic-ai/sdk': 0.115.0(zod@4.5.4)
       '@modelcontextprotocol/sdk': 1.32.2(supports-color@5.5.0)(zod@4.5.4)
       zod: 4.5.4
     optionalDependencies:
-      '@anthropic-ai/claude-agent-sdk-darwin-arm64': 0.3.332
-      '@anthropic-ai/claude-agent-sdk-darwin-x64': 0.3.332
-      '@anthropic-ai/claude-agent-sdk-linux-arm64': 0.3.332
-      '@anthropic-ai/claude-agent-sdk-linux-arm64-musl': 0.3.332
-      '@anthropic-ai/claude-agent-sdk-linux-x64': 0.3.332
-      '@anthropic-ai/claude-agent-sdk-linux-x64-musl': 0.3.332
-      '@anthropic-ai/claude-agent-sdk-win32-arm64': 0.3.332
-      '@anthropic-ai/claude-agent-sdk-win32-x64': 0.3.332
+      '@anthropic-ai/claude-agent-sdk-darwin-arm64': 0.3.337
+      '@anthropic-ai/claude-agent-sdk-darwin-x64': 0.3.337
+      '@anthropic-ai/claude-agent-sdk-linux-arm64': 0.3.337
+      '@anthropic-ai/claude-agent-sdk-linux-arm64-musl': 0.3.337
+      '@anthropic-ai/claude-agent-sdk-linux-x64': 0.3.337
+      '@anthropic-ai/claude-agent-sdk-linux-x64-musl': 0.3.337
+      '@anthropic-ai/claude-agent-sdk-win32-arm64': 0.3.337
+      '@anthropic-ai/claude-agent-sdk-win32-x64': 0.3.337
 
   '@anthropic-ai/sdk@0.115.0(zod@4.5.4)':
     dependencies:
@@ -22188,10 +22191,10 @@ snapshots:
 
   '@preact/signals-core@1.14.4': {}
 
-  '@preact/signals@2.11.1(preact@10.29.7(preact-render-to-string@6.6.5(preact@11.0.0-beta.0)))':
+  '@preact/signals@2.11.1(preact@10.29.7)':
     dependencies:
       '@preact/signals-core': 1.14.4
-      preact: 10.29.7(preact-render-to-string@6.6.5(preact@11.0.0-beta.0))
+      preact: 10.29.7(preact-render-to-string@6.6.5)
 
   '@protobufjs/aspromise@1.1.2': {}
 
@@ -31419,7 +31422,7 @@ snapshots:
     dependencies:
       xtend: 4.0.2
 
-  posthog-js@1.422.5(@types/react@19.2.18)(preact-render-to-string@6.6.5(preact@11.0.0-beta.0))(react@19.2.3):
+  posthog-js@1.422.5(@types/react@19.2.18)(preact-render-to-string@6.6.5)(react@19.2.3):
     dependencies:
       '@posthog/browser-common': 0.7.0
       '@posthog/core': 1.49.2
@@ -31427,7 +31430,7 @@ snapshots:
       core-js: 3.49.0
       dompurify: 3.4.14
       fflate: 0.4.8
-      preact: 10.29.7(preact-render-to-string@6.6.5(preact@11.0.0-beta.0))
+      preact: 10.29.7(preact-render-to-string@6.6.5)
       query-selector-shadow-dom: 1.0.1
       web-vitals: 5.3.0
       web-vitals-soft-navs: web-vitals@6.0.0
@@ -31444,13 +31447,18 @@ snapshots:
 
   powershell-utils@0.1.0: {}
 
+  preact-render-to-string@6.6.5(preact@10.29.7):
+    dependencies:
+      preact: 10.29.7(preact-render-to-string@6.6.5)
+    optional: true
+
   preact-render-to-string@6.6.5(preact@11.0.0-beta.0):
     dependencies:
       preact: 11.0.0-beta.0
 
-  preact@10.29.7(preact-render-to-string@6.6.5(preact@11.0.0-beta.0)):
+  preact@10.29.7(preact-render-to-string@6.6.5):
     optionalDependencies:
-      preact-render-to-string: 6.6.5(preact@11.0.0-beta.0)
+      preact-render-to-string: 6.6.5(preact@10.29.7)
 
   preact@11.0.0-beta.0: {}
 
@@ -32124,16 +32132,16 @@ snapshots:
       react: 19.2.3
       react-dom: 19.2.3(react@19.2.3)
 
-  react-scan@0.5.7(@opentelemetry/core@2.10.0(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.221.0(@opentelemetry/api@1.9.1))(esbuild@0.28.0)(eslint@10.9.1(jiti@2.7.0)(supports-color@11.0.0))(preact-render-to-string@6.6.5(preact@11.0.0-beta.0))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(rolldown@1.2.6)(rollup@4.60.1)(supports-color@11.0.0)(vite@8.2.2(@types/node@22.20.1)(esbuild@0.28.0)(jiti@2.7.0)(terser@5.49.0)(tsx@4.23.13)(yaml@2.9.0)):
+  react-scan@0.5.7(@opentelemetry/core@2.10.0(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.221.0(@opentelemetry/api@1.9.1))(esbuild@0.28.0)(eslint@10.9.1(jiti@2.7.0)(supports-color@11.0.0))(preact-render-to-string@6.6.5)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(rolldown@1.2.6)(rollup@4.60.1)(supports-color@11.0.0)(vite@8.2.2(@types/node@22.20.1)(esbuild@0.28.0)(jiti@2.7.0)(terser@5.49.0)(tsx@4.23.13)(yaml@2.9.0)):
     dependencies:
       '@babel/core': 7.29.7(supports-color@11.0.0)
       '@babel/types': 7.29.8
-      '@preact/signals': 2.11.1(preact@10.29.7(preact-render-to-string@6.6.5(preact@11.0.0-beta.0)))
+      '@preact/signals': 2.11.1(preact@10.29.7)
       '@rollup/pluginutils': 5.4.0(rollup@4.60.1)
       bippy: 0.5.40(react@19.2.3)
       commander: 14.0.3
       picocolors: 1.1.1
-      preact: 10.29.7(preact-render-to-string@6.6.5(preact@11.0.0-beta.0))
+      preact: 10.29.7(preact-render-to-string@6.6.5)
       prompts: 2.4.2
       react: 19.2.3
       react-doctor: 0.9.23(@opentelemetry/core@2.10.0(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.221.0(@opentelemetry/api@1.9.1))(eslint@10.9.1(jiti@2.7.0)(supports-color@11.0.0))(react@19.2.3)(supports-color@11.0.0)

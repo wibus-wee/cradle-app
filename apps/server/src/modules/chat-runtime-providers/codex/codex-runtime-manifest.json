@@ -1,91 +1,91 @@
 {
   "schemaVersion": 1,
-  "sdkVersion": "0.153.4",
-  "releaseTag": "rust-v0.153.4",
+  "sdkVersion": "0.174.0",
+  "releaseTag": "rust-v0.174.0",
   "repository": "openai/codex",
   "targets": {
     "darwin-arm64": {
       "appServer": {
         "assetName": "codex-app-server-aarch64-apple-darwin.tar.gz",
         "format": "tar.gz",
-        "sizeBytes": 68183444,
-        "sha256": "1c68b24d3191fb7d5f57e1c15472fd87a5aa06c18160dd0430b21f10c6abe7f6"
+        "sizeBytes": 85776173,
+        "sha256": "ebe9884a32e4d38daf43edd81f9122dcf69700beba60ae5b2aff62dd971367a7"
       },
       "codeModeHost": {
         "assetName": "codex-code-mode-host-aarch64-apple-darwin.tar.gz",
         "format": "tar.gz",
-        "sizeBytes": 22569619,
-        "sha256": "45a9b0fdf53b98b85a6bb91e175dd90e961328a7a14fb50a40902205199df1df"
+        "sizeBytes": 21021134,
+        "sha256": "d4d09c74f279325169f886aff4d0e0640a2131ce23d6d473be8fc9ea5409f058"
       }
     },
     "darwin-x64": {
       "appServer": {
         "assetName": "codex-app-server-x86_64-apple-darwin.tar.gz",
         "format": "tar.gz",
-        "sizeBytes": 74311579,
-        "sha256": "1c7bcc3037d204305a81976227153250b58e546109b882649fee5420a14b7591"
+        "sizeBytes": 92933582,
+        "sha256": "5db0e2ebe9193413e5dcbdbac3786f6905feb8c08dcace685fb733480a4e9244"
       },
       "codeModeHost": {
         "assetName": "codex-code-mode-host-x86_64-apple-darwin.tar.gz",
         "format": "tar.gz",
-        "sizeBytes": 24311461,
-        "sha256": "2ffaebd0103d976232c358419a508859da862e128f3ca0bb071541346fbe3bf7"
+        "sizeBytes": 22621184,
+        "sha256": "782174065dfcc0f995354207a3c2f164071754d9550f2ff83277bd9a01c9d7d6"
       }
     },
     "linux-arm64": {
       "appServer": {
         "assetName": "codex-app-server-aarch64-unknown-linux-musl.tar.gz",
         "format": "tar.gz",
-        "sizeBytes": 71472352,
-        "sha256": "d2a3d0882f6eb4ddb84dfe1c90c5113dfbe32301f718706da0acd276770d3c75"
+        "sizeBytes": 90880484,
+        "sha256": "41618cb3633595b91a96ab41c62cf0b99dcd07685ff57bc9443a560ab503ba19"
       },
       "codeModeHost": {
         "assetName": "codex-code-mode-host-aarch64-unknown-linux-musl.tar.gz",
         "format": "tar.gz",
-        "sizeBytes": 24358441,
-        "sha256": "d8047b8d33370d6090e729d27eb76de60a2686baa1c143c138c9b05dc70d813b"
+        "sizeBytes": 23417627,
+        "sha256": "3aa036ef5704bd69b6a879a2cd660269fb34419423773fbbe0fe491109b25198"
       }
     },
     "linux-x64": {
       "appServer": {
         "assetName": "codex-app-server-x86_64-unknown-linux-musl.tar.gz",
         "format": "tar.gz",
-        "sizeBytes": 77514699,
-        "sha256": "ace0e794c53d0c1abe2fdb9248684904d04b08aca5a7851bc4a7ce0887773cf0"
+        "sizeBytes": 89571340,
+        "sha256": "1f8702461148f74f01727441902e15e7901ff105b14b271205bc01ccec341c19"
       },
       "codeModeHost": {
         "assetName": "codex-code-mode-host-x86_64-unknown-linux-musl.tar.gz",
         "format": "tar.gz",
-        "sizeBytes": 25733165,
-        "sha256": "f95830a869590957664bbfc67bccb08773806b693670baf15908176f89b4cd31"
+        "sizeBytes": 23121217,
+        "sha256": "9cdd310f36f72e7cab61856a9e21820512235bd41923eab1f86cf73623d11e74"
       }
     },
     "win32-arm64": {
       "appServer": {
         "assetName": "codex-app-server-aarch64-pc-windows-msvc.exe.tar.gz",
         "format": "tar.gz",
-        "sizeBytes": 70443720,
-        "sha256": "b449726b0a75e47a2ea3161c466bd122aa87d4c1215c3df6e09cf5620cda220f"
+        "sizeBytes": 90427408,
+        "sha256": "39d1e5445428a937f39e058ee9147c1f66e0f984f051519091c53031248ca624"
       },
       "codeModeHost": {
         "assetName": "codex-code-mode-host-aarch64-pc-windows-msvc.exe.tar.gz",
         "format": "tar.gz",
-        "sizeBytes": 26574814,
-        "sha256": "ba8d8ed6556f099909db12802d20f1f7058788c22a8a571cdf23f0c059a6af41"
+        "sizeBytes": 25127141,
+        "sha256": "3ad4dfb1658dbfa12514e09186d8ddc84c0d3e14d784fb77469e12e4c0243ab7"
       }
     },
     "win32-x64": {
       "appServer": {
         "assetName": "codex-app-server-x86_64-pc-windows-msvc.exe.tar.gz",
         "format": "tar.gz",
-        "sizeBytes": 76919116,
-        "sha256": "7f924beba3182f808197c1df01135d4932468f3be20fb2ac82308ac850e01b91"
+        "sizeBytes": 98648956,
+        "sha256": "fed57b4fa40e75c4cd3d75451f4fe615be35ce3a0d67ff6a51ab9d32fd048645"
       },
       "codeModeHost": {
         "assetName": "codex-code-mode-host-x86_64-pc-windows-msvc.exe.tar.gz",
         "format": "tar.gz",
-        "sizeBytes": 27924129,
-        "sha256": "82f9455e7bc71f28c7df6bf0998ff1dc02d317ee0259adde103fab66615e7c5e"
+        "sizeBytes": 26373652,
+        "sha256": "b6cee815de047a422ad0f1e1b467a5a295bd5bd92fce898cbad2ae19dea98e7f"
       }
     }
   }

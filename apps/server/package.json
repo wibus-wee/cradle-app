@@ -47,7 +47,8 @@
     "@ai-sdk/anthropic": "^4.0.111",
     "@ai-sdk/google": "^4.0.128",
     "@ai-sdk/openai": "^4.0.125",
-    "@anthropic-ai/claude-agent-sdk": "0.3.332",
+    "@ai-sdk/otel": "^1.0.184",
+    "@anthropic-ai/claude-agent-sdk": "0.3.337",
     "@anthropic-ai/sdk": "0.115.0",
     "@arcships/light-ocr": "0.5.7",
     "@babel/parser": "^8.0.4",
@@ -118,8 +119,7 @@
     "undici": "^8.10.0",
     "ws": "^8.21.3",
     "yauzl": "^3.4.0",
-    "zod": "^4.5.4",
-    "@ai-sdk/otel": "^1.0.184"
+    "zod": "^4.5.4"
   },
   "devDependencies": {
     "@alint-js/cli": "^0.7.1",

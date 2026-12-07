@@ -2264,13 +2264,23 @@ function projectCodexUserInputsToUiParts(inputs: UserInput[]): UIMessage['parts'
         parts.push({ type: 'text', text: input.text, state: 'done' })
         break
       case 'image':
-        parts.push({ type: 'file', mediaType: 'image/*', url: input.url })
+        if ('url' in input) {
+          parts.push({ type: 'file', mediaType: 'image/*', url: input.url })
+        }
+        else {
+          parts.push({ type: 'text', text: '[image]', state: 'done' })
+        }
         break
       case 'localImage':
         parts.push(projectLocalImageFilePart(input.path))
         break
       case 'audio':
-        parts.push({ type: 'file', mediaType: 'audio/*', url: input.url })
+        if ('url' in input) {
+          parts.push({ type: 'file', mediaType: 'audio/*', url: input.url })
+        }
+        else {
+          parts.push({ type: 'text', text: '[audio]', state: 'done' })
+        }
         break
       case 'localAudio':
         parts.push({ type: 'file', mediaType: 'audio/*', url: `file://${input.path}` })
