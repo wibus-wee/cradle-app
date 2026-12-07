@@ -308,9 +308,8 @@ class KimiProvider implements ChatRuntime {
           updatedAt,
         })
       }
-      const pendingInteractions = (interactions?.items ?? []).filter(item => !('outcome' in item && item.outcome))
-      const pendingApprovals = pendingInteractions.filter((item): item is Extract<KimiInteractionItem, { kind: 'approval' }> => item.kind === 'approval')
-      const pendingQuestions = pendingInteractions.filter((item): item is Extract<KimiInteractionItem, { kind: 'question' }> => item.kind === 'question')
+      const pendingApprovals = (interactions?.items ?? []).filter((item): item is Extract<KimiInteractionItem, { kind: 'approval' }> => item.kind === 'approval')
+      const pendingQuestions = (interactions?.items ?? []).filter((item): item is Extract<KimiInteractionItem, { kind: 'question' }> => item.kind === 'question')
       states.push({
         kind: 'approvals',
         slotId: 'kimi:approvals',
