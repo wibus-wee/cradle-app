@@ -2,7 +2,6 @@ import type { UIMessageChunk } from 'ai'
 
 import { providerChunk } from '../kit/chunk-mapper'
 import { buildKimiToolInput, buildKimiToolOutput } from './tools/mapper'
-import type { KimiTranscriptTurn } from './transcript-projector'
 import type { KimiTurnItem, KimiWebSocketEvent } from './websocket/client'
 
 interface TrackedItem {
@@ -47,60 +46,26 @@ export class KimiEventToChunkMapper {
     }
   }
 
-  finishFromRecovery(reason: 'completed' | 'cancelled' | 'failed' | 'blocked'): UIMessageChunk[] {
-    return this.finishTurn({ reason })
-  }
-
-  reconcileTranscriptTurn(turn: KimiTranscriptTurn): UIMessageChunk[] {
-    const chunks: UIMessageChunk[] = []
-    for (const item of turn.items) {
-      switch (item.type) {
-        case 'assistant_message':
-        case 'reasoning': {
-          const tracked = this.trackItem(item.item_id, item.type, turn.turn_id)
-          const missing = item.text.startsWith(tracked.emittedText)
-            ? item.text.slice(tracked.emittedText.length)
-            : item.text
-          if (missing.length > 0) {
-            chunks.push(...this.emitTextDelta(item.item_id, item.type, missing, turn.turn_id))
-          }
-          if (item.status === 'ended') {
-            chunks.push(...this.closeItemBlock(item.item_id))
-          }
-          break
-        }
-        case 'tool_call': {
-          const tracked = this.trackToolItem(item.item_id, item.name, item.input ?? item.input_text, turn.turn_id)
-          chunks.push(...this.openToolCall(item.item_id, item.name, item.input ?? item.input_text, tracked, turn.turn_id))
-          if (item.status === 'ended' && !tracked.completed) {
-            chunks.push(...this.completeToolCall(item.item_id, item.outcome === 'failed' || !!item.error, item.error ?? null, item.output, item.input ?? item.input_text))
-          }
-          break
-        }
-        case 'notification':
-          if (item.status === 'ended' && !this.items.has(`${item.item_id}:notified`)) {
-            this.items.set(`${item.item_id}:notified`, this.emptyTracked('notification'))
-            chunks.push(providerChunk.runtimeWarning({ message: item.title, additionalDetails: item.body || null }))
-          }
-          break
-      }
-    }
-    return chunks
-  }
-
   private mapItemFrame(turnId: string, item: KimiTurnItem): UIMessageChunk[] {
     switch (item.type) {
       case 'assistant_message':
       case 'reasoning': {
         const tracked = this.trackItem(item.item_id, item.type, turnId)
-        if (item.text && tracked.emittedText.length === 0) {
-          return this.emitTextDelta(item.item_id, item.type, item.text, turnId)
+        const missing = item.text.startsWith(tracked.emittedText)
+          ? item.text.slice(tracked.emittedText.length)
+          : item.text
+        if (missing.length > 0) {
+          return this.emitTextDelta(item.item_id, item.type, missing, turnId)
         }
-        return []
+        return item.status === 'ended' ? this.closeItemBlock(item.item_id) : []
       }
       case 'tool_call': {
         const tracked = this.trackToolItem(item.item_id, item.name, item.input ?? item.input_text, turnId)
-        return this.openToolCall(item.item_id, item.name, item.input ?? item.input_text, tracked, turnId)
+        const chunks = this.openToolCall(item.item_id, item.name, item.input ?? item.input_text, tracked, turnId)
+        if (item.status === 'ended' && !tracked.completed) {
+          chunks.push(...this.completeToolCall(item.item_id, item.outcome === 'failed' || !!item.error, item.error ?? null, item.output, item.input ?? item.input_text))
+        }
+        return chunks
       }
       case 'notification':
         return item.severity === 'error' || item.severity === 'warning'

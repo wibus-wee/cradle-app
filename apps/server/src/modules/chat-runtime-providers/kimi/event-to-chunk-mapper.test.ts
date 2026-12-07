@@ -201,29 +201,4 @@ describe('kimi event to chunk mapper', () => {
       title: 'noise',
     })).toEqual([])
   })
-
-  it('reconciles transcript turns without duplicating streamed content', () => {
-    const mapper = new KimiEventToChunkMapper()
-    mapper.map(itemFrame({}, { type: 'assistant_message', item_id: 'item-live', status: 'running', created_at: '', text: '' }))
-    mapper.map(itemDelta('item-live', 'text', 'Hello'))
-
-    const reconciled = mapper.reconcileTranscriptTurn({
-      turn_id: 'turn-1',
-      turn_number: 1,
-      ordinal: 1,
-      status: 'ended',
-      outcome: 'completed',
-      items: [{
-        type: 'assistant_message',
-        item_id: 'item-live',
-        status: 'ended',
-        created_at: '',
-        text: 'Hello world',
-      }],
-    } as never)
-    expect(reconciled).toMatchObject([
-      { type: 'text-delta', delta: ' world' },
-      { type: 'text-end' },
-    ])
-  })
 })
