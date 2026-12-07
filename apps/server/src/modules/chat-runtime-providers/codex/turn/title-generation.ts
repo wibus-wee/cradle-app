@@ -210,7 +210,6 @@ export function buildCodexTitleConfig(
 ): NonNullable<ThreadForkParams['config']> {
   const titleConfig = { ...config }
   delete titleConfig.instructions_paths
-  titleConfig.disable_response_storage = true
   if (model) {
     titleConfig.model = model
   }

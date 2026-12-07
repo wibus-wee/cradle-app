@@ -3631,7 +3631,6 @@ describe('codexProvider app-server integration', () => {
         threadSource: 'user',
         config: expect.objectContaining({
           approval_policy: 'never',
-          disable_response_storage: true,
           model: 'gpt-5-codex',
           sandbox_mode: 'danger-full-access',
         }),
