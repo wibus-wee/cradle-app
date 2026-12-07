@@ -4,6 +4,1657 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type DeleteProvidersResponseOk = {
+    code: 0;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type DeleteWorkspacesResponseOk = {
+    code: 0;
+    data: {
+        deleted: true;
+    };
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorAgentNotClosable = {
+    code: 40939;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorAuthModelNotResolved = {
+    code: 40113;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorAuthProvisioningRequired = {
+    code: 40110;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorAuthTokenMissing = {
+    code: 40111;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorAuthTokenUnauthorized = {
+    code: 40112;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorCapabilityInstallInProgress = {
+    code: 40924;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorCapabilityNotFound = {
+    code: 40418;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorCapabilityUnsupported = {
+    code: 40925;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorCatalogEntryNotFound = {
+    code: 40417;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorCatalogImportInvalid = {
+    code: 40004;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorCatalogUnavailable = {
+    code: 50004;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorCompactionUnable = {
+    code: 40910;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorEnvironmentNotFound = {
+    code: 40420;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorEnvironmentUnavailable = {
+    code: 40926;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorFeedbackRejected = {
+    code: 40936;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorFileNotFound = {
+    code: 40407;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorFileTooLarge = {
+    code: 41301;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorFsAlreadyExists = {
+    code: 40919;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorFsContentChanged = {
+    code: 41201;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorFsPathEscapesSession = {
+    code: 41304;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorFsPathNotFound = {
+    code: 40409;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorFsPermissionDenied = {
+    code: 40411;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorFsTooLarge = {
+    code: 41302;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorFsTooManyResults = {
+    code: 41303;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorFsWriteNotAllowed = {
+    code: 40302;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorGoalAlreadyExists = {
+    code: 40913;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorGoalNotFound = {
+    code: 40914;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorGoalNotResumable = {
+    code: 40916;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorGoalObjectiveEmpty = {
+    code: 40917;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorGoalObjectiveTooLong = {
+    code: 40918;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorGoalStatusInvalid = {
+    code: 40915;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorGoalUnsupportedAgent = {
+    code: 40920;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorHostNotAllowed = {
+    code: 40301;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorHostUnavailable = {
+    code: 50005;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorInteractionEnded = {
+    code: 40902;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorInteractionNotFound = {
+    code: 40404;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorInternalError = {
+    code: 50001;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorMcpOauthFailed = {
+    code: 40929;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorMcpServerNotFound = {
+    code: 40408;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorMessageNotFound = {
+    code: 40403;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorModelNotFound = {
+    code: 40413;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorPageTokenMismatch = {
+    code: 40922;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorPersistenceFailure = {
+    code: 50003;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorPluginCatalogChanged = {
+    code: 40934;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorPluginNotFound = {
+    code: 40419;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorPromptIdConflict = {
+    code: 40927;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorPromptNotFound = {
+    code: 40402;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorProviderAlreadyExists = {
+    code: 40921;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorProviderNotFound = {
+    code: 40412;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorProviderOauthManaged = {
+    code: 40003;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorRegistryImportInvalid = {
+    code: 40005;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorSessionBusy = {
+    code: 40901;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorSessionNotFound = {
+    code: 40401;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorSessionOccupied = {
+    code: 40931;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorSessionStale = {
+    code: 40932;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorSessionTitleUnavailable = {
+    code: 40923;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorSessionUndoUnavailable = {
+    code: 40911;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorSkillNotActivatable = {
+    code: 40912;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorSkillNotFound = {
+    code: 40415;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorTowerModeInvalid = {
+    code: 40935;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorTurnNotContinuable = {
+    code: 40940;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorTurnNotFound = {
+    code: 40421;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorUiPreferencesTooLarge = {
+    code: 41306;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorUiPreferenceTypeMismatch = {
+    code: 40942;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorValidationFailed = {
+    code: 40001;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorValidationFailedWithDetails = {
+    code: 40001;
+    data: null;
+    details?: Array<{
+        message: string;
+        path: string;
+    }> | null;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorWireVersionTooLow = {
+    code: 40930;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorWorkspaceNotFound = {
+    code: 40410;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorWorkspacePrimaryImmutable = {
+    code: 40941;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorWorktreeNotFound = {
+    code: 40423;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorWorktreeStateInvalid = {
+    code: 40943;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type ErrorWorktreeUnsupported = {
+    code: 40938;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type GetCapabilitiesResponseCapability = {
+    description: string;
+    display_name: string;
+    id: string;
+    install: {
+        confirmation_required?: 'stop-processes';
+        error?: string;
+        note?: string;
+        percent?: number;
+        running: boolean;
+        step?: string;
+    };
+    plugin_id?: string;
+    state: 'not_installed' | 'partial' | 'ready' | 'unsupported';
+    steps: Array<{
+        detail?: string;
+        id: string;
+        optional?: boolean;
+        state: 'ok' | 'missing' | 'failed';
+    }>;
+    supported: boolean;
+    version?: string;
+};
+
+export type GetCapabilitiesResponseOk = {
+    code: 0;
+    data: GetCapabilitiesResponseCapability;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type GetCatalogProvidersResponseOkItem = {
+    base_url: string | null;
+    env_key: string | null;
+    guessed: boolean;
+    id: string;
+    models: Array<{
+        capabilities?: Array<string>;
+        id: string;
+        max_context_size: number;
+        name?: string;
+        reasoning: boolean;
+    }>;
+    name: string;
+    needs_base_url: boolean;
+    reject_reason: string | null;
+    rejected: boolean;
+    wire_type: 'kimi' | 'openai' | 'openai_responses' | 'anthropic' | 'bedrock' | 'google-genai' | 'vertexai';
+};
+
+export type GetConfigResponse = {
+    code: 0;
+    data: {
+        auto_session_title?: boolean;
+        background?: unknown;
+        default_model?: string;
+        default_permission_mode?: string;
+        default_plan_mode?: boolean;
+        default_provider?: string;
+        disable_feedback_survey?: boolean;
+        experimental?: {
+            cli?: {
+                [key: string]: boolean;
+            };
+            desktop?: {
+                [key: string]: boolean;
+            };
+        };
+        extra_skill_dirs?: Array<string>;
+        hooks?: Array<unknown>;
+        loop_control?: unknown;
+        merge_all_available_skills?: boolean;
+        models?: {
+            [key: string]: unknown;
+        };
+        permission?: unknown;
+        plan_mode?: boolean;
+        providers: {
+            [key: string]: {
+                api_key_env?: string;
+                base_url?: string;
+                default_model?: string;
+                has_api_key: boolean;
+                type: string;
+            };
+        };
+        raw?: {
+            [key: string]: unknown;
+        };
+        secondary_model?: unknown;
+        services?: unknown;
+        subagent?: unknown;
+        telemetry?: boolean;
+        thinking?: unknown;
+        warnings?: Array<{
+            domain?: string;
+            message: string;
+        }>;
+        yolo?: boolean;
+        [key: string]: unknown;
+    };
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type GetHostsResponseHost = {
+    connect_error?: string;
+    connect_failure?: string;
+    enabled?: boolean;
+    host: string;
+    id: string;
+    identity_file?: string;
+    name?: string;
+    remote_bin?: string;
+    remote_version?: string;
+    status: 'pending' | 'connecting' | 'ready' | 'disconnected';
+};
+
+export type GetMcpServersResponse = GetMcpServersResponseOk2 | ErrorValidationFailedWithDetails;
+
+export type GetMcpServersResponseOk = {
+    config: PostMcpServersInspectResponseOkItemConfig;
+    mutable: boolean;
+    name: string;
+    origin: string;
+    plugin?: {
+        id: string;
+        name: string;
+    };
+    source: 'global' | 'plugin' | 'caller';
+};
+
+export type GetMcpServersResponseOk2 = {
+    code: 0;
+    data: Array<GetMcpServersResponseOk>;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type GetMetaResponseOpenInApp = 'finder' | 'cursor' | 'vscode' | 'iterm' | 'terminal';
+
+export type GetModelsResponseItem = {
+    capabilities?: Array<string>;
+    default_effort?: string;
+    display_name?: string;
+    max_context_size: number;
+    model: string;
+    provider: string;
+    support_efforts?: Array<string>;
+    upgrade?: {
+        migration_markdown: string;
+        model: string;
+        retirement_at?: string;
+    };
+};
+
+export type GetOauthLoginResponseStatus = 'pending' | 'authenticated' | 'denied' | 'expired' | 'cancelled';
+
+export type GetOauthUsageResponse = {
+    errorCode?: string;
+    kind: 'error';
+    message: string;
+    status?: number;
+};
+
+export type GetOauthUsageResponseQuotaUsagesLimit5h = {
+    resetAt?: string;
+    usedRatio: number;
+};
+
+export type GetOauthWorkspacesResponse = {
+    error_code?: string;
+    kind: 'error';
+    message: string;
+    status?: number;
+};
+
+export type GetPluginsResponseOkGithub = {
+    installed_sha?: string;
+    owner: string;
+    ref: {
+        kind: 'branch' | 'tag' | 'sha';
+        value: string;
+    };
+    repo: string;
+};
+
+export type GetPluginsResponseOkMcpServers = Array<{
+    args?: Array<string>;
+    command?: string;
+    cwd?: string;
+    description?: string;
+    display_name?: string;
+    enabled: boolean;
+    env_keys?: Array<string>;
+    header_keys?: Array<string>;
+    icon_url?: string;
+    name: string;
+    runtime_name: string;
+    transport: 'stdio' | 'http' | 'sse';
+    url?: string;
+}>;
+
+export type GetPluginsResponseOkSkills = Array<{
+    description?: string;
+    display_name?: string;
+    name: string;
+}>;
+
+export type GetPluginsResponsePlugin = {
+    catalog_id?: string;
+    command_count: number;
+    description?: string;
+    display_name: string;
+    enabled: boolean;
+    enabled_mcp_server_count: number;
+    github?: GetPluginsResponseOkGithub;
+    has_errors: boolean;
+    hook_count: number;
+    id: string;
+    installed_at: string;
+    long_description?: string;
+    managed?: boolean;
+    mcp_server_count: number;
+    origin: 'marketplace' | 'custom' | 'unknown';
+    original_source?: string;
+    short_description?: string;
+    skill_count: number;
+    source: 'local-path' | 'zip-url' | 'github';
+    state: 'ok' | 'error';
+    version?: string;
+};
+
+export type GetProvidersResponseItems = Array<PostProvidersResponseOk>;
+
+export type GetRemoteControlResponse = {
+    code: 0;
+    data: {
+        conflict?: {
+            device_id: string;
+            local_origin: string;
+            pid: number;
+            started_at: number;
+            url: string;
+        };
+        device_id?: string;
+        device_name?: string;
+        enabled: boolean;
+        error?: string;
+        state: 'off' | 'starting' | 'on' | 'stopping';
+        url?: string;
+    };
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type GetSessionsAgentsTurnsResponseOkTurnError = {
+    code: string;
+    message: string;
+    name?: string;
+    provider_error_code?: string;
+    request_id?: string;
+    retryable?: boolean;
+    status_code?: number;
+};
+
+export type GetSessionsAgentsTurnsResponseOkTurnItemSystemForkedFrom = {
+    agent_id: string;
+};
+
+export type GetSessionsAgentsTurnsResponseOkTurnItemUserMessageDebug = {
+    finish_reason?: string;
+    timing?: {
+        client_blocked_ms?: number;
+        client_consume_ms?: number;
+        first_token_ms?: number;
+        request_build_ms?: number;
+        server_decode_ms?: number;
+        server_first_token_ms?: number;
+        stream_ms?: number;
+    };
+    usage?: GetSessionsAgentsTurnsResponseOkTurnUsage;
+};
+
+export type GetSessionsAgentsTurnsResponseOkTurnUsage = {
+    input_cache_creation: number;
+    input_cache_read: number;
+    input_other: number;
+    output: number;
+};
+
+export type GetSessionsContextItemsResponseOkTools = Array<{
+    has_media: boolean;
+    id: string;
+    name?: string;
+    preview: string;
+    role: string;
+    segment?: 'thinking' | 'reply' | 'tool_call';
+    sequence?: number;
+    tokens: number;
+}>;
+
+export type GetSessionsContextSummaryResponseOk = {
+    agent_id: string;
+    captured_at: number;
+    groups: Array<{
+        count: number;
+        role: string;
+        tokens: number;
+    }>;
+    model?: string;
+    session_id: string;
+    tokens: {
+        max?: number;
+        used: number;
+    };
+};
+
+export type GetSessionsInteractionsResponseOkItems = Array<{
+    agent_id: string;
+    created_at: unknown;
+    interaction_id: string;
+    kind: 'approval';
+    request: {
+        action: string;
+        expires_at: unknown;
+        tool_input_display?: unknown;
+        tool_name: string;
+    };
+    session_id: string;
+    tool_call_id?: string;
+} | {
+    agent_id: string;
+    created_at: unknown;
+    interaction_id: string;
+    kind: 'question';
+    request: {
+        questions: Array<{
+            allow_other?: boolean;
+            body?: string;
+            header?: string;
+            id: string;
+            multi_select?: boolean;
+            options: Array<{
+                description?: string;
+                id: string;
+                label: string;
+            }>;
+            other_description?: string;
+            other_label?: string;
+            question: string;
+        }>;
+    };
+    session_id: string;
+    tool_call_id?: string;
+}>;
+
+export type GetSessionsPromptsResponseOkActiveContent = Array<MessageContent>;
+
+export type GetSessionsPromptsResponseOkQueuedItem = {
+    content: GetSessionsPromptsResponseOkActiveContent;
+    created_at: unknown;
+    metadata?: {
+        [key: string]: unknown;
+    };
+    prompt_id: string;
+    status: 'running' | 'queued' | 'blocked' | 'failed';
+    user_message_id: string;
+};
+
+export type GetSessionsResponseOkItems = Array<Session | {
+    archived: boolean;
+    host_id?: string;
+    id: string;
+}>;
+
+export type GetSessionsSkillsResponseOk = {
+    code: 0;
+    data: {
+        skills: Array<{
+            description: string;
+            disable_model_invocation?: boolean;
+            name: string;
+            path: string;
+            scopes?: Array<'tui' | 'web'>;
+            source: 'project' | 'user' | 'extra' | 'builtin';
+            type?: string;
+            workspace_dir?: string;
+        }>;
+    };
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type GetWorkspacesTrustResponse = {
+    code: 0;
+    data: {
+        trusted: boolean;
+    };
+    details?: unknown;
+    msg: string;
+    request_id: string;
+} | ErrorWorkspaceNotFound;
+
+export type GetWorktreesResponseItemSessions = Array<{
+    archived: boolean;
+    busy: boolean;
+    id: string;
+    title: string;
+}>;
+
+export type MessageContent = {
+    text: string;
+    type: 'text';
+} | {
+    input: unknown;
+    tool_call_id: string;
+    tool_name: string;
+    type: 'tool_use';
+} | {
+    is_error?: boolean;
+    output: unknown;
+    tool_call_id: string;
+    type: 'tool_result';
+} | {
+    name?: string;
+    source: MessageContentImageSource;
+    type: 'image';
+} | {
+    name?: string;
+    source: MessageContentImageSource;
+    type: 'video';
+} | {
+    file_id?: string;
+    media_type?: string;
+    name?: string;
+    path?: string;
+    size?: number;
+    type: 'file';
+} | {
+    signature?: string;
+    thinking: string;
+    type: 'thinking';
+};
+
+export type MessageContentImageSource = {
+    id?: string;
+    kind: 'url';
+    url: string;
+} | {
+    data: string;
+    kind: 'base64';
+    media_type: string;
+} | {
+    file_id: string;
+    kind: 'file';
+} | {
+    file_id: string;
+    kind: 'session_media';
+} | {
+    kind: 'path';
+    path: string;
+};
+
+export type MessageContentInput = PostSessionsSkillsRequestAttachmentText | {
+    input: unknown;
+    tool_call_id: string;
+    tool_name: string;
+    type: 'tool_use';
+} | {
+    is_error?: boolean;
+    output: unknown;
+    tool_call_id: string;
+    type: 'tool_result';
+} | PostSessionsSkillsRequestAttachmentImage | PostSessionsSkillsRequestAttachmentVideo | PostSessionsSkillsRequestAttachmentFile | {
+    signature?: string;
+    thinking: string;
+    type: 'thinking';
+};
+
+export type PatchRemoteControlDevicesResponse = PutHostsResponseOk | ErrorValidationFailed | ErrorInternalError;
+
+export type PostCapabilitiesInstallResponse = GetCapabilitiesResponseOk | ErrorValidationFailed | ErrorCapabilityNotFound | ErrorCapabilityInstallInProgress | ErrorCapabilityUnsupported;
+
+export type PostFeedbackAttachmentsResponseOk = {
+    code: 0;
+    data: {
+        upload_id: number;
+    };
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type PostFeedbackResponseOk = {
+    code: 0;
+    data: {
+        feedback_id: number;
+    };
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type PostHostsConnectRequest = {
+    id: string;
+};
+
+export type PostHostsTestRequest = {
+    enabled?: boolean;
+    host: string;
+    identity_file?: string;
+    name?: string;
+    remote_bin?: string;
+};
+
+export type PostMcpAuthCompleteResponse = DeleteProvidersResponseOk | ErrorValidationFailedWithDetails | ErrorMcpOauthFailed;
+
+export type PostMcpServersInspectRequestTarget = {
+    name: string;
+    source: 'global';
+} | {
+    plugin_id: string;
+    server_name: string;
+    source: 'plugin';
+};
+
+export type PostMcpServersInspectResponseOkItemAuthStatus = 'not-applicable' | 'bearer-token' | 'oauth-required' | 'oauth-authorized' | 'oauth-expired' | 'unavailable';
+
+export type PostMcpServersInspectResponseOkItemConfig = {
+    args?: Array<string>;
+    command: string;
+    cwd?: string;
+    deferred?: boolean;
+    disabled_tools?: Array<string>;
+    enabled?: boolean;
+    enabled_tools?: Array<string>;
+    env?: {
+        [key: string]: string;
+    };
+    env_keys?: Array<string>;
+    environment_id?: string;
+    executor?: 'local' | 'kaos';
+    startup_timeout_ms?: number;
+    tool_timeout_ms?: number;
+    transport: 'stdio';
+} | {
+    auth?: 'oauth';
+    bearer_token_env_var?: string;
+    deferred?: boolean;
+    disabled_tools?: Array<string>;
+    enabled?: boolean;
+    enabled_tools?: Array<string>;
+    header_keys?: Array<string>;
+    headers?: {
+        [key: string]: string;
+    };
+    startup_timeout_ms?: number;
+    tool_timeout_ms?: number;
+    transport: 'http';
+    url: string;
+} | {
+    auth?: 'oauth';
+    bearer_token_env_var?: string;
+    deferred?: boolean;
+    disabled_tools?: Array<string>;
+    enabled?: boolean;
+    enabled_tools?: Array<string>;
+    header_keys?: Array<string>;
+    headers?: {
+        [key: string]: string;
+    };
+    startup_timeout_ms?: number;
+    tool_timeout_ms?: number;
+    transport: 'sse';
+    url: string;
+};
+
+export type PostMcpServersRequest = {
+    args?: Array<string>;
+    command: string;
+    cwd?: string;
+    deferred?: boolean;
+    disabled_tools?: Array<string>;
+    enabled?: boolean;
+    enabled_tools?: Array<string>;
+    env?: {
+        [key: string]: string;
+    };
+    environment_id?: string;
+    executor?: 'local' | 'kaos';
+    name: string;
+    startup_timeout_ms?: number;
+    tool_timeout_ms?: number;
+    transport: 'stdio';
+} | {
+    auth?: 'oauth';
+    bearer_token_env_var?: string;
+    deferred?: boolean;
+    disabled_tools?: Array<string>;
+    enabled?: boolean;
+    enabled_tools?: Array<string>;
+    headers?: {
+        [key: string]: string;
+    };
+    name: string;
+    startup_timeout_ms?: number;
+    tool_timeout_ms?: number;
+    transport: 'http';
+    url: string;
+} | {
+    auth?: 'oauth';
+    bearer_token_env_var?: string;
+    deferred?: boolean;
+    disabled_tools?: Array<string>;
+    enabled?: boolean;
+    enabled_tools?: Array<string>;
+    headers?: {
+        [key: string]: string;
+    };
+    name: string;
+    startup_timeout_ms?: number;
+    tool_timeout_ms?: number;
+    transport: 'sse';
+    url: string;
+};
+
+export type PostProvidersActionResponseOk = {
+    changed: Array<{
+        added: number;
+        provider_id: string;
+        provider_name: string;
+        removed: number;
+    }>;
+    failed: Array<{
+        provider: string;
+        reason: string;
+    }>;
+    retired_default?: {
+        from: string;
+        from_display_name: string;
+        to: string;
+    };
+    unchanged: Array<string>;
+};
+
+export type PostProvidersRequestModels = Array<{
+    adaptive_thinking?: boolean;
+    capabilities?: Array<string>;
+    display_name?: string;
+    max_context_size: number;
+    max_output_size?: number;
+    model: string;
+    protocol?: 'anthropic' | 'openai' | 'openai_responses';
+    support_efforts?: Array<string>;
+}>;
+
+export type PostProvidersRequestType = 'kimi' | 'openai' | 'openai_responses' | 'anthropic' | 'bedrock' | 'google-genai' | 'vertexai';
+
+export type PostProvidersResponseOk = {
+    api_key_env?: string;
+    base_url?: string;
+    default_model?: string;
+    display_name?: string;
+    has_api_key: boolean;
+    id: string;
+    models?: Array<string>;
+    status: 'connected' | 'error' | 'unconfigured';
+    type: string;
+};
+
+export type PostSessionsArchiveRequest = {
+    ids: Array<string>;
+};
+
+export type PostSessionsArchiveResponse = {
+    code: 0;
+    data: {
+        failed: number;
+        results: Array<{
+            error?: {
+                code: number;
+                message: string;
+            };
+            id: string;
+            ok: boolean;
+        }>;
+        succeeded: number;
+    };
+    details?: unknown;
+    msg: string;
+    request_id: string;
+} | ErrorValidationFailedWithDetails;
+
+export type PostSessionsExportResponse = {
+    code: number;
+    data: null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type PostSessionsForkResponse = PostSessionsResponseOk | ErrorValidationFailedWithDetails | ErrorAuthProvisioningRequired | ErrorAuthTokenMissing | ErrorAuthModelNotResolved | ErrorSessionNotFound | ErrorTurnNotFound | ErrorSessionBusy | ErrorCompactionUnable | ErrorSessionUndoUnavailable | ErrorWireVersionTooLow | ErrorSessionOccupied | ErrorSessionStale | ErrorTurnNotContinuable | ErrorWorktreeStateInvalid;
+
+export type PostSessionsPromptsRequest = {
+    agent_id?: string;
+    content: Array<MessageContentInput>;
+    disabled_tools?: Array<string>;
+    /**
+     * @deprecated
+     */
+    goal_control?: 'pause' | 'resume' | 'cancel';
+    /**
+     * @deprecated
+     */
+    goal_objective?: string;
+    metadata?: {
+        [key: string]: unknown;
+    };
+    /**
+     * @deprecated
+     */
+    model?: string;
+    /**
+     * @deprecated
+     */
+    permission_mode?: 'manual' | 'yolo' | 'auto';
+    /**
+     * @deprecated
+     */
+    plan_mode?: boolean;
+    profile?: unknown;
+    prompt_id?: string;
+    skills?: Array<{
+        args?: string;
+        name: string;
+        path?: string;
+    }>;
+    /**
+     * @deprecated
+     */
+    swarm_mode?: boolean;
+    /**
+     * @deprecated
+     */
+    thinking?: string;
+};
+
+export type PostSessionsPromptsResponseOk = {
+    code: 0;
+    data: GetSessionsPromptsResponseOkQueuedItem;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type PostSessionsRequestMetadata = {
+    /**
+     * @deprecated
+     */
+    cwd?: string;
+    [key: string]: unknown;
+};
+
+export type PostSessionsRequestSort = 'type_first' | 'name_asc' | 'name_desc' | 'mtime_desc' | 'size_desc';
+
+export type PostSessionsResponse = {
+    code: number;
+    data: PostSessionsResponseEntriesValue;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type PostSessionsResponse2 = {
+    code: number;
+    data: {
+        opened: true;
+    } | null;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type PostSessionsResponseChildrenByPath = {
+    [key: string]: PostSessionsResponseItems;
+};
+
+export type PostSessionsResponseEntriesValue = {
+    child_count?: number;
+    etag?: string;
+    git_status?: PostSessionsResponseEntriesValue2;
+    is_binary?: boolean;
+    is_directory?: boolean;
+    is_symlink_to?: string;
+    kind: 'file' | 'directory' | 'symlink';
+    language_id?: string;
+    mime?: string;
+    modified_at: unknown;
+    name: string;
+    path: string;
+    size?: number;
+} | null;
+
+export type PostSessionsResponseEntriesValue2 = 'clean' | 'modified' | 'added' | 'deleted' | 'renamed' | 'untracked' | 'ignored' | 'conflicted';
+
+export type PostSessionsResponseItems = Array<{
+    child_count?: number;
+    etag?: string;
+    git_status?: PostSessionsResponseEntriesValue2;
+    is_binary?: boolean;
+    is_directory?: boolean;
+    is_symlink_to?: string;
+    kind: 'file' | 'directory' | 'symlink';
+    language_id?: string;
+    mime?: string;
+    modified_at: unknown;
+    name: string;
+    path: string;
+    size?: number;
+}>;
+
+export type PostSessionsResponseItems2 = Array<{
+    kind: 'file' | 'directory' | 'symlink';
+    match_positions: Array<number>;
+    name: string;
+    path: string;
+    score: number;
+}>;
+
+export type PostSessionsResponseOk = {
+    code: 0;
+    data: Session;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type PostSessionsSkillsRequestAttachmentFile = {
+    file_id?: string;
+    media_type?: string;
+    name?: string;
+    path?: string;
+    size?: number;
+    type: 'file';
+};
+
+export type PostSessionsSkillsRequestAttachmentImage = {
+    name?: string;
+    source: PostSessionsSkillsRequestAttachmentImageSource;
+    type: 'image';
+};
+
+export type PostSessionsSkillsRequestAttachmentImageSource = {
+    id?: string;
+    kind: 'url';
+    url: string;
+} | {
+    data: string;
+    kind: 'base64';
+    media_type: string;
+} | {
+    file_id: string;
+    kind: 'file';
+} | {
+    file_id: string;
+    kind: 'session_media';
+} | {
+    kind: 'path';
+    path: string;
+};
+
+export type PostSessionsSkillsRequestAttachmentText = {
+    text: string;
+    type: 'text';
+};
+
+export type PostSessionsSkillsRequestAttachmentVideo = {
+    name?: string;
+    source: PostSessionsSkillsRequestAttachmentImageSource;
+    type: 'video';
+};
+
+export type PostSessionsWorktreeRetryResponse = PostSessionsResponseOk | ErrorValidationFailed | ErrorSessionNotFound | ErrorWorkspaceNotFound | ErrorSessionBusy | ErrorWireVersionTooLow | ErrorSessionOccupied | ErrorSessionStale | ErrorWorktreeUnsupported | ErrorWorktreeStateInvalid;
+
+export type PostWorkspaceFsSearchResponseOk = {
+    code: 0;
+    data: {
+        items: PostSessionsResponseItems2;
+        truncated: boolean;
+    };
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type PostWorkspacesResponse = {
+    code: 40006;
+    data: null;
+    details?: Array<{
+        directory: string;
+        path: string;
+    }> | null;
+    msg: string;
+    request_id: string;
+};
+
+export type PostWorkspacesResponseOk = {
+    code: 0;
+    data: PostWorktreesLookupResponseOkWorktreeWorkspace;
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type PostWorktreesInspectResponseOkErrors = {
+    [key: string]: PostWorktreesInspectResponseOkErrorsValue;
+};
+
+export type PostWorktreesInspectResponseOkErrorsValue = {
+    code: number;
+    msg: string;
+};
+
+export type PostWorktreesLookupRequest = {
+    path: string;
+};
+
+export type PostWorktreesLookupResponseOkWorktreeWorkspace = {
+    additional_dirs: Array<string>;
+    created_at: unknown;
+    id: string;
+    kind: 'managed' | 'implicit';
+    last_opened_at: unknown;
+    name: string;
+    root: string;
+    session_count: number;
+};
+
+export type PutHostsResponseOk = {
+    code: 0;
+    data: {
+        ok: true;
+    };
+    details?: unknown;
+    msg: string;
+    request_id: string;
+};
+
+export type PutMcpServersResponse = GetMcpServersResponseOk2 | ErrorValidationFailedWithDetails | ErrorMcpServerNotFound;
+
+export type Session = {
+    activity: 'idle' | 'turn' | 'background';
+    archived?: boolean;
+    archived_at?: unknown;
+    created_at: unknown;
+    /**
+     * @deprecated
+     */
+    cwd: string;
+    environment_cwd?: string;
+    environment_id?: string;
+    git?: {
+        branch?: string;
+        pull_request?: {
+            number: number;
+            state: 'open' | 'closed' | 'merged';
+            url: string;
+        };
+    };
+    host_id?: string;
+    id: string;
+    last_prompt?: string;
+    last_turn_outcome?: 'completed' | 'interrupted' | 'failed';
+    metadata?: {
+        [key: string]: unknown;
+    };
+    pending_interaction?: 'none' | 'approval' | 'question';
+    title: string;
+    updated_at: unknown;
+    workspace_id: string;
+    workspace_root?: string;
+    worktree?: SessionWorktree;
+};
+
+export type SessionWorktree = {
+    base?: {
+        commit?: string;
+        ref: string;
+        remote: boolean;
+    };
+    branch?: string;
+    branch_missing?: boolean;
+    held_prompt?: WorktreeHeldPrompt;
+    included_local_changes?: boolean;
+    missing?: boolean;
+    path?: string;
+    setup: WorktreeSetup;
+};
+
+export type WorktreeHeldPrompt = {
+    content: GetSessionsPromptsResponseOkActiveContent;
+    created_at: unknown;
+    failure?: PostWorktreesInspectResponseOkErrorsValue;
+    kind: 'prompt' | 'skill';
+    metadata?: {
+        [key: string]: unknown;
+    };
+    prompt_id: string;
+    skill?: WorktreeHeldPromptSkill;
+    skills?: Array<WorktreeHeldPromptSkill>;
+};
+
+export type WorktreeHeldPromptSkill = {
+    args?: string;
+    name: string;
+    path?: string;
+};
+
+export type WorktreeSetup = {
+    commands_ran: number;
+    ended_at?: unknown;
+    failure?: {
+        conflict_files?: Array<string>;
+        kind: 'fetch_failed' | 'fetch_timeout' | 'conflict' | 'disk_full' | 'create_failed';
+        remote_ref?: string;
+        timeout_seconds?: number;
+    };
+    purpose: 'create' | 'recreate';
+    request: {
+        include_local_changes?: boolean;
+        source_branch: string;
+        use_remote?: boolean;
+    };
+    started_at: unknown;
+    status: 'running' | 'ready' | 'failed' | 'stopped' | 'local';
+    steps: Array<{
+        command?: string;
+        kind: WorktreeSetupStepKind;
+        output?: string;
+        ref?: string;
+        state: 'pending' | 'running' | 'done' | 'failed' | 'stopped' | 'skipped';
+        timed_out?: boolean;
+    }>;
+    stopped_step?: WorktreeSetupStepKind;
+};
+
+export type WorktreeSetupStepKind = 'fetch' | 'prune' | 'create' | 'changes' | 'include';
+
 export type GetData = {
     body?: never;
     path?: never;
@@ -77,28 +1728,7 @@ export type ListCapabilitiesResponses = {
     200: {
         code: 0;
         data: {
-            capabilities: Array<{
-                description: string;
-                displayName: string;
-                id: string;
-                install: {
-                    error?: string;
-                    note?: string;
-                    percent?: number;
-                    running: boolean;
-                    step?: string;
-                };
-                pluginId?: string;
-                state: 'not_installed' | 'partial' | 'ready' | 'unsupported';
-                steps: Array<{
-                    detail?: string;
-                    id: string;
-                    optional?: boolean;
-                    state: 'ok' | 'missing' | 'failed';
-                }>;
-                supported: boolean;
-                version?: string;
-            }>;
+            capabilities: Array<GetCapabilitiesResponseCapability>;
         };
         details?: unknown;
         msg: string;
@@ -121,112 +1751,48 @@ export type GetCapabilityResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: {
-            description: string;
-            displayName: string;
-            id: string;
-            install: {
-                error?: string;
-                note?: string;
-                percent?: number;
-                running: boolean;
-                step?: string;
-            };
-            pluginId?: string;
-            state: 'not_installed' | 'partial' | 'ready' | 'unsupported';
-            steps: Array<{
-                detail?: string;
-                id: string;
-                optional?: boolean;
-                state: 'ok' | 'missing' | 'failed';
-            }>;
-            supported: boolean;
-            version?: string;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40418;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: GetCapabilitiesResponseOk | ErrorCapabilityNotFound;
 };
 
 export type GetCapabilityResponse = GetCapabilityResponses[keyof GetCapabilityResponses];
 
 export type InstallCapabilityData = {
-    body?: never;
+    body: {
+        stop_running_processes?: boolean;
+    };
     path: {
-        tail: string;
+        capability_id: string;
     };
     query?: never;
-    url: '/api/v1/capabilities/{tail}';
+    url: '/api/v1/capabilities/{capability_id}:install';
 };
 
 export type InstallCapabilityResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: {
-            description: string;
-            displayName: string;
-            id: string;
-            install: {
-                error?: string;
-                note?: string;
-                percent?: number;
-                running: boolean;
-                step?: string;
-            };
-            pluginId?: string;
-            state: 'not_installed' | 'partial' | 'ready' | 'unsupported';
-            steps: Array<{
-                detail?: string;
-                id: string;
-                optional?: boolean;
-                state: 'ok' | 'missing' | 'failed';
-            }>;
-            supported: boolean;
-            version?: string;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40418;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40924;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40925;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: PostCapabilitiesInstallResponse;
 };
 
 export type InstallCapabilityResponse = InstallCapabilityResponses[keyof InstallCapabilityResponses];
+
+export type RequestCapabilityPermissionsData = {
+    body?: never;
+    path: {
+        capability_id: string;
+    };
+    query?: never;
+    url: '/api/v1/capabilities/{capability_id}:request-permissions';
+};
+
+export type RequestCapabilityPermissionsResponses = {
+    /**
+     * Default Response
+     */
+    200: PostCapabilitiesInstallResponse;
+};
+
+export type RequestCapabilityPermissionsResponse = RequestCapabilityPermissionsResponses[keyof RequestCapabilityPermissionsResponses];
 
 export type ListCatalogProvidersData = {
     body?: never;
@@ -242,34 +1808,12 @@ export type ListCatalogProvidersResponses = {
     200: {
         code: 0;
         data: {
-            items: Array<{
-                env_key: string | null;
-                guessed: boolean;
-                id: string;
-                models: Array<{
-                    capabilities?: Array<string>;
-                    id: string;
-                    max_context_size: number;
-                    name?: string;
-                    reasoning: boolean;
-                }>;
-                name: string;
-                needs_base_url: boolean;
-                reject_reason: string | null;
-                rejected: boolean;
-                wire_type: 'kimi' | 'openai' | 'openai_responses' | 'anthropic' | 'google-genai' | 'vertexai';
-            }>;
+            items: Array<GetCatalogProvidersResponseOkItem>;
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 50004;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorCatalogUnavailable;
 };
 
 export type ListCatalogProvidersResponse = ListCatalogProvidersResponses[keyof ListCatalogProvidersResponses];
@@ -289,39 +1833,11 @@ export type GetCatalogProviderResponses = {
      */
     200: {
         code: 0;
-        data: {
-            env_key: string | null;
-            guessed: boolean;
-            id: string;
-            models: Array<{
-                capabilities?: Array<string>;
-                id: string;
-                max_context_size: number;
-                name?: string;
-                reasoning: boolean;
-            }>;
-            name: string;
-            needs_base_url: boolean;
-            reject_reason: string | null;
-            rejected: boolean;
-            wire_type: 'kimi' | 'openai' | 'openai_responses' | 'anthropic' | 'google-genai' | 'vertexai';
-        };
+        data: GetCatalogProvidersResponseOkItem;
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40417;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 50004;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorCatalogEntryNotFound | ErrorCatalogUnavailable;
 };
 
 export type GetCatalogProviderResponse = GetCatalogProviderResponses[keyof GetCatalogProviderResponses];
@@ -337,62 +1853,27 @@ export type GetApiV1ConfigResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: {
-            background?: unknown;
-            default_model?: string;
-            default_permission_mode?: string;
-            default_plan_mode?: boolean;
-            default_provider?: string;
-            experimental?: {
-                [key: string]: boolean;
-            };
-            extra_skill_dirs?: Array<string>;
-            hooks?: Array<unknown>;
-            loop_control?: unknown;
-            merge_all_available_skills?: boolean;
-            models?: {
-                [key: string]: unknown;
-            };
-            permission?: unknown;
-            plan_mode?: boolean;
-            providers: {
-                [key: string]: {
-                    base_url?: string;
-                    default_model?: string;
-                    has_api_key: boolean;
-                    type: string;
-                };
-            };
-            raw?: {
-                [key: string]: unknown;
-            };
-            secondary_model?: unknown;
-            services?: unknown;
-            subagent?: unknown;
-            telemetry?: boolean;
-            thinking?: unknown;
-            yolo?: boolean;
-            [key: string]: unknown;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: GetConfigResponse;
 };
 
 export type GetApiV1ConfigResponse = GetApiV1ConfigResponses[keyof GetApiV1ConfigResponses];
 
 export type PostApiV1ConfigData = {
     body: {
+        auto_session_title?: boolean;
         background?: unknown;
         default_model?: string;
         default_permission_mode?: string;
         default_plan_mode?: boolean;
         default_provider?: string;
+        disable_feedback_survey?: boolean;
         experimental?: {
-            [key: string]: boolean;
+            cli?: {
+                [key: string]: boolean;
+            };
+            desktop?: {
+                [key: string]: boolean;
+            };
         };
         extra_skill_dirs?: Array<string>;
         hooks?: Array<unknown>;
@@ -422,89 +1903,137 @@ export type PostApiV1ConfigResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: {
-            background?: unknown;
-            default_model?: string;
-            default_permission_mode?: string;
-            default_plan_mode?: boolean;
-            default_provider?: string;
-            experimental?: {
-                [key: string]: boolean;
-            };
-            extra_skill_dirs?: Array<string>;
-            hooks?: Array<unknown>;
-            loop_control?: unknown;
-            merge_all_available_skills?: boolean;
-            models?: {
-                [key: string]: unknown;
-            };
-            permission?: unknown;
-            plan_mode?: boolean;
-            providers: {
-                [key: string]: {
-                    base_url?: string;
-                    default_model?: string;
-                    has_api_key: boolean;
-                    type: string;
-                };
-            };
-            raw?: {
-                [key: string]: unknown;
-            };
-            secondary_model?: unknown;
-            services?: unknown;
-            subagent?: unknown;
-            telemetry?: boolean;
-            thinking?: unknown;
-            yolo?: boolean;
-            [key: string]: unknown;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: GetConfigResponse | ErrorValidationFailed;
 };
 
 export type PostApiV1ConfigResponse = PostApiV1ConfigResponses[keyof PostApiV1ConfigResponses];
 
-export type GetApiV1ConnectionsData = {
-    body?: never;
+export type PostApiV1FeedbackData = {
+    body: {
+        category: 'bug' | 'suggestion' | 'other';
+        client?: 'desktop' | 'web';
+        content: string;
+        kind: 'global';
+        session_id?: string;
+        source: 'user_menu' | 'sidebar' | 'command' | 'menu';
+        upload_logs?: boolean;
+        upload_session?: boolean;
+    } | {
+        client?: 'desktop' | 'web';
+        kind: 'turn';
+        rating: 'up' | 'down';
+        reply_id?: string;
+        session_id: string;
+        turn_id: string;
+    };
     path?: never;
     query?: never;
-    url: '/api/v1/connections';
+    url: '/api/v1/feedback';
 };
 
-export type GetApiV1ConnectionsResponses = {
+export type PostApiV1FeedbackResponses = {
+    /**
+     * Default Response
+     */
+    200: PostFeedbackResponseOk | ErrorValidationFailed | ErrorAuthTokenMissing | ErrorAuthTokenUnauthorized | ErrorSessionNotFound | ErrorTurnNotFound | ErrorFeedbackRejected | ErrorInternalError;
+};
+
+export type PostApiV1FeedbackResponse = PostApiV1FeedbackResponses[keyof PostApiV1FeedbackResponses];
+
+export type PatchApiV1FeedbackByFeedbackIdData = {
+    body: {
+        content?: string;
+        kind: 'details';
+        reasons: Array<string>;
+        upload_session?: boolean;
+    } | {
+        kind: 'cancel';
+    };
+    path: {
+        feedback_id: number;
+    };
+    query?: never;
+    url: '/api/v1/feedback/{feedback_id}';
+};
+
+export type PatchApiV1FeedbackByFeedbackIdResponses = {
+    /**
+     * Default Response
+     */
+    200: PostFeedbackResponseOk | ErrorValidationFailed | ErrorAuthTokenMissing | ErrorAuthTokenUnauthorized | ErrorFeedbackRejected | ErrorInternalError;
+};
+
+export type PatchApiV1FeedbackByFeedbackIdResponse = PatchApiV1FeedbackByFeedbackIdResponses[keyof PatchApiV1FeedbackByFeedbackIdResponses];
+
+export type PostApiV1FeedbackByFeedbackIdAttachmentsData = {
+    body: {
+        file: Blob | File;
+    };
+    path: {
+        feedback_id: number;
+    };
+    query: {
+        kind: 'media' | 'diagnostics';
+    };
+    url: '/api/v1/feedback/{feedback_id}/attachments';
+};
+
+export type PostApiV1FeedbackByFeedbackIdAttachmentsResponses = {
+    /**
+     * Default Response
+     */
+    200: PostFeedbackAttachmentsResponseOk | ErrorValidationFailed | ErrorAuthTokenMissing | ErrorAuthTokenUnauthorized | ErrorFeedbackRejected | ErrorFileTooLarge | ErrorInternalError;
+};
+
+export type PostApiV1FeedbackByFeedbackIdAttachmentsResponse = PostApiV1FeedbackByFeedbackIdAttachmentsResponses[keyof PostApiV1FeedbackByFeedbackIdAttachmentsResponses];
+
+export type PostApiV1FeedbackByFeedbackIdAttachmentsSessionData = {
+    body: {
+        host_id?: string;
+        session_id: string;
+    };
+    path: {
+        feedback_id: number;
+    };
+    query?: never;
+    url: '/api/v1/feedback/{feedback_id}/attachments/session';
+};
+
+export type PostApiV1FeedbackByFeedbackIdAttachmentsSessionResponses = {
+    /**
+     * Default Response
+     */
+    200: PostFeedbackAttachmentsResponseOk | ErrorValidationFailed | ErrorAuthTokenMissing | ErrorAuthTokenUnauthorized | ErrorSessionNotFound | ErrorFeedbackRejected | ErrorFileTooLarge | ErrorInternalError;
+};
+
+export type PostApiV1FeedbackByFeedbackIdAttachmentsSessionResponse = PostApiV1FeedbackByFeedbackIdAttachmentsSessionResponses[keyof PostApiV1FeedbackByFeedbackIdAttachmentsSessionResponses];
+
+export type PostApiV1FeedbackSessionArchivesData = {
+    body: {
+        session_id: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/feedback/session-archives';
+};
+
+export type PostApiV1FeedbackSessionArchivesResponses = {
     /**
      * Default Response
      */
     200: {
         code: 0;
         data: {
-            connections: Array<{
-                connected_at: unknown;
-                has_client_hello: boolean;
-                id: string;
-                remote_address: string | null;
-                subscriptions: Array<string>;
-                user_agent: string | null;
-            }>;
+            file_id: string;
+            size: number;
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    };
+    } | ErrorValidationFailed | ErrorAuthTokenMissing | ErrorAuthTokenUnauthorized | ErrorSessionNotFound | ErrorFeedbackRejected | ErrorFileTooLarge | ErrorInternalError;
 };
 
-export type GetApiV1ConnectionsResponse = GetApiV1ConnectionsResponses[keyof GetApiV1ConnectionsResponses];
+export type PostApiV1FeedbackSessionArchivesResponse = PostApiV1FeedbackSessionArchivesResponses[keyof PostApiV1FeedbackSessionArchivesResponses];
 
 export type PostApiV1FilesData = {
     body: {
@@ -552,15 +2081,7 @@ export type DeleteApiV1FilesByFileIdResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: {
-            deleted: true;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: DeleteWorkspacesResponseOk;
 };
 
 export type DeleteApiV1FilesByFileIdResponse = DeleteApiV1FilesByFileIdResponses[keyof DeleteApiV1FilesByFileIdResponses];
@@ -578,14 +2099,7 @@ export type GetApiV1FilesByFileIdErrors = {
     /**
      * File not found
      */
-    404: {
-        code: number;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-        stack?: string;
-    };
+    404: PostSessionsExportResponse;
 };
 
 export type GetApiV1FilesByFileIdError = GetApiV1FilesByFileIdErrors[keyof GetApiV1FilesByFileIdErrors];
@@ -636,9 +2150,39 @@ export type FsContentData = {
     path?: never;
     query: {
         path: string;
+        environment_id?: string;
     };
     url: '/api/v1/fs:content';
 };
+
+export type FsContentErrors = {
+    /**
+     * File download failed
+     */
+    400: PostSessionsExportResponse;
+    /**
+     * File download failed
+     */
+    403: PostSessionsExportResponse;
+    /**
+     * File download failed
+     */
+    404: PostSessionsExportResponse;
+    /**
+     * File download failed
+     */
+    409: PostSessionsExportResponse;
+    /**
+     * File download failed
+     */
+    413: PostSessionsExportResponse;
+    /**
+     * File download failed
+     */
+    500: PostSessionsExportResponse;
+};
+
+export type FsContentError = FsContentErrors[keyof FsContentErrors];
 
 export type FsContentResponses = {
     /**
@@ -652,6 +2196,55 @@ export type FsContentResponses = {
 };
 
 export type FsContentResponse = FsContentResponses[keyof FsContentResponses];
+
+export type WriteFsContentData = {
+    body: string;
+    path?: never;
+    query: {
+        path: string;
+        environment_id?: string;
+        revision: 'missing' | string;
+    };
+    url: '/api/v1/fs:content';
+};
+
+export type WriteFsContentErrors = {
+    /**
+     * Default Response
+     */
+    400: ErrorValidationFailed;
+    /**
+     * Default Response
+     */
+    403: ErrorHostNotAllowed | ErrorFsWriteNotAllowed;
+    /**
+     * Default Response
+     */
+    412: ErrorFsContentChanged;
+    /**
+     * Default Response
+     */
+    413: ErrorFsTooLarge;
+};
+
+export type WriteFsContentError = WriteFsContentErrors[keyof WriteFsContentErrors];
+
+export type WriteFsContentResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: {
+            revision: string;
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailed | ErrorInternalError;
+};
+
+export type WriteFsContentResponse = WriteFsContentResponses[keyof WriteFsContentResponses];
 
 export type FsHomeData = {
     body?: never;
@@ -680,6 +2273,7 @@ export type FsHomeResponse = FsHomeResponses[keyof FsHomeResponses];
 
 export type FsMkdirData = {
     body: {
+        environment_id?: string;
         path: string;
     };
     path?: never;
@@ -699,31 +2293,7 @@ export type FsMkdirResponses = {
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40409;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40411;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40919;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorValidationFailed | ErrorFsPathNotFound | ErrorFsPermissionDenied | ErrorEnvironmentNotFound | ErrorFsAlreadyExists | ErrorEnvironmentUnavailable;
 };
 
 export type FsMkdirResponse = FsMkdirResponses[keyof FsMkdirResponses];
@@ -736,8 +2306,8 @@ export type FsSuggestData = {
         limit?: number;
         query: string;
         roots: Array<string>;
-        runtime_id?: string;
         show_hidden?: boolean;
+        stream?: boolean;
     };
     path?: never;
     query?: never;
@@ -748,191 +2318,10 @@ export type FsSuggestResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: {
-            items: Array<{
-                kind: 'file' | 'directory' | 'symlink';
-                match_positions: Array<number>;
-                name: string;
-                path: string;
-                score: number;
-            }>;
-            truncated: boolean;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40409;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40420;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40926;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: PostWorkspaceFsSearchResponseOk | ErrorValidationFailedWithDetails | ErrorFsPathNotFound | ErrorEnvironmentNotFound | ErrorEnvironmentUnavailable;
 };
 
 export type FsSuggestResponse = FsSuggestResponses[keyof FsSuggestResponses];
-
-export type PostApiV1GuiStoreClearData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/gui/store/clear';
-};
-
-export type PostApiV1GuiStoreClearResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type PostApiV1GuiStoreClearResponse = PostApiV1GuiStoreClearResponses[keyof PostApiV1GuiStoreClearResponses];
-
-export type GetApiV1GuiStoreGetItemData = {
-    body?: never;
-    path?: never;
-    query: {
-        key: string;
-    };
-    url: '/api/v1/gui/store/getItem';
-};
-
-export type GetApiV1GuiStoreGetItemResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            value: string | null;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type GetApiV1GuiStoreGetItemResponse = GetApiV1GuiStoreGetItemResponses[keyof GetApiV1GuiStoreGetItemResponses];
-
-export type GetApiV1GuiStoreLengthData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/gui/store/length';
-};
-
-export type GetApiV1GuiStoreLengthResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            length: number;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type GetApiV1GuiStoreLengthResponse = GetApiV1GuiStoreLengthResponses[keyof GetApiV1GuiStoreLengthResponses];
-
-export type PostApiV1GuiStoreRemoveItemData = {
-    body: {
-        key: string;
-    };
-    path?: never;
-    query?: never;
-    url: '/api/v1/gui/store/removeItem';
-};
-
-export type PostApiV1GuiStoreRemoveItemResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type PostApiV1GuiStoreRemoveItemResponse = PostApiV1GuiStoreRemoveItemResponses[keyof PostApiV1GuiStoreRemoveItemResponses];
-
-export type PostApiV1GuiStoreSetItemData = {
-    body: {
-        key: string;
-        value: string;
-    };
-    path?: never;
-    query?: never;
-    url: '/api/v1/gui/store/setItem';
-};
-
-export type PostApiV1GuiStoreSetItemResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type PostApiV1GuiStoreSetItemResponse = PostApiV1GuiStoreSetItemResponses[keyof PostApiV1GuiStoreSetItemResponses];
 
 export type GetApiV1HealthzData = {
     body?: never;
@@ -957,27 +2346,97 @@ export type GetApiV1HealthzResponses = {
 
 export type GetApiV1HealthzResponse = GetApiV1HealthzResponses[keyof GetApiV1HealthzResponses];
 
-export type GetApiV1McpServersData = {
+export type GetApiV1HostsData = {
     body?: never;
     path?: never;
     query?: never;
-    url: '/api/v1/mcp/servers';
+    url: '/api/v1/hosts';
 };
 
-export type GetApiV1McpServersResponses = {
+export type GetApiV1HostsResponses = {
     /**
      * Default Response
      */
     200: {
         code: 0;
         data: {
-            servers: Array<{
-                id: string;
-                last_error?: string;
-                name: string;
-                status: 'connected' | 'connecting' | 'disconnected' | 'error';
-                tool_count: number;
-                transport: 'stdio' | 'http' | 'sse';
+            hosts: Array<GetHostsResponseHost>;
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    };
+};
+
+export type GetApiV1HostsResponse = GetApiV1HostsResponses[keyof GetApiV1HostsResponses];
+
+export type PostApiV1HostsConnectData = {
+    body: PostHostsConnectRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/hosts:connect';
+};
+
+export type PostApiV1HostsConnectResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: GetHostsResponseHost;
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorEnvironmentNotFound;
+};
+
+export type PostApiV1HostsConnectResponse = PostApiV1HostsConnectResponses[keyof PostApiV1HostsConnectResponses];
+
+export type PostApiV1HostsCopyProvidersData = {
+    body: PostHostsConnectRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/hosts:copy-providers';
+};
+
+export type PostApiV1HostsCopyProvidersResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: {
+            providers: Array<string>;
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorEnvironmentNotFound | ErrorEnvironmentUnavailable;
+};
+
+export type PostApiV1HostsCopyProvidersResponse = PostApiV1HostsCopyProvidersResponses[keyof PostApiV1HostsCopyProvidersResponses];
+
+export type GetApiV1HostsSshHostsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/hosts:ssh-hosts';
+};
+
+export type GetApiV1HostsSshHostsResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: {
+            config_path: string;
+            exists: boolean;
+            hosts: Array<{
+                alias: string;
+                host_name?: string;
+                port?: number;
+                user?: string;
             }>;
         };
         details?: unknown;
@@ -986,39 +2445,616 @@ export type GetApiV1McpServersResponses = {
     };
 };
 
-export type GetApiV1McpServersResponse = GetApiV1McpServersResponses[keyof GetApiV1McpServersResponses];
+export type GetApiV1HostsSshHostsResponse = GetApiV1HostsSshHostsResponses[keyof GetApiV1HostsSshHostsResponses];
 
-export type RestartMcpServerData = {
-    body?: never;
-    path: {
-        tail: string;
-    };
+export type PostApiV1HostsTestData = {
+    body: PostHostsTestRequest;
+    path?: never;
     query?: never;
-    url: '/api/v1/mcp/servers/{tail}';
+    url: '/api/v1/hosts:test';
 };
 
-export type RestartMcpServerResponses = {
+export type PostApiV1HostsTestResponses = {
     /**
      * Default Response
      */
     200: {
         code: 0;
         data: {
-            restarting: true;
+            connect_error?: string;
+            connect_failure?: string;
+            connected: boolean;
+            remote_version?: string;
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40408;
-        data: null;
+    } | ErrorValidationFailed;
+};
+
+export type PostApiV1HostsTestResponse = PostApiV1HostsTestResponses[keyof PostApiV1HostsTestResponses];
+
+export type DeleteApiV1HostsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/hosts/{id}';
+};
+
+export type DeleteApiV1HostsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: PutHostsResponseOk;
+};
+
+export type DeleteApiV1HostsByIdResponse = DeleteApiV1HostsByIdResponses[keyof DeleteApiV1HostsByIdResponses];
+
+export type PutApiV1HostsByIdData = {
+    body: PostHostsTestRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/hosts/{id}';
+};
+
+export type PutApiV1HostsByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: PutHostsResponseOk | ErrorValidationFailed;
+};
+
+export type PutApiV1HostsByIdResponse = PutApiV1HostsByIdResponses[keyof PutApiV1HostsByIdResponses];
+
+export type DeleteApiV1HostsByIdProxyData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/hosts/{id}/proxy';
+};
+
+export type DeleteApiV1HostsByIdProxyResponses = {
+    /**
+     * Default Response
+     */
+    200: unknown;
+};
+
+export type GetApiV1HostsByIdProxyData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/hosts/{id}/proxy';
+};
+
+export type GetApiV1HostsByIdProxyResponses = {
+    /**
+     * Default Response
+     */
+    200: unknown;
+};
+
+export type HeadApiV1HostsByIdProxyData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/hosts/{id}/proxy';
+};
+
+export type HeadApiV1HostsByIdProxyResponses = {
+    /**
+     * Default Response
+     */
+    200: unknown;
+};
+
+export type PatchApiV1HostsByIdProxyData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/hosts/{id}/proxy';
+};
+
+export type PatchApiV1HostsByIdProxyResponses = {
+    /**
+     * Default Response
+     */
+    200: unknown;
+};
+
+export type PostApiV1HostsByIdProxyData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/hosts/{id}/proxy';
+};
+
+export type PostApiV1HostsByIdProxyResponses = {
+    /**
+     * Default Response
+     */
+    200: unknown;
+};
+
+export type PutApiV1HostsByIdProxyData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/hosts/{id}/proxy';
+};
+
+export type PutApiV1HostsByIdProxyResponses = {
+    /**
+     * Default Response
+     */
+    200: unknown;
+};
+
+export type DeleteApiV1HostsByIdProxyBy__Data = {
+    body?: never;
+    path: {
+        id: string;
+        '*': string;
+    };
+    query?: never;
+    url: '/api/v1/hosts/{id}/proxy/{*}';
+};
+
+export type DeleteApiV1HostsByIdProxyBy__Responses = {
+    /**
+     * Default Response
+     */
+    200: unknown;
+};
+
+export type GetApiV1HostsByIdProxyBy__Data = {
+    body?: never;
+    path: {
+        id: string;
+        '*': string;
+    };
+    query?: never;
+    url: '/api/v1/hosts/{id}/proxy/{*}';
+};
+
+export type GetApiV1HostsByIdProxyBy__Responses = {
+    /**
+     * Default Response
+     */
+    200: unknown;
+};
+
+export type HeadApiV1HostsByIdProxyBy__Data = {
+    body?: never;
+    path: {
+        id: string;
+        '*': string;
+    };
+    query?: never;
+    url: '/api/v1/hosts/{id}/proxy/{*}';
+};
+
+export type HeadApiV1HostsByIdProxyBy__Responses = {
+    /**
+     * Default Response
+     */
+    200: unknown;
+};
+
+export type PatchApiV1HostsByIdProxyBy__Data = {
+    body?: never;
+    path: {
+        id: string;
+        '*': string;
+    };
+    query?: never;
+    url: '/api/v1/hosts/{id}/proxy/{*}';
+};
+
+export type PatchApiV1HostsByIdProxyBy__Responses = {
+    /**
+     * Default Response
+     */
+    200: unknown;
+};
+
+export type PostApiV1HostsByIdProxyBy__Data = {
+    body?: never;
+    path: {
+        id: string;
+        '*': string;
+    };
+    query?: never;
+    url: '/api/v1/hosts/{id}/proxy/{*}';
+};
+
+export type PostApiV1HostsByIdProxyBy__Responses = {
+    /**
+     * Default Response
+     */
+    200: unknown;
+};
+
+export type PutApiV1HostsByIdProxyBy__Data = {
+    body?: never;
+    path: {
+        id: string;
+        '*': string;
+    };
+    query?: never;
+    url: '/api/v1/hosts/{id}/proxy/{*}';
+};
+
+export type PutApiV1HostsByIdProxyBy__Responses = {
+    /**
+     * Default Response
+     */
+    200: unknown;
+};
+
+export type GetKapSpecData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/kap.md';
+};
+
+export type GetKapSpecResponses = {
+    /**
+     * Built-in Kimi Agent Protocol (KAP) Markdown specification
+     */
+    200: string;
+};
+
+export type GetKapSpecResponse = GetKapSpecResponses[keyof GetKapSpecResponses];
+
+export type GetApiV1McpAuthStatusesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cwd?: string;
+        verify?: 'true' | 'false';
+    };
+    url: '/api/v1/mcp/auth-statuses';
+};
+
+export type GetApiV1McpAuthStatusesResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: Array<{
+            auth_status: PostMcpServersInspectResponseOkItemAuthStatus;
+            name: string;
+        }>;
         details?: unknown;
         msg: string;
         request_id: string;
-    };
+    } | ErrorValidationFailedWithDetails;
 };
 
-export type RestartMcpServerResponse = RestartMcpServerResponses[keyof RestartMcpServerResponses];
+export type GetApiV1McpAuthStatusesResponse = GetApiV1McpAuthStatusesResponses[keyof GetApiV1McpAuthStatusesResponses];
+
+export type PostApiV1McpAuthBeginData = {
+    body: PostMcpServersInspectRequestTarget;
+    path?: never;
+    query?: {
+        cwd?: string;
+    };
+    url: '/api/v1/mcp/auth:begin';
+};
+
+export type PostApiV1McpAuthBeginResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: {
+            authorization_url: string;
+            flow_id: string;
+            status: 'authorization-required';
+        } | {
+            status: 'already-authorized';
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailedWithDetails | ErrorMcpServerNotFound | ErrorMcpOauthFailed;
+};
+
+export type PostApiV1McpAuthBeginResponse = PostApiV1McpAuthBeginResponses[keyof PostApiV1McpAuthBeginResponses];
+
+export type PostApiV1McpAuthCancelData = {
+    body: {
+        flow_id: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/mcp/auth:cancel';
+};
+
+export type PostApiV1McpAuthCancelResponses = {
+    /**
+     * Default Response
+     */
+    200: PostMcpAuthCompleteResponse;
+};
+
+export type PostApiV1McpAuthCancelResponse = PostApiV1McpAuthCancelResponses[keyof PostApiV1McpAuthCancelResponses];
+
+export type PostApiV1McpAuthCompleteData = {
+    body: {
+        flow_id: string;
+        timeout_ms?: number;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/mcp/auth:complete';
+};
+
+export type PostApiV1McpAuthCompleteResponses = {
+    /**
+     * Default Response
+     */
+    200: PostMcpAuthCompleteResponse;
+};
+
+export type PostApiV1McpAuthCompleteResponse = PostApiV1McpAuthCompleteResponses[keyof PostApiV1McpAuthCompleteResponses];
+
+export type PostApiV1McpAuthResetData = {
+    body: PostMcpServersInspectRequestTarget;
+    path?: never;
+    query?: {
+        cwd?: string;
+    };
+    url: '/api/v1/mcp/auth:reset';
+};
+
+export type PostApiV1McpAuthResetResponses = {
+    /**
+     * Default Response
+     */
+    200: DeleteProvidersResponseOk | ErrorValidationFailedWithDetails | ErrorMcpServerNotFound | ErrorMcpOauthFailed;
+};
+
+export type PostApiV1McpAuthResetResponse = PostApiV1McpAuthResetResponses[keyof PostApiV1McpAuthResetResponses];
+
+export type GetApiV1McpServersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        cwd?: string;
+    };
+    url: '/api/v1/mcp/servers';
+};
+
+export type GetApiV1McpServersResponses = {
+    /**
+     * Default Response
+     */
+    200: GetMcpServersResponse;
+};
+
+export type GetApiV1McpServersResponse = GetApiV1McpServersResponses[keyof GetApiV1McpServersResponses];
+
+export type PostApiV1McpServersData = {
+    body: PostMcpServersRequest;
+    path?: never;
+    query?: {
+        cwd?: string;
+    };
+    url: '/api/v1/mcp/servers';
+};
+
+export type PostApiV1McpServersResponses = {
+    /**
+     * Default Response
+     */
+    200: GetMcpServersResponse;
+};
+
+export type PostApiV1McpServersResponse = PostApiV1McpServersResponses[keyof PostApiV1McpServersResponses];
+
+export type PostApiV1McpServersInspectData = {
+    body: {
+        cwd?: string;
+        targets?: Array<PostMcpServersInspectRequestTarget>;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/mcp/servers:inspect';
+};
+
+export type PostApiV1McpServersInspectResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: Array<{
+            auth_status: PostMcpServersInspectResponseOkItemAuthStatus;
+            canonical_url?: string;
+            checked_at?: number;
+            config: PostMcpServersInspectResponseOkItemConfig;
+            editable: boolean;
+            enabled: boolean;
+            error?: string;
+            locator: {
+                name: string;
+                source: 'global';
+            } | {
+                plugin_id: string;
+                server_name: string;
+                source: 'plugin';
+            };
+            origin: 'global' | 'plugin' | 'caller';
+            runtime_name: string;
+            server_id: string;
+        }>;
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailedWithDetails | ErrorMcpServerNotFound;
+};
+
+export type PostApiV1McpServersInspectResponse = PostApiV1McpServersInspectResponses[keyof PostApiV1McpServersInspectResponses];
+
+export type PostApiV1McpServersTestData = {
+    body: {
+        cwd?: string;
+        name?: string;
+        server?: PostMcpServersRequest;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/mcp/servers:test';
+};
+
+export type PostApiV1McpServersTestResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: {
+            output: string;
+            success: boolean;
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailedWithDetails | ErrorMcpServerNotFound;
+};
+
+export type PostApiV1McpServersTestResponse = PostApiV1McpServersTestResponses[keyof PostApiV1McpServersTestResponses];
+
+export type DeleteApiV1McpServersByNameData = {
+    body?: never;
+    path: {
+        name: string;
+    };
+    query?: {
+        cwd?: string;
+    };
+    url: '/api/v1/mcp/servers/{name}';
+};
+
+export type DeleteApiV1McpServersByNameResponses = {
+    /**
+     * Default Response
+     */
+    200: PutMcpServersResponse;
+};
+
+export type DeleteApiV1McpServersByNameResponse = DeleteApiV1McpServersByNameResponses[keyof DeleteApiV1McpServersByNameResponses];
+
+export type GetApiV1McpServersByNameData = {
+    body?: never;
+    path: {
+        name: string;
+    };
+    query?: {
+        cwd?: string;
+    };
+    url: '/api/v1/mcp/servers/{name}';
+};
+
+export type GetApiV1McpServersByNameResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: GetMcpServersResponseOk;
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailedWithDetails | ErrorMcpServerNotFound;
+};
+
+export type GetApiV1McpServersByNameResponse = GetApiV1McpServersByNameResponses[keyof GetApiV1McpServersByNameResponses];
+
+export type PutApiV1McpServersByNameData = {
+    body: {
+        args?: Array<string>;
+        command: string;
+        cwd?: string;
+        deferred?: boolean;
+        disabled_tools?: Array<string>;
+        enabled?: boolean;
+        enabled_tools?: Array<string>;
+        env?: {
+            [key: string]: string;
+        };
+        environment_id?: string;
+        executor?: 'local' | 'kaos';
+        startup_timeout_ms?: number;
+        tool_timeout_ms?: number;
+        transport: 'stdio';
+    } | {
+        auth?: 'oauth';
+        bearer_token_env_var?: string;
+        deferred?: boolean;
+        disabled_tools?: Array<string>;
+        enabled?: boolean;
+        enabled_tools?: Array<string>;
+        headers?: {
+            [key: string]: string;
+        };
+        startup_timeout_ms?: number;
+        tool_timeout_ms?: number;
+        transport: 'http';
+        url: string;
+    } | {
+        auth?: 'oauth';
+        bearer_token_env_var?: string;
+        deferred?: boolean;
+        disabled_tools?: Array<string>;
+        enabled?: boolean;
+        enabled_tools?: Array<string>;
+        headers?: {
+            [key: string]: string;
+        };
+        startup_timeout_ms?: number;
+        tool_timeout_ms?: number;
+        transport: 'sse';
+        url: string;
+    };
+    path: {
+        name: string;
+    };
+    query?: {
+        cwd?: string;
+    };
+    url: '/api/v1/mcp/servers/{name}';
+};
+
+export type PutApiV1McpServersByNameResponses = {
+    /**
+     * Default Response
+     */
+    200: PutMcpServersResponse;
+};
+
+export type PutApiV1McpServersByNameResponse = PutApiV1McpServersByNameResponses[keyof PutApiV1McpServersByNameResponses];
 
 export type GetApiV1MetaData = {
     body?: never;
@@ -1034,16 +3070,38 @@ export type GetApiV1MetaResponses = {
     200: {
         code: 0;
         data: {
-            backend?: 'v1' | 'v2';
             capabilities: {
+                agent_close: true;
+                feedback?: true;
                 file_upload: true;
                 fs_query: true;
+                interactions_list: true;
                 mcp: true;
+                session_continue: true;
+                session_wait: true;
                 tasks: true;
-                terminal: true;
                 websocket: true;
             };
             dangerous_bypass_auth: boolean;
+            experimental_beta?: {
+                config_value?: boolean;
+                enabled: boolean;
+                env: string;
+                profile: 'cli' | 'desktop';
+                source: 'env' | 'config' | 'default';
+            };
+            experimental_features?: Array<{
+                active: boolean;
+                config_value?: boolean;
+                description: string;
+                effect_timing: 'immediate' | 'next-session' | 'restart';
+                enabled: boolean;
+                env: string;
+                id: string;
+                source: 'env' | 'master-env' | 'beta-config' | 'config' | 'default';
+                stage: 'experimental' | 'beta' | 'ga';
+                title: string;
+            }>;
             experimental_flags?: {
                 [key: string]: boolean;
             };
@@ -1054,7 +3112,10 @@ export type GetApiV1MetaResponses = {
                 name: string;
                 state: 'Pending' | 'Activating' | 'Active' | 'Unloading' | 'Failed';
             }>;
-            open_in_apps: Array<'finder' | 'cursor' | 'vscode' | 'iterm' | 'terminal'>;
+            home_dir: string;
+            kimi_agent_protocol_version: string;
+            open_in_apps: Array<GetMetaResponseOpenInApp>;
+            product?: string;
             server_id: string;
             server_version: string;
             started_at: unknown;
@@ -1082,15 +3143,7 @@ export type GetApiV1ModelsResponses = {
     200: {
         code: 0;
         data: {
-            items: Array<{
-                capabilities?: Array<string>;
-                default_effort?: string;
-                display_name?: string;
-                max_context_size: number;
-                model: string;
-                provider: string;
-                support_efforts?: Array<string>;
-            }>;
+            items: Array<GetModelsResponseItem>;
         };
         details?: unknown;
         msg: string;
@@ -1117,32 +3170,12 @@ export type SetDefaultModelResponses = {
         code: 0;
         data: {
             default_model: string;
-            model: {
-                capabilities?: Array<string>;
-                default_effort?: string;
-                display_name?: string;
-                max_context_size: number;
-                model: string;
-                provider: string;
-                support_efforts?: Array<string>;
-            };
+            model: GetModelsResponseItem;
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40413;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorValidationFailed | ErrorModelNotFound;
 };
 
 export type SetDefaultModelResponse = SetDefaultModelResponses[keyof SetDefaultModelResponses];
@@ -1164,7 +3197,7 @@ export type DeleteApiV1OauthLoginResponses = {
         code: 0;
         data: {
             cancelled: boolean;
-            status: 'pending' | 'authenticated' | 'denied' | 'expired' | 'cancelled';
+            status: GetOauthLoginResponseStatus;
         };
         details?: unknown;
         msg: string;
@@ -1197,7 +3230,7 @@ export type GetApiV1OauthLoginResponses = {
             interval: number;
             provider: string;
             resolved_at?: unknown;
-            status: 'pending' | 'authenticated' | 'denied' | 'expired' | 'cancelled';
+            status: GetOauthLoginResponseStatus;
             user_code: string;
             verification_uri: string;
             verification_uri_complete: string;
@@ -1271,7 +3304,7 @@ export type PostApiV1OauthLogoutResponses = {
         details?: unknown;
         msg: string;
         request_id: string;
-    };
+    } | ErrorInternalError;
 };
 
 export type PostApiV1OauthLogoutResponse = PostApiV1OauthLogoutResponses[keyof PostApiV1OauthLogoutResponses];
@@ -1316,40 +3349,24 @@ export type GetApiV1OauthUsageResponses = {
     200: {
         code: 0;
         data: {
-            extra_usage: {
-                balance_cents: number;
-                currency: string;
-                monthly_charge_limit_cents: number;
-                monthly_charge_limit_enabled: boolean;
-                monthly_used_cents: number;
-                total_cents: number;
-            } | null;
             kind: 'ok';
-            limits: Array<{
-                limit: number;
-                name?: string;
-                reset_at?: string;
-                used: number;
-                window?: {
-                    duration: number;
-                    unit: 'minute' | 'hour' | 'day' | 'week';
+            quota: {
+                extraUsage: {
+                    balanceCents: number;
+                    currency: string;
+                    monthlyChargeLimitCents: number;
+                    monthlyChargeLimitEnabled: boolean;
+                    monthlyUsedCents: number;
+                    totalCents: number;
+                } | null;
+                usages: {
+                    limit5h?: GetOauthUsageResponseQuotaUsagesLimit5h;
+                    limit7d?: GetOauthUsageResponseQuotaUsagesLimit5h;
+                    monthCode?: GetOauthUsageResponseQuotaUsagesLimit5h;
+                    monthTotal?: GetOauthUsageResponseQuotaUsagesLimit5h;
                 };
-            }>;
-            summary: {
-                limit: number;
-                name?: string;
-                reset_at?: string;
-                used: number;
-                window?: {
-                    duration: number;
-                    unit: 'minute' | 'hour' | 'day' | 'week';
-                };
-            } | null;
-        } | {
-            kind: 'error';
-            message: string;
-            status?: number;
-        };
+            };
+        } | GetOauthUsageResponse;
         details?: unknown;
         msg: string;
         request_id: string;
@@ -1383,6 +3400,7 @@ export type GetApiV1OauthUserinfoResponses = {
                 domainName: string;
                 email?: string;
                 globalId?: string;
+                goodsVersion?: number;
                 lastLoginTime?: string;
                 nickname: string;
                 phone?: {
@@ -1395,12 +3413,9 @@ export type GetApiV1OauthUserinfoResponses = {
                 userLevel: number;
                 userLevelName: string;
                 username?: string;
+                workspaceName?: string;
             };
-        } | {
-            kind: 'error';
-            message: string;
-            status?: number;
-        };
+        } | GetOauthUsageResponse;
         details?: unknown;
         msg: string;
         request_id: string;
@@ -1408,6 +3423,92 @@ export type GetApiV1OauthUserinfoResponses = {
 };
 
 export type GetApiV1OauthUserinfoResponse = GetApiV1OauthUserinfoResponses[keyof GetApiV1OauthUserinfoResponses];
+
+export type GetApiV1OauthWorkspacesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        provider?: string;
+    };
+    url: '/api/v1/oauth/workspaces';
+};
+
+export type GetApiV1OauthWorkspacesResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: {
+            kind: 'ok';
+            workspaces: Array<{
+                current: boolean;
+                disabled: boolean;
+                key: string;
+                kind: 'personal';
+                name: string;
+                roles: Array<string>;
+                switchable: boolean;
+            } | {
+                business_id: string;
+                current: boolean;
+                disabled: boolean;
+                key: string;
+                kind: 'business';
+                name: string;
+                nickname?: string;
+                roles: Array<string>;
+                status: string;
+                switchable: boolean;
+            }>;
+        } | GetOauthWorkspacesResponse;
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    };
+};
+
+export type GetApiV1OauthWorkspacesResponse = GetApiV1OauthWorkspacesResponses[keyof GetApiV1OauthWorkspacesResponses];
+
+export type PostApiV1OauthWorkspacesSwitchData = {
+    body: {
+        provider?: string;
+        target: {
+            kind: 'personal';
+        } | {
+            business_id: string;
+            kind: 'business';
+        };
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/oauth/workspaces/switch';
+};
+
+export type PostApiV1OauthWorkspacesSwitchResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: {
+            kind: 'ok';
+            provider: string;
+            target: {
+                kind: 'personal';
+            } | {
+                business_id: string;
+                kind: 'business';
+            };
+            warning?: string;
+        } | GetOauthWorkspacesResponse;
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailed;
+};
+
+export type PostApiV1OauthWorkspacesSwitchResponse = PostApiV1OauthWorkspacesSwitchResponses[keyof PostApiV1OauthWorkspacesSwitchResponses];
 
 export type ListPluginsData = {
     body?: never;
@@ -1423,30 +3524,7 @@ export type ListPluginsResponses = {
     200: {
         code: 0;
         data: {
-            plugins: Array<{
-                commandCount: number;
-                displayName: string;
-                enabled: boolean;
-                enabledMcpServerCount: number;
-                github?: {
-                    installedSha?: string;
-                    owner: string;
-                    ref: {
-                        kind: 'branch' | 'tag' | 'sha';
-                        value: string;
-                    };
-                    repo: string;
-                };
-                hasErrors: boolean;
-                hookCount: number;
-                id: string;
-                mcpServerCount: number;
-                originalSource?: string;
-                skillCount: number;
-                source: 'local-path' | 'zip-url' | 'github';
-                state: 'ok' | 'error';
-                version?: string;
-            }>;
+            plugins: Array<GetPluginsResponsePlugin>;
         };
         details?: unknown;
         msg: string;
@@ -1459,6 +3537,10 @@ export type ListPluginsResponse = ListPluginsResponses[keyof ListPluginsResponse
 export type InstallPluginData = {
     body: {
         source: string;
+    } | {
+        expected_sha256?: string;
+        expected_version?: string;
+        marketplace_id: string;
     };
     path?: never;
     query?: never;
@@ -1471,49 +3553,73 @@ export type InstallPluginResponses = {
      */
     200: {
         code: 0;
+        data: GetPluginsResponsePlugin;
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailed | ErrorFsPathNotFound | ErrorPluginNotFound | ErrorPluginCatalogChanged;
+};
+
+export type InstallPluginResponse = InstallPluginResponses[keyof InstallPluginResponses];
+
+export type GetPluginInfoData = {
+    body?: never;
+    path: {
+        tail: string;
+    };
+    query?: {
+        locale?: string;
+    };
+    url: '/api/v1/plugins/{tail}';
+};
+
+export type GetPluginInfoResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
         data: {
-            commandCount: number;
-            displayName: string;
+            catalog_id?: string;
+            command_count: number;
+            description?: string;
+            diagnostics: Array<{
+                message: string;
+                severity: 'error' | 'warn' | 'info';
+            }>;
+            display_name: string;
             enabled: boolean;
-            enabledMcpServerCount: number;
-            github?: {
-                installedSha?: string;
-                owner: string;
-                ref: {
-                    kind: 'branch' | 'tag' | 'sha';
-                    value: string;
-                };
-                repo: string;
-            };
-            hasErrors: boolean;
-            hookCount: number;
+            enabled_mcp_server_count: number;
+            github?: GetPluginsResponseOkGithub;
+            has_errors: boolean;
+            hook_count: number;
             id: string;
-            mcpServerCount: number;
-            originalSource?: string;
-            skillCount: number;
+            installed_at: string;
+            long_description?: string;
+            managed?: boolean;
+            manifest_kind?: 'kimi-plugin-root' | 'kimi-plugin-dir';
+            manifest_path?: string;
+            mcp_server_count: number;
+            mcp_servers: GetPluginsResponseOkMcpServers;
+            origin: 'marketplace' | 'custom' | 'unknown';
+            original_source?: string;
+            root: string;
+            shadowed_manifest_path?: string;
+            short_description?: string;
+            skill_count: number;
+            skills: GetPluginsResponseOkSkills;
             source: 'local-path' | 'zip-url' | 'github';
             state: 'ok' | 'error';
+            updated_at?: string;
             version?: string;
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40409;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorPluginNotFound;
 };
 
-export type InstallPluginResponse = InstallPluginResponses[keyof InstallPluginResponses];
+export type GetPluginInfoResponse = GetPluginInfoResponses[keyof GetPluginInfoResponses];
 
 export type PluginActionData = {
     body?: never;
@@ -1528,27 +3634,7 @@ export type PluginActionResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: {
-            ok: true;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40419;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: PutHostsResponseOk | ErrorValidationFailed | ErrorPluginNotFound;
 };
 
 export type PluginActionResponse = PluginActionResponses[keyof PluginActionResponses];
@@ -1568,19 +3654,44 @@ export type ListPluginMarketplaceResponses = {
         code: 0;
         data: {
             entries: Array<{
-                capabilityId?: string;
+                billing?: unknown;
+                capability_id?: string;
+                classification: 'official' | 'third_party';
+                cli_description?: string;
+                default_locale?: string;
                 description?: string;
-                displayName: string;
+                display_name: string;
+                distribution?: {
+                    category: 'official' | 'third_party';
+                    default_install?: boolean;
+                    region?: string;
+                    user_level?: unknown;
+                    weight?: number;
+                };
+                filename?: string;
                 homepage?: string;
+                icon_url?: string;
                 id: string;
                 installed?: {
                     enabled: boolean;
                     version?: string;
                 };
                 keywords?: Array<string>;
+                locale?: {
+                    [key: string]: string | {
+                        cli_description?: string;
+                        display_name?: string;
+                        long_description?: string;
+                        short_description?: string;
+                    };
+                };
+                long_description?: string;
+                platforms?: Array<'darwin' | 'win32' | 'linux' | 'cloud'>;
+                sha256sum?: string;
+                short_description?: string;
                 source: string;
                 tier: 'official' | 'curated' | 'third-party';
-                updateAvailable?: boolean;
+                update_available?: boolean;
                 version?: string;
             }>;
         };
@@ -1591,6 +3702,36 @@ export type ListPluginMarketplaceResponses = {
 };
 
 export type ListPluginMarketplaceResponse = ListPluginMarketplaceResponses[keyof ListPluginMarketplaceResponses];
+
+export type PreviewPluginData = {
+    body: {
+        expected_sha256?: string;
+        expected_version?: string;
+        locale?: string;
+        marketplace_id: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/plugins/preview';
+};
+
+export type PreviewPluginResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: {
+            mcp_servers: GetPluginsResponseOkMcpServers;
+            skills: GetPluginsResponseOkSkills;
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailed | ErrorPluginNotFound | ErrorPluginCatalogChanged;
+};
+
+export type PreviewPluginResponse = PreviewPluginResponses[keyof PreviewPluginResponses];
 
 export type GetApiV1ProvidersData = {
     body?: never;
@@ -1606,15 +3747,7 @@ export type GetApiV1ProvidersResponses = {
     200: {
         code: 0;
         data: {
-            items: Array<{
-                base_url?: string;
-                default_model?: string;
-                has_api_key: boolean;
-                id: string;
-                models?: Array<string>;
-                status: 'connected' | 'error' | 'unconfigured';
-                type: string;
-            }>;
+            items: GetProvidersResponseItems;
         };
         details?: unknown;
         msg: string;
@@ -1627,19 +3760,13 @@ export type GetApiV1ProvidersResponse = GetApiV1ProvidersResponses[keyof GetApiV
 export type CreateProviderData = {
     body: {
         api_key?: string;
+        api_key_env?: string;
         base_url?: string;
         default_model?: string;
+        display_name?: string;
         id: string;
-        models: Array<{
-            adaptive_thinking?: boolean;
-            capabilities?: Array<string>;
-            display_name?: string;
-            max_context_size: number;
-            max_output_size?: number;
-            model: string;
-            support_efforts?: Array<string>;
-        }>;
-        type: 'kimi' | 'openai' | 'openai_responses' | 'anthropic' | 'google-genai' | 'vertexai';
+        models: PostProvidersRequestModels;
+        type: PostProvidersRequestType;
     };
     path?: never;
     query?: never;
@@ -1652,31 +3779,11 @@ export type CreateProviderResponses = {
      */
     200: {
         code: 0;
-        data: {
-            base_url?: string;
-            default_model?: string;
-            has_api_key: boolean;
-            id: string;
-            models?: Array<string>;
-            status: 'connected' | 'error' | 'unconfigured';
-            type: string;
-        };
+        data: PostProvidersResponseOk;
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40921;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorValidationFailed | ErrorProviderAlreadyExists;
 };
 
 export type CreateProviderResponse = CreateProviderResponses[keyof CreateProviderResponses];
@@ -1686,6 +3793,7 @@ export type ProviderCollectionActionData = {
         api_key?: string;
         base_url?: string;
         catalog_id?: string;
+        display_name?: string;
         id?: string;
         url?: string;
     };
@@ -1702,81 +3810,20 @@ export type ProviderCollectionActionResponses = {
      */
     200: {
         code: 0;
-        data: {
-            changed: Array<{
-                added: number;
-                provider_id: string;
-                provider_name: string;
-                removed: number;
-            }>;
-            failed: Array<{
-                provider: string;
-                reason: string;
-            }>;
-            unchanged: Array<string>;
-        } | {
+        data: PostProvidersActionResponseOk | {
             models_imported: number;
-            provider: {
-                base_url?: string;
-                default_model?: string;
-                has_api_key: boolean;
-                id: string;
-                models?: Array<string>;
-                status: 'connected' | 'error' | 'unconfigured';
-                type: string;
+            provider: PostProvidersResponseOk;
+        } | {
+            credential_env?: {
+                [key: string]: string;
             };
-        } | {
             models_imported: number;
-            providers: Array<{
-                base_url?: string;
-                default_model?: string;
-                has_api_key: boolean;
-                id: string;
-                models?: Array<string>;
-                status: 'connected' | 'error' | 'unconfigured';
-                type: string;
-            }>;
+            providers: GetProvidersResponseItems;
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40003;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40004;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40005;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40417;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 50004;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorValidationFailed | ErrorProviderOauthManaged | ErrorCatalogImportInvalid | ErrorRegistryImportInvalid | ErrorCatalogEntryNotFound | ErrorCatalogUnavailable;
 };
 
 export type ProviderCollectionActionResponse = ProviderCollectionActionResponses[keyof ProviderCollectionActionResponses];
@@ -1794,31 +3841,7 @@ export type DeleteProviderResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40003;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40412;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: DeleteProvidersResponseOk | ErrorValidationFailed | ErrorProviderOauthManaged | ErrorProviderNotFound;
     /**
      * Provider deleted.
      */
@@ -1844,8 +3867,10 @@ export type GetApiV1ProvidersByProviderIdResponses = {
         code: 0;
         data: {
             api_key?: string;
+            api_key_env?: string;
             base_url?: string;
             default_model?: string;
+            display_name?: string;
             has_api_key: boolean;
             id: string;
             models?: Array<string>;
@@ -1855,19 +3880,7 @@ export type GetApiV1ProvidersByProviderIdResponses = {
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40412;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorValidationFailed | ErrorProviderNotFound;
 };
 
 export type GetApiV1ProvidersByProviderIdResponse = GetApiV1ProvidersByProviderIdResponses[keyof GetApiV1ProvidersByProviderIdResponses];
@@ -1875,19 +3888,16 @@ export type GetApiV1ProvidersByProviderIdResponse = GetApiV1ProvidersByProviderI
 export type ReplaceProviderData = {
     body: {
         api_key?: string;
+        api_key_env?: string;
         base_url?: string;
         default_model?: string;
-        models: Array<{
-            adaptive_thinking?: boolean;
-            capabilities?: Array<string>;
-            display_name?: string;
-            max_context_size: number;
-            max_output_size?: number;
-            model: string;
-            support_efforts?: Array<string>;
-        }>;
+        display_name?: string;
+        models: PostProvidersRequestModels;
+        /**
+         * @deprecated
+         */
         new_id?: string;
-        type: 'kimi' | 'openai' | 'openai_responses' | 'anthropic' | 'google-genai' | 'vertexai';
+        type: PostProvidersRequestType;
     };
     path: {
         provider_id: string;
@@ -1903,44 +3913,12 @@ export type ReplaceProviderResponses = {
     200: {
         code: 0;
         data: {
-            provider: {
-                base_url?: string;
-                default_model?: string;
-                has_api_key: boolean;
-                id: string;
-                models?: Array<string>;
-                status: 'connected' | 'error' | 'unconfigured';
-                type: string;
-            };
+            provider: PostProvidersResponseOk;
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40003;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40412;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40921;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorValidationFailed | ErrorProviderOauthManaged | ErrorProviderNotFound | ErrorProviderAlreadyExists;
 };
 
 export type ReplaceProviderResponse = ReplaceProviderResponses[keyof ReplaceProviderResponses];
@@ -1960,38 +3938,151 @@ export type RefreshProviderResponses = {
      */
     200: {
         code: 0;
+        data: PostProvidersActionResponseOk;
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailed | ErrorProviderNotFound;
+};
+
+export type RefreshProviderResponse = RefreshProviderResponses[keyof RefreshProviderResponses];
+
+export type GetApiV1RemoteControlData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/remote-control';
+};
+
+export type GetApiV1RemoteControlResponses = {
+    /**
+     * Default Response
+     */
+    200: GetRemoteControlResponse;
+};
+
+export type GetApiV1RemoteControlResponse = GetApiV1RemoteControlResponses[keyof GetApiV1RemoteControlResponses];
+
+export type PostApiV1RemoteControlData = {
+    body: {
+        enabled: boolean;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/remote-control';
+};
+
+export type PostApiV1RemoteControlResponses = {
+    /**
+     * Default Response
+     */
+    200: GetRemoteControlResponse | ErrorValidationFailed | {
+        code: 40928;
+        data: null;
+        details?: {
+            device_id: string;
+            local_origin: string;
+            pid: number;
+            started_at: number;
+            url: string;
+        } | null;
+        msg: string;
+        request_id: string;
+    } | ErrorInternalError;
+};
+
+export type PostApiV1RemoteControlResponse = PostApiV1RemoteControlResponses[keyof PostApiV1RemoteControlResponses];
+
+export type GetApiV1RemoteControlDevicesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/remote-control/devices';
+};
+
+export type GetApiV1RemoteControlDevicesResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
         data: {
-            changed: Array<{
-                added: number;
-                provider_id: string;
-                provider_name: string;
-                removed: number;
+            devices: Array<{
+                alias: string;
+                client_version: string;
+                created_at: string;
+                device_id: string;
+                last_remote_access_at: string;
+                local_base_url: string;
+                platform: string;
+                status: 'online' | 'offline';
+                updated_at: string;
             }>;
-            failed: Array<{
-                provider: string;
-                reason: string;
-            }>;
-            unchanged: Array<string>;
+            max_devices?: number;
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40412;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorInternalError;
 };
 
-export type RefreshProviderResponse = RefreshProviderResponses[keyof RefreshProviderResponses];
+export type GetApiV1RemoteControlDevicesResponse = GetApiV1RemoteControlDevicesResponses[keyof GetApiV1RemoteControlDevicesResponses];
+
+export type DeleteApiV1RemoteControlDevicesByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/remote-control/devices/{id}';
+};
+
+export type DeleteApiV1RemoteControlDevicesByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: PatchRemoteControlDevicesResponse;
+};
+
+export type DeleteApiV1RemoteControlDevicesByIdResponse = DeleteApiV1RemoteControlDevicesByIdResponses[keyof DeleteApiV1RemoteControlDevicesByIdResponses];
+
+export type PatchApiV1RemoteControlDevicesByIdData = {
+    body: {
+        alias: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/remote-control/devices/{id}';
+};
+
+export type PatchApiV1RemoteControlDevicesByIdResponses = {
+    /**
+     * Default Response
+     */
+    200: PatchRemoteControlDevicesResponse;
+};
+
+export type PatchApiV1RemoteControlDevicesByIdResponse = PatchApiV1RemoteControlDevicesByIdResponses[keyof PatchApiV1RemoteControlDevicesByIdResponses];
+
+export type PostApiV1RemoteControlDevicesByIdDeactivateData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/remote-control/devices/{id}/deactivate';
+};
+
+export type PostApiV1RemoteControlDevicesByIdDeactivateResponses = {
+    /**
+     * Default Response
+     */
+    200: PatchRemoteControlDevicesResponse;
+};
+
+export type PostApiV1RemoteControlDevicesByIdDeactivateResponse = PostApiV1RemoteControlDevicesByIdDeactivateResponses[keyof PostApiV1RemoteControlDevicesByIdDeactivateResponses];
 
 export type PostApiV1SearchData = {
     body: {
@@ -2044,21 +4135,11 @@ export type PostApiV1SearchResponses = {
                 workspace_id: string;
             }>;
             page_token?: string;
-            source: 'live' | 'index';
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorValidationFailedWithDetails;
 };
 
 export type PostApiV1SearchResponse = PostApiV1SearchResponses[keyof PostApiV1SearchResponses];
@@ -2067,14 +4148,28 @@ export type GetApiV1SessionsData = {
     body?: never;
     path?: never;
     query: {
+        workspace_id?: string | Array<string>;
+        archived?: 'false' | 'true' | 'all';
+        has_prompt: boolean;
+        busy: boolean;
+        activity?: 'idle' | 'turn' | 'background' | Array<'idle' | 'turn' | 'background'>;
+        updated_after?: string;
+        updated_before?: string;
+        query?: string;
+        sort?: 'updated_at_desc' | 'updated_at_asc' | 'created_at_desc';
+        view?: 'flat' | 'by_workspace';
+        group_page_size?: number;
+        include?: string;
+        fields?: string;
+        page_size?: number;
+        page_token?: string;
+        page?: number;
         before_id?: string;
         after_id?: string;
-        page_size?: number;
-        busy: boolean;
         include_archive: boolean;
         exclude_empty: boolean;
         archived_only: boolean;
-        workspace_id?: string;
+        hosts?: 'include';
     };
     url: '/api/v1/sessions';
 };
@@ -2087,82 +4182,26 @@ export type GetApiV1SessionsResponses = {
         code: 0;
         data: {
             has_more: boolean;
-            items: Array<{
-                agent_config: {
-                    goal_control?: 'pause' | 'resume' | 'cancel';
-                    goal_objective?: string;
-                    mcp_servers?: Array<string>;
-                    model: string;
-                    permission_mode?: 'manual' | 'yolo' | 'auto';
-                    plan_mode?: boolean;
-                    swarm_mode?: boolean;
-                    system_prompt?: string;
-                    thinking?: string;
-                    tools?: Array<string>;
-                    tower_base?: string;
-                    tower_mode?: boolean;
-                };
-                archived?: boolean;
-                archived_at?: unknown;
-                busy: boolean;
-                created_at: unknown;
-                current_prompt_id?: string;
-                id: string;
-                last_prompt?: string;
-                last_seq: number;
-                last_turn_reason?: 'completed' | 'cancelled' | 'failed';
-                main_turn_active?: boolean;
-                message_count: number;
-                metadata: {
-                    cwd: string;
-                    [key: string]: unknown;
-                };
-                pending_interaction?: 'none' | 'approval' | 'question';
-                permission_rules: Array<{
-                    created_at: unknown;
-                    created_by: 'user' | 'agent';
-                    decision: 'approved';
-                    id: string;
-                    matcher?: {
-                        kind: 'command_prefix' | 'path_glob' | 'exact_input' | 'always';
-                        value?: string;
-                    };
-                    tool_name: string;
-                }>;
-                title: string;
-                updated_at: unknown;
-                usage: {
-                    cache_creation_tokens: number;
-                    cache_read_tokens: number;
-                    context_limit?: number;
-                    context_tokens: number;
-                    input_tokens: number;
-                    output_tokens: number;
-                    total_cost_usd?: number;
-                    turn_count?: number;
-                };
+            items: GetSessionsResponseOkItems;
+            next_page_token?: string;
+            total: number;
+            unavailable_hosts?: Array<string>;
+        } | {
+            groups: Array<{
+                host_id?: string;
+                sessions: GetSessionsResponseOkItems;
+                total: number;
                 workspace_id: string;
             }>;
+            has_more: boolean;
+            next_page_token?: string;
+            total: number;
+            unavailable_hosts?: Array<string>;
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40410;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorValidationFailedWithDetails | ErrorPageTokenMismatch | ErrorHostUnavailable;
 };
 
 export type GetApiV1SessionsResponse = GetApiV1SessionsResponses[keyof GetApiV1SessionsResponses];
@@ -2170,25 +4209,32 @@ export type GetApiV1SessionsResponse = GetApiV1SessionsResponses[keyof GetApiV1S
 export type PostApiV1SessionsData = {
     body: {
         agent_config?: {
-            goal_control?: 'pause' | 'resume' | 'cancel';
+            goal_control?: 'pause' | 'resume' | 'cancel' | 'edit';
             goal_objective?: string;
-            mcp_servers?: Array<string>;
             model?: string;
             permission_mode?: 'manual' | 'yolo' | 'auto';
             plan_mode?: boolean;
+            profile?: string;
             swarm_mode?: boolean;
-            system_prompt?: string;
             thinking?: string;
-            tools?: Array<string>;
             tower_base?: string;
             tower_mode?: boolean;
         };
-        metadata?: {
-            cwd: string;
-            [key: string]: unknown;
-        };
+        /**
+         * @deprecated
+         */
+        cwd?: string;
+        environment_cwd?: string;
+        environment_id?: string;
+        metadata?: PostSessionsRequestMetadata;
         title?: string;
         workspace_id?: string;
+        workspace_root?: string;
+        worktree?: {
+            include_local_changes?: boolean;
+            source_branch: string;
+            use_remote?: boolean;
+        };
     };
     path?: never;
     query?: never;
@@ -2199,99 +4245,51 @@ export type PostApiV1SessionsResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: {
-            agent_config: {
-                goal_control?: 'pause' | 'resume' | 'cancel';
-                goal_objective?: string;
-                mcp_servers?: Array<string>;
-                model: string;
-                permission_mode?: 'manual' | 'yolo' | 'auto';
-                plan_mode?: boolean;
-                swarm_mode?: boolean;
-                system_prompt?: string;
-                thinking?: string;
-                tools?: Array<string>;
-                tower_base?: string;
-                tower_mode?: boolean;
-            };
-            archived?: boolean;
-            archived_at?: unknown;
-            busy: boolean;
-            created_at: unknown;
-            current_prompt_id?: string;
-            id: string;
-            last_prompt?: string;
-            last_seq: number;
-            last_turn_reason?: 'completed' | 'cancelled' | 'failed';
-            main_turn_active?: boolean;
-            message_count: number;
-            metadata: {
-                cwd: string;
-                [key: string]: unknown;
-            };
-            pending_interaction?: 'none' | 'approval' | 'question';
-            permission_rules: Array<{
-                created_at: unknown;
-                created_by: 'user' | 'agent';
-                decision: 'approved';
-                id: string;
-                matcher?: {
-                    kind: 'command_prefix' | 'path_glob' | 'exact_input' | 'always';
-                    value?: string;
-                };
-                tool_name: string;
-            }>;
-            title: string;
-            updated_at: unknown;
-            usage: {
-                cache_creation_tokens: number;
-                cache_read_tokens: number;
-                context_limit?: number;
-                context_tokens: number;
-                input_tokens: number;
-                output_tokens: number;
-                total_cost_usd?: number;
-                turn_count?: number;
-            };
-            workspace_id: string;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40409;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40410;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: PostSessionsResponseOk | ErrorValidationFailedWithDetails | ErrorAuthModelNotResolved | ErrorFsPathNotFound | ErrorWorkspaceNotFound | ErrorEnvironmentNotFound | ErrorGoalAlreadyExists | ErrorGoalNotFound | ErrorGoalStatusInvalid | ErrorGoalNotResumable | ErrorGoalObjectiveEmpty | ErrorGoalObjectiveTooLong | ErrorGoalUnsupportedAgent | ErrorEnvironmentUnavailable | ErrorWorktreeUnsupported;
 };
 
 export type PostApiV1SessionsResponse = PostApiV1SessionsResponses[keyof PostApiV1SessionsResponses];
+
+export type PostApiV1SessionsArchiveData = {
+    body: PostSessionsArchiveRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/sessions:archive';
+};
+
+export type PostApiV1SessionsArchiveResponses = {
+    /**
+     * Default Response
+     */
+    200: PostSessionsArchiveResponse;
+};
+
+export type PostApiV1SessionsArchiveResponse = PostApiV1SessionsArchiveResponses[keyof PostApiV1SessionsArchiveResponses];
+
+export type PostApiV1SessionsRestoreData = {
+    body: PostSessionsArchiveRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/sessions:restore';
+};
+
+export type PostApiV1SessionsRestoreResponses = {
+    /**
+     * Default Response
+     */
+    200: PostSessionsArchiveResponse;
+};
+
+export type PostApiV1SessionsRestoreResponse = PostApiV1SessionsRestoreResponses[keyof PostApiV1SessionsRestoreResponses];
 
 export type GetApiV1SessionsBySessionIdData = {
     body?: never;
     path: {
         session_id: string;
     };
-    query?: never;
+    query?: {
+        hosts?: 'include';
+    };
     url: '/api/v1/sessions/{session_id}';
 };
 
@@ -2299,97 +4297,13 @@ export type GetApiV1SessionsBySessionIdResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: {
-            agent_config: {
-                goal_control?: 'pause' | 'resume' | 'cancel';
-                goal_objective?: string;
-                mcp_servers?: Array<string>;
-                model: string;
-                permission_mode?: 'manual' | 'yolo' | 'auto';
-                plan_mode?: boolean;
-                swarm_mode?: boolean;
-                system_prompt?: string;
-                thinking?: string;
-                tools?: Array<string>;
-                tower_base?: string;
-                tower_mode?: boolean;
-            };
-            archived?: boolean;
-            archived_at?: unknown;
-            busy: boolean;
-            created_at: unknown;
-            current_prompt_id?: string;
-            id: string;
-            last_prompt?: string;
-            last_seq: number;
-            last_turn_reason?: 'completed' | 'cancelled' | 'failed';
-            main_turn_active?: boolean;
-            message_count: number;
-            metadata: {
-                cwd: string;
-                [key: string]: unknown;
-            };
-            pending_interaction?: 'none' | 'approval' | 'question';
-            permission_rules: Array<{
-                created_at: unknown;
-                created_by: 'user' | 'agent';
-                decision: 'approved';
-                id: string;
-                matcher?: {
-                    kind: 'command_prefix' | 'path_glob' | 'exact_input' | 'always';
-                    value?: string;
-                };
-                tool_name: string;
-            }>;
-            title: string;
-            updated_at: unknown;
-            usage: {
-                cache_creation_tokens: number;
-                cache_read_tokens: number;
-                context_limit?: number;
-                context_tokens: number;
-                input_tokens: number;
-                output_tokens: number;
-                total_cost_usd?: number;
-                turn_count?: number;
-            };
-            workspace_id: string;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: PostSessionsResponseOk | ErrorValidationFailedWithDetails | ErrorSessionNotFound | ErrorHostUnavailable;
 };
 
 export type GetApiV1SessionsBySessionIdResponse = GetApiV1SessionsBySessionIdResponses[keyof GetApiV1SessionsBySessionIdResponses];
 
 export type RunSessionArchiveActionData = {
-    body: {
-        count?: number;
-        instruction?: string;
-        metadata?: {
-            [key: string]: unknown;
-        };
-        page_size?: number;
-        title?: string;
-    };
+    body?: never;
     path: {
         session_id: string;
     };
@@ -2402,21 +4316,328 @@ export type RunSessionArchiveActionResponses = {
      * Session archive response
      */
     200: {
-        code: number;
+        code: 0;
         data: {
             archived: true;
-        } | null;
+        };
         details?: unknown;
         msg: string;
         request_id: string;
-        stack?: string;
-    };
+    } | ErrorValidationFailedWithDetails | ErrorAuthProvisioningRequired | ErrorAuthTokenMissing | ErrorAuthModelNotResolved | ErrorSessionNotFound | ErrorTurnNotFound | ErrorSessionBusy | ErrorCompactionUnable | ErrorSessionUndoUnavailable | ErrorWireVersionTooLow | ErrorSessionOccupied | ErrorSessionStale | ErrorTurnNotContinuable | ErrorWorktreeStateInvalid;
 };
 
 export type RunSessionArchiveActionResponse = RunSessionArchiveActionResponses[keyof RunSessionArchiveActionResponses];
 
+export type RunSessionBtwActionData = {
+    body?: never;
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}:btw';
+};
+
+export type RunSessionBtwActionResponses = {
+    /**
+     * Session btw response
+     */
+    200: {
+        code: 0;
+        data: GetSessionsAgentsTurnsResponseOkTurnItemSystemForkedFrom;
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailedWithDetails | ErrorAuthProvisioningRequired | ErrorAuthTokenMissing | ErrorAuthModelNotResolved | ErrorSessionNotFound | ErrorTurnNotFound | ErrorSessionBusy | ErrorCompactionUnable | ErrorSessionUndoUnavailable | ErrorWireVersionTooLow | ErrorSessionOccupied | ErrorSessionStale | ErrorTurnNotContinuable | ErrorWorktreeStateInvalid;
+};
+
+export type RunSessionBtwActionResponse = RunSessionBtwActionResponses[keyof RunSessionBtwActionResponses];
+
+export type RunSessionCancelActionData = {
+    body?: {
+        agent_id?: string;
+        include_background?: boolean;
+    };
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}:cancel';
+};
+
+export type RunSessionCancelActionResponses = {
+    /**
+     * Session cancel response
+     */
+    200: {
+        code: 0;
+        data: {
+            cancelled: boolean;
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailedWithDetails | ErrorAuthProvisioningRequired | ErrorAuthTokenMissing | ErrorAuthModelNotResolved | ErrorSessionNotFound | ErrorTurnNotFound | ErrorSessionBusy | ErrorCompactionUnable | ErrorSessionUndoUnavailable | ErrorWireVersionTooLow | ErrorSessionOccupied | ErrorSessionStale | ErrorTurnNotContinuable | ErrorWorktreeStateInvalid;
+};
+
+export type RunSessionCancelActionResponse = RunSessionCancelActionResponses[keyof RunSessionCancelActionResponses];
+
+export type RunSessionCompactActionData = {
+    body?: {
+        instruction?: string;
+    };
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}:compact';
+};
+
+export type RunSessionCompactActionResponses = {
+    /**
+     * Session compact response
+     */
+    200: {
+        code: 0;
+        data: {
+            [key: string]: never;
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailedWithDetails | ErrorAuthProvisioningRequired | ErrorAuthTokenMissing | ErrorAuthModelNotResolved | ErrorSessionNotFound | ErrorTurnNotFound | ErrorSessionBusy | ErrorCompactionUnable | ErrorSessionUndoUnavailable | ErrorWireVersionTooLow | ErrorSessionOccupied | ErrorSessionStale | ErrorTurnNotContinuable | ErrorWorktreeStateInvalid;
+};
+
+export type RunSessionCompactActionResponse = RunSessionCompactActionResponses[keyof RunSessionCompactActionResponses];
+
+export type RunSessionContinueActionData = {
+    body?: never;
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}:continue';
+};
+
+export type RunSessionContinueActionResponses = {
+    /**
+     * Session continue response
+     */
+    200: {
+        code: 0;
+        data: {
+            continued: true;
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailedWithDetails | ErrorAuthProvisioningRequired | ErrorAuthTokenMissing | ErrorAuthModelNotResolved | ErrorSessionNotFound | ErrorTurnNotFound | ErrorSessionBusy | ErrorCompactionUnable | ErrorSessionUndoUnavailable | ErrorWireVersionTooLow | ErrorSessionOccupied | ErrorSessionStale | ErrorTurnNotContinuable | ErrorWorktreeStateInvalid;
+};
+
+export type RunSessionContinueActionResponse = RunSessionContinueActionResponses[keyof RunSessionContinueActionResponses];
+
+export type RunSessionDeleteActionData = {
+    body?: {
+        delete_branch?: boolean;
+        remove_worktree?: boolean;
+    };
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}:delete';
+};
+
+export type RunSessionDeleteActionResponses = {
+    /**
+     * Session delete response
+     */
+    200: {
+        code: 0;
+        data: {
+            deleted: true;
+            worktree?: {
+                branch_deleted?: boolean;
+                other_sessions?: number;
+                outcome: 'removed' | 'kept_in_use' | 'missing' | 'failed';
+                output?: string;
+                reason?: 'in_use' | 'session_busy' | 'unknown';
+            };
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailedWithDetails | ErrorAuthProvisioningRequired | ErrorAuthTokenMissing | ErrorAuthModelNotResolved | ErrorSessionNotFound | ErrorTurnNotFound | ErrorSessionBusy | ErrorCompactionUnable | ErrorSessionUndoUnavailable | ErrorWireVersionTooLow | ErrorSessionOccupied | ErrorSessionStale | ErrorTurnNotContinuable | ErrorWorktreeStateInvalid;
+};
+
+export type RunSessionDeleteActionResponse = RunSessionDeleteActionResponses[keyof RunSessionDeleteActionResponses];
+
+export type RunSessionForkActionData = {
+    body?: {
+        metadata?: {
+            [key: string]: unknown;
+        };
+        title?: string;
+        turn_index?: number;
+    };
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}:fork';
+};
+
+export type RunSessionForkActionResponses = {
+    /**
+     * Session fork response
+     */
+    200: PostSessionsForkResponse;
+};
+
+export type RunSessionForkActionResponse = RunSessionForkActionResponses[keyof RunSessionForkActionResponses];
+
+export type RunSessionReloadActionData = {
+    body?: never;
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}:reload';
+};
+
+export type RunSessionReloadActionResponses = {
+    /**
+     * Session reload response
+     */
+    200: PostSessionsForkResponse;
+};
+
+export type RunSessionReloadActionResponse = RunSessionReloadActionResponses[keyof RunSessionReloadActionResponses];
+
+export type RunSessionRestoreActionData = {
+    body?: never;
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}:restore';
+};
+
+export type RunSessionRestoreActionResponses = {
+    /**
+     * Session restore response
+     */
+    200: PostSessionsForkResponse;
+};
+
+export type RunSessionRestoreActionResponse = RunSessionRestoreActionResponses[keyof RunSessionRestoreActionResponses];
+
+export type RunSessionTakeoverActionData = {
+    body?: never;
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}:takeover';
+};
+
+export type RunSessionTakeoverActionResponses = {
+    /**
+     * Session takeover response
+     */
+    200: {
+        code: 0;
+        data: {
+            taken_over: true;
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailedWithDetails | ErrorAuthProvisioningRequired | ErrorAuthTokenMissing | ErrorAuthModelNotResolved | ErrorSessionNotFound | ErrorTurnNotFound | ErrorSessionBusy | ErrorCompactionUnable | ErrorSessionUndoUnavailable | ErrorWireVersionTooLow | ErrorSessionOccupied | ErrorSessionStale | ErrorTurnNotContinuable | ErrorWorktreeStateInvalid;
+};
+
+export type RunSessionTakeoverActionResponse = RunSessionTakeoverActionResponses[keyof RunSessionTakeoverActionResponses];
+
+export type RunSessionUndoActionData = {
+    body: {
+        agent_id?: string;
+        turn_id: string;
+    };
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}:undo';
+};
+
+export type RunSessionUndoActionResponses = {
+    /**
+     * Session undo response
+     */
+    200: {
+        code: 0;
+        data: {
+            removed_turn_ids: Array<string>;
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailedWithDetails | ErrorAuthProvisioningRequired | ErrorAuthTokenMissing | ErrorAuthModelNotResolved | ErrorSessionNotFound | ErrorTurnNotFound | ErrorSessionBusy | ErrorCompactionUnable | {
+        code: 40911;
+        data: {
+            reason: 'empty' | 'compaction_boundary' | 'insufficient';
+            requested_count: number;
+            /**
+             * @deprecated
+             */
+            requestedCount: number;
+            undoable_count: number;
+            /**
+             * @deprecated
+             */
+            undoableCount: number;
+        } | null;
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorWireVersionTooLow | ErrorSessionOccupied | ErrorSessionStale | ErrorTurnNotContinuable | ErrorWorktreeStateInvalid;
+};
+
+export type RunSessionUndoActionResponse = RunSessionUndoActionResponses[keyof RunSessionUndoActionResponses];
+
+export type RunSessionWaitActionData = {
+    body?: {
+        timeout_ms?: number;
+    };
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}:wait';
+};
+
+export type RunSessionWaitActionResponses = {
+    /**
+     * Session wait response
+     */
+    200: {
+        code: 0;
+        data: {
+            pending_interactions: GetSessionsInteractionsResponseOkItems;
+            session: Session;
+            timed_out: boolean;
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailedWithDetails | ErrorAuthProvisioningRequired | ErrorAuthTokenMissing | ErrorAuthModelNotResolved | ErrorSessionNotFound | ErrorTurnNotFound | ErrorSessionBusy | ErrorCompactionUnable | ErrorSessionUndoUnavailable | ErrorWireVersionTooLow | ErrorSessionOccupied | ErrorSessionStale | ErrorTurnNotContinuable | ErrorWorktreeStateInvalid;
+};
+
+export type RunSessionWaitActionResponse = RunSessionWaitActionResponses[keyof RunSessionWaitActionResponses];
+
 export type FsActionData = {
     body: {
+        allow_external_symlinks?: boolean;
+        allow_ignored_globs?: Array<string>;
         depth?: number;
         exclude_globs?: Array<string>;
         follow_gitignore?: boolean;
@@ -2424,8 +4645,9 @@ export type FsActionData = {
         limit?: number;
         path?: string;
         show_hidden?: boolean;
-        sort?: 'type_first' | 'name_asc' | 'name_desc' | 'mtime_desc' | 'size_desc';
+        sort?: PostSessionsRequestSort;
     } | {
+        allow_external_symlinks?: boolean;
         encoding?: 'auto' | 'utf-8' | 'base64';
         length?: number;
         offset?: number;
@@ -2438,10 +4660,8 @@ export type FsActionData = {
         limit?: number;
         paths: Array<string>;
         show_hidden?: boolean;
-        sort?: 'type_first' | 'name_asc' | 'name_desc' | 'mtime_desc' | 'size_desc';
-    } | {
-        path: string;
-    } | {
+        sort?: PostSessionsRequestSort;
+    } | PostWorktreesLookupRequest | {
         paths: Array<string>;
     } | {
         path: string;
@@ -2464,17 +4684,19 @@ export type FsActionData = {
         pattern: string;
         regex?: boolean;
     } | {
+        include_pull_request?: boolean;
+        include_untracked?: boolean;
         paths?: Array<string>;
+        root?: string;
     } | {
         path: string;
+        root?: string;
     } | {
         line?: number;
         path: string;
     } | {
-        app_id: 'finder' | 'cursor' | 'vscode' | 'iterm' | 'terminal';
+        app_id: GetMetaResponseOpenInApp;
         line?: number;
-        path: string;
-    } | {
         path: string;
     };
     path: {
@@ -2492,42 +4714,13 @@ export type FsActionResponses = {
     200: {
         code: number;
         data: {
-            children_by_path?: {
-                [key: string]: Array<{
-                    child_count?: number;
-                    etag?: string;
-                    git_status?: 'clean' | 'modified' | 'added' | 'deleted' | 'renamed' | 'untracked' | 'ignored' | 'conflicted';
-                    is_binary?: boolean;
-                    is_symlink_to?: string;
-                    kind: 'file' | 'directory' | 'symlink';
-                    language_id?: string;
-                    mime?: string;
-                    modified_at: unknown;
-                    name: string;
-                    path: string;
-                    size?: number;
-                }>;
-            };
-            items: Array<{
-                child_count?: number;
-                etag?: string;
-                git_status?: 'clean' | 'modified' | 'added' | 'deleted' | 'renamed' | 'untracked' | 'ignored' | 'conflicted';
-                is_binary?: boolean;
-                is_symlink_to?: string;
-                kind: 'file' | 'directory' | 'symlink';
-                language_id?: string;
-                mime?: string;
-                modified_at: unknown;
-                name: string;
-                path: string;
-                size?: number;
-            }>;
+            children_by_path?: PostSessionsResponseChildrenByPath;
+            items: PostSessionsResponseItems;
             truncated: boolean;
         } | null;
         details?: unknown;
         msg: string;
         request_id: string;
-        stack?: string;
     } | {
         code: number;
         data: {
@@ -2545,118 +4738,35 @@ export type FsActionResponses = {
         details?: unknown;
         msg: string;
         request_id: string;
-        stack?: string;
     } | {
         code: number;
         data: {
-            partial_errors?: {
-                [key: string]: {
-                    code: number;
-                    msg: string;
-                };
-            };
-            results: {
-                [key: string]: Array<{
-                    child_count?: number;
-                    etag?: string;
-                    git_status?: 'clean' | 'modified' | 'added' | 'deleted' | 'renamed' | 'untracked' | 'ignored' | 'conflicted';
-                    is_binary?: boolean;
-                    is_symlink_to?: string;
-                    kind: 'file' | 'directory' | 'symlink';
-                    language_id?: string;
-                    mime?: string;
-                    modified_at: unknown;
-                    name: string;
-                    path: string;
-                    size?: number;
-                }>;
-            };
+            partial_errors?: PostWorktreesInspectResponseOkErrors;
+            results: PostSessionsResponseChildrenByPath;
             truncated_paths?: Array<string>;
         } | null;
         details?: unknown;
         msg: string;
         request_id: string;
-        stack?: string;
-    } | {
-        code: number;
-        data: {
-            child_count?: number;
-            etag?: string;
-            git_status?: 'clean' | 'modified' | 'added' | 'deleted' | 'renamed' | 'untracked' | 'ignored' | 'conflicted';
-            is_binary?: boolean;
-            is_symlink_to?: string;
-            kind: 'file' | 'directory' | 'symlink';
-            language_id?: string;
-            mime?: string;
-            modified_at: unknown;
-            name: string;
-            path: string;
-            size?: number;
-        } | null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-        stack?: string;
-    } | {
+    } | PostSessionsResponse | {
         code: number;
         data: {
             entries: {
-                [key: string]: {
-                    child_count?: number;
-                    etag?: string;
-                    git_status?: 'clean' | 'modified' | 'added' | 'deleted' | 'renamed' | 'untracked' | 'ignored' | 'conflicted';
-                    is_binary?: boolean;
-                    is_symlink_to?: string;
-                    kind: 'file' | 'directory' | 'symlink';
-                    language_id?: string;
-                    mime?: string;
-                    modified_at: unknown;
-                    name: string;
-                    path: string;
-                    size?: number;
-                } | null;
+                [key: string]: PostSessionsResponseEntriesValue;
             };
         } | null;
         details?: unknown;
         msg: string;
         request_id: string;
-        stack?: string;
     } | {
         code: number;
         data: {
-            child_count?: number;
-            etag?: string;
-            git_status?: 'clean' | 'modified' | 'added' | 'deleted' | 'renamed' | 'untracked' | 'ignored' | 'conflicted';
-            is_binary?: boolean;
-            is_symlink_to?: string;
-            kind: 'file' | 'directory' | 'symlink';
-            language_id?: string;
-            mime?: string;
-            modified_at: unknown;
-            name: string;
-            path: string;
-            size?: number;
-        } | null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-        stack?: string;
-    } | {
-        code: number;
-        data: {
-            items: Array<{
-                kind: 'file' | 'directory' | 'symlink';
-                match_positions: Array<number>;
-                name: string;
-                path: string;
-                score: number;
-            }>;
+            items: PostSessionsResponseItems2;
             truncated: boolean;
         } | null;
         details?: unknown;
         msg: string;
         request_id: string;
-        stack?: string;
     } | {
         code: number;
         data: {
@@ -2677,7 +4787,6 @@ export type FsActionResponses = {
         details?: unknown;
         msg: string;
         request_id: string;
-        stack?: string;
     } | {
         code: number;
         data: {
@@ -2686,19 +4795,24 @@ export type FsActionResponses = {
             behind: number;
             branch: string;
             deletions: number;
+            detached?: boolean;
             entries: {
-                [key: string]: 'clean' | 'modified' | 'added' | 'deleted' | 'renamed' | 'untracked' | 'ignored' | 'conflicted';
+                [key: string]: PostSessionsResponseEntriesValue2;
             };
+            head?: string;
+            pull_request_error?: string;
+            pull_request_status?: 'found' | 'none' | 'unavailable' | 'failed';
             pullRequest: {
                 number: number;
                 state: 'open' | 'merged' | 'closed' | 'draft';
                 url: string;
             } | null;
+            stats_error?: string;
+            upstream?: string;
         } | null;
         details?: unknown;
         msg: string;
         request_id: string;
-        stack?: string;
     } | {
         code: number;
         data: {
@@ -2709,26 +4823,7 @@ export type FsActionResponses = {
         details?: unknown;
         msg: string;
         request_id: string;
-        stack?: string;
-    } | {
-        code: number;
-        data: {
-            opened: true;
-        } | null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-        stack?: string;
-    } | {
-        code: number;
-        data: {
-            opened: true;
-        } | null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-        stack?: string;
-    } | {
+    } | PostSessionsResponse2 | {
         code: number;
         data: {
             revealed: true;
@@ -2736,142 +4831,52 @@ export type FsActionResponses = {
         details?: unknown;
         msg: string;
         request_id: string;
-        stack?: string;
     };
 };
 
 export type FsActionResponse = FsActionResponses[keyof FsActionResponses];
 
-export type GetApiV1SessionsBySessionIdApprovalsData = {
+export type RunAgentCloseActionData = {
     body?: never;
     path: {
         session_id: string;
-    };
-    query: {
-        status: 'pending';
-    };
-    url: '/api/v1/sessions/{session_id}/approvals';
-};
-
-export type GetApiV1SessionsBySessionIdApprovalsResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            items: Array<{
-                action: string;
-                approval_id: string;
-                created_at: unknown;
-                expires_at: unknown;
-                session_id: string;
-                tool_call_id: string;
-                tool_input_display: unknown;
-                tool_name: string;
-                turn_id?: number;
-            }>;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type GetApiV1SessionsBySessionIdApprovalsResponse = GetApiV1SessionsBySessionIdApprovalsResponses[keyof GetApiV1SessionsBySessionIdApprovalsResponses];
-
-export type PostApiV1SessionsBySessionIdApprovalsByApprovalIdData = {
-    body: {
-        decision: 'approved' | 'rejected' | 'cancelled';
-        feedback?: string;
-        scope?: 'session';
-        selected_label?: string;
-    };
-    path: {
-        session_id: string;
-        approval_id: string;
+        agent_id: string;
     };
     query?: never;
-    url: '/api/v1/sessions/{session_id}/approvals/{approval_id}';
+    url: '/api/v1/sessions/{session_id}/agents/{agent_id}:close';
 };
 
-export type PostApiV1SessionsBySessionIdApprovalsByApprovalIdResponses = {
+export type RunAgentCloseActionResponses = {
     /**
      * Default Response
      */
     200: {
         code: 0;
         data: {
-            resolved: true;
-            resolved_at: unknown;
+            closed: true;
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40404;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40902;
-        data: {
-            resolved: false;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorValidationFailedWithDetails | ErrorSessionNotFound | ErrorWireVersionTooLow | ErrorSessionOccupied | ErrorSessionStale | ErrorAgentNotClosable;
 };
 
-export type PostApiV1SessionsBySessionIdApprovalsByApprovalIdResponse = PostApiV1SessionsBySessionIdApprovalsByApprovalIdResponses[keyof PostApiV1SessionsBySessionIdApprovalsByApprovalIdResponses];
+export type RunAgentCloseActionResponse = RunAgentCloseActionResponses[keyof RunAgentCloseActionResponses];
 
-export type GetApiV1SessionsBySessionIdChildrenData = {
+export type GetApiV1SessionsBySessionIdAgentsByAgentIdTurnsData = {
     body?: never;
     path: {
         session_id: string;
+        agent_id: string;
     };
-    query: {
-        before_id?: string;
-        after_id?: string;
+    query?: {
+        before_ordinal?: number;
         page_size?: number;
-        busy: boolean;
     };
-    url: '/api/v1/sessions/{session_id}/children';
+    url: '/api/v1/sessions/{session_id}/agents/{agent_id}/turns';
 };
 
-export type GetApiV1SessionsBySessionIdChildrenResponses = {
+export type GetApiV1SessionsBySessionIdAgentsByAgentIdTurnsResponses = {
     /**
      * Default Response
      */
@@ -2879,190 +4884,386 @@ export type GetApiV1SessionsBySessionIdChildrenResponses = {
         code: 0;
         data: {
             has_more: boolean;
-            items: Array<{
-                agent_config: {
-                    goal_control?: 'pause' | 'resume' | 'cancel';
-                    goal_objective?: string;
-                    mcp_servers?: Array<string>;
-                    model: string;
-                    permission_mode?: 'manual' | 'yolo' | 'auto';
-                    plan_mode?: boolean;
-                    swarm_mode?: boolean;
-                    system_prompt?: string;
-                    thinking?: string;
-                    tools?: Array<string>;
-                    tower_base?: string;
-                    tower_mode?: boolean;
-                };
-                archived?: boolean;
-                archived_at?: unknown;
-                busy: boolean;
-                created_at: unknown;
-                current_prompt_id?: string;
-                id: string;
-                last_prompt?: string;
-                last_seq: number;
-                last_turn_reason?: 'completed' | 'cancelled' | 'failed';
-                main_turn_active?: boolean;
-                message_count: number;
-                metadata: {
-                    cwd: string;
-                    [key: string]: unknown;
-                };
-                pending_interaction?: 'none' | 'approval' | 'question';
-                permission_rules: Array<{
+            turns: Array<{
+                continuation?: 'turn' | 'background' | 'none';
+                duration_ms?: number;
+                end_reason?: 'user_cancelled' | 'aborted' | 'max_steps' | 'error' | 'filtered' | 'blocked';
+                ended_at?: unknown;
+                error?: GetSessionsAgentsTurnsResponseOkTurnError;
+                items: Array<{
+                    attachments: Array<{
+                        file_id?: string;
+                        kind: 'image' | 'video' | 'audio' | 'file';
+                        media_type?: string;
+                        name?: string;
+                        ordinal: number;
+                        size?: number;
+                        url?: string;
+                    }>;
                     created_at: unknown;
-                    created_by: 'user' | 'agent';
-                    decision: 'approved';
-                    id: string;
-                    matcher?: {
-                        kind: 'command_prefix' | 'path_glob' | 'exact_input' | 'always';
-                        value?: string;
+                    debug?: GetSessionsAgentsTurnsResponseOkTurnItemUserMessageDebug;
+                    item_id: string;
+                    metadata?: {
+                        [key: string]: unknown;
                     };
-                    tool_name: string;
+                    origin: {
+                        kind: 'user';
+                    } | {
+                        args?: string;
+                        kind: 'skill';
+                        name: string;
+                        path?: string;
+                    } | {
+                        args?: string;
+                        command: string;
+                        kind: 'plugin_command';
+                        plugin_id: string;
+                    } | {
+                        coalesced_count: number;
+                        job_id: string;
+                        kind: 'cron';
+                        recurring: boolean;
+                        schedule: string;
+                        stale: boolean;
+                    } | {
+                        hook_event: string;
+                        kind: 'hook';
+                    } | {
+                        kind: 'goal';
+                    } | {
+                        kind: 'retry';
+                    } | {
+                        kind: 'system';
+                    };
+                    outcome?: 'completed' | 'interrupted' | 'failed';
+                    placement: 'opener' | 'steer';
+                    prompt_ids: Array<string>;
+                    skills: Array<{
+                        args?: string;
+                        name: string;
+                        path?: string;
+                    }>;
+                    status: 'running' | 'ended';
+                    step_index?: number;
+                    text: string;
+                    type: 'user_message';
+                } | {
+                    created_at: unknown;
+                    debug?: GetSessionsAgentsTurnsResponseOkTurnItemUserMessageDebug;
+                    item_id: string;
+                    outcome?: 'completed' | 'interrupted' | 'failed';
+                    status: 'running' | 'ended';
+                    step_index?: number;
+                    text: string;
+                    type: 'assistant_message';
+                } | {
+                    created_at: unknown;
+                    debug?: GetSessionsAgentsTurnsResponseOkTurnItemUserMessageDebug;
+                    duration_ms?: number;
+                    item_id: string;
+                    outcome?: 'completed' | 'interrupted' | 'failed';
+                    started_at: unknown;
+                    status: 'running' | 'ended';
+                    step_index?: number;
+                    text: string;
+                    type: 'reasoning';
+                } | {
+                    agent_refs?: Array<{
+                        agent_id: string;
+                        role: 'child' | 'member';
+                        swarm_index?: number;
+                        task_id?: string;
+                    }>;
+                    created_at: unknown;
+                    debug?: GetSessionsAgentsTurnsResponseOkTurnItemUserMessageDebug;
+                    display?: unknown;
+                    ended_at?: unknown;
+                    error?: string;
+                    fields?: {
+                        [key: string]: unknown;
+                    };
+                    input?: unknown;
+                    input_text?: string;
+                    interaction_id?: string;
+                    item_id: string;
+                    media?: Array<{
+                        file_id?: string;
+                        kind: 'image' | 'video' | 'audio';
+                        media_type?: string;
+                        url?: string;
+                    }>;
+                    name: string;
+                    note?: string;
+                    outcome?: 'completed' | 'interrupted' | 'failed';
+                    output?: string;
+                    stage?: 'input' | 'awaiting_approval' | 'executing';
+                    started_at: unknown;
+                    status: 'running' | 'ended';
+                    step_index?: number;
+                    task_id?: string;
+                    type: 'tool_call';
+                } | {
+                    agent_id?: string;
+                    answer?: {
+                        answers: {
+                            [key: string]: string | true;
+                        };
+                        note?: string;
+                    };
+                    body: string;
+                    created_at: unknown;
+                    debug?: GetSessionsAgentsTurnsResponseOkTurnItemUserMessageDebug;
+                    item_id: string;
+                    notification_id: string;
+                    notification_type: string;
+                    outcome?: 'completed' | 'interrupted' | 'failed';
+                    output?: {
+                        bytes?: number;
+                        file?: string;
+                        preview?: string;
+                        truncated?: boolean;
+                    };
+                    severity: 'info' | 'warning' | 'error';
+                    source: {
+                        id: string;
+                        kind: string;
+                    };
+                    status: 'running' | 'ended';
+                    step_index?: number;
+                    task_id?: string;
+                    title: string;
+                    type: 'notification';
+                } | {
+                    compacted_count?: number;
+                    created_at: unknown;
+                    debug?: GetSessionsAgentsTurnsResponseOkTurnItemUserMessageDebug;
+                    error?: GetSessionsAgentsTurnsResponseOkTurnError;
+                    instruction?: string;
+                    item_id: string;
+                    kind: 'compaction';
+                    outcome?: 'completed' | 'interrupted' | 'failed';
+                    status: 'running' | 'ended';
+                    step_index?: number;
+                    summary?: string;
+                    tokens_after?: number;
+                    tokens_before?: number;
+                    trigger: 'manual' | 'auto';
+                    type: 'system';
+                } | {
+                    created_at: unknown;
+                    debug?: GetSessionsAgentsTurnsResponseOkTurnItemUserMessageDebug;
+                    forked_from: GetSessionsAgentsTurnsResponseOkTurnItemSystemForkedFrom;
+                    item_id: string;
+                    kind: 'fork_boundary';
+                    outcome?: 'completed' | 'interrupted' | 'failed';
+                    source: 'btw' | 'fork';
+                    status: 'running' | 'ended';
+                    step_index?: number;
+                    type: 'system';
                 }>;
-                title: string;
-                updated_at: unknown;
-                usage: {
-                    cache_creation_tokens: number;
-                    cache_read_tokens: number;
-                    context_limit?: number;
-                    context_tokens: number;
-                    input_tokens: number;
-                    output_tokens: number;
-                    total_cost_usd?: number;
-                    turn_count?: number;
+                kind: 'agent' | 'system';
+                ordinal: number;
+                outcome?: 'completed' | 'interrupted' | 'failed';
+                retry?: {
+                    attempt: number;
+                    delay_ms: number;
+                    error: {
+                        message: string;
+                        name: string;
+                        status_code?: number;
+                    };
+                    max_attempts: number;
+                    next_attempt: number;
                 };
-                workspace_id: string;
+                started_at: unknown;
+                status: 'running' | 'ended';
+                steps: Array<{
+                    ended_at?: unknown;
+                    finish_reason?: string;
+                    index: number;
+                    outcome: 'completed' | 'interrupted' | 'failed';
+                    started_at: unknown;
+                    usage?: GetSessionsAgentsTurnsResponseOkTurnUsage;
+                }>;
+                turn_id: string;
+                turn_number?: number;
+                usage?: GetSessionsAgentsTurnsResponseOkTurnUsage;
             }>;
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorValidationFailedWithDetails | ErrorSessionNotFound | ErrorWireVersionTooLow | ErrorSessionOccupied | ErrorSessionStale;
 };
 
-export type GetApiV1SessionsBySessionIdChildrenResponse = GetApiV1SessionsBySessionIdChildrenResponses[keyof GetApiV1SessionsBySessionIdChildrenResponses];
+export type GetApiV1SessionsBySessionIdAgentsByAgentIdTurnsResponse = GetApiV1SessionsBySessionIdAgentsByAgentIdTurnsResponses[keyof GetApiV1SessionsBySessionIdAgentsByAgentIdTurnsResponses];
 
-export type PostApiV1SessionsBySessionIdChildrenData = {
-    body: {
-        metadata?: {
-            [key: string]: unknown;
-        };
-        title?: string;
-    };
+export type GetApiV1SessionsBySessionIdContextItemsData = {
+    body?: never;
     path: {
         session_id: string;
     };
-    query?: never;
-    url: '/api/v1/sessions/{session_id}/children';
+    query?: {
+        agent_id?: string;
+        role?: string | Array<string>;
+        offset?: number;
+        limit?: number;
+    };
+    url: '/api/v1/sessions/{session_id}/context/items';
 };
 
-export type PostApiV1SessionsBySessionIdChildrenResponses = {
+export type GetApiV1SessionsBySessionIdContextItemsResponses = {
     /**
      * Default Response
      */
     200: {
         code: 0;
         data: {
-            agent_config: {
-                goal_control?: 'pause' | 'resume' | 'cancel';
-                goal_objective?: string;
-                mcp_servers?: Array<string>;
-                model: string;
-                permission_mode?: 'manual' | 'yolo' | 'auto';
-                plan_mode?: boolean;
-                swarm_mode?: boolean;
-                system_prompt?: string;
-                thinking?: string;
-                tools?: Array<string>;
-                tower_base?: string;
-                tower_mode?: boolean;
-            };
-            archived?: boolean;
-            archived_at?: unknown;
-            busy: boolean;
-            created_at: unknown;
-            current_prompt_id?: string;
+            has_more: boolean;
+            items: GetSessionsContextItemsResponseOkTools;
+            summary: GetSessionsContextSummaryResponseOk;
+            tools: GetSessionsContextItemsResponseOkTools;
+            total: number;
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailedWithDetails | ErrorSessionNotFound | ErrorWireVersionTooLow | ErrorSessionOccupied | ErrorSessionStale;
+};
+
+export type GetApiV1SessionsBySessionIdContextItemsResponse = GetApiV1SessionsBySessionIdContextItemsResponses[keyof GetApiV1SessionsBySessionIdContextItemsResponses];
+
+export type GetApiV1SessionsBySessionIdContextItemsByItemIdData = {
+    body?: never;
+    path: {
+        session_id: string;
+        item_id: string;
+    };
+    query?: {
+        agent_id?: string;
+    };
+    url: '/api/v1/sessions/{session_id}/context/items/{item_id}';
+};
+
+export type GetApiV1SessionsBySessionIdContextItemsByItemIdResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: {
+            has_media: boolean;
             id: string;
-            last_prompt?: string;
-            last_seq: number;
-            last_turn_reason?: 'completed' | 'cancelled' | 'failed';
-            main_turn_active?: boolean;
-            message_count: number;
-            metadata: {
-                cwd: string;
-                [key: string]: unknown;
-            };
-            pending_interaction?: 'none' | 'approval' | 'question';
-            permission_rules: Array<{
-                created_at: unknown;
-                created_by: 'user' | 'agent';
-                decision: 'approved';
-                id: string;
-                matcher?: {
-                    kind: 'command_prefix' | 'path_glob' | 'exact_input' | 'always';
-                    value?: string;
-                };
-                tool_name: string;
+            name?: string;
+            parts: Array<{
+                data?: unknown;
+                kind: 'text' | 'think' | 'definition' | 'function' | 'media';
+                name?: string;
+                text?: string;
+                tokens?: number;
             }>;
-            title: string;
-            updated_at: unknown;
-            usage: {
-                cache_creation_tokens: number;
-                cache_read_tokens: number;
-                context_limit?: number;
-                context_tokens: number;
-                input_tokens: number;
-                output_tokens: number;
-                total_cost_usd?: number;
-                turn_count?: number;
-            };
+            raw: unknown;
+            role: string;
+            segment?: 'thinking' | 'reply' | 'tool_call';
+            sequence?: number;
+            tokens: number;
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailedWithDetails | ErrorSessionNotFound | ErrorMessageNotFound | ErrorWireVersionTooLow | ErrorSessionOccupied | ErrorSessionStale;
+};
+
+export type GetApiV1SessionsBySessionIdContextItemsByItemIdResponse = GetApiV1SessionsBySessionIdContextItemsByItemIdResponses[keyof GetApiV1SessionsBySessionIdContextItemsByItemIdResponses];
+
+export type GetApiV1SessionsBySessionIdContextSummaryData = {
+    body?: never;
+    path: {
+        session_id: string;
+    };
+    query?: {
+        agent_id?: string;
+    };
+    url: '/api/v1/sessions/{session_id}/context/summary';
+};
+
+export type GetApiV1SessionsBySessionIdContextSummaryResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: GetSessionsContextSummaryResponseOk;
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailedWithDetails | ErrorSessionNotFound | ErrorWireVersionTooLow | ErrorSessionOccupied | ErrorSessionStale;
+};
+
+export type GetApiV1SessionsBySessionIdContextSummaryResponse = GetApiV1SessionsBySessionIdContextSummaryResponses[keyof GetApiV1SessionsBySessionIdContextSummaryResponses];
+
+export type GetApiV1SessionsBySessionIdEnvironmentData = {
+    body?: never;
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/environment';
+};
+
+export type GetApiV1SessionsBySessionIdEnvironmentResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: {
+            /**
+             * @deprecated
+             */
+            cwd?: string;
+            environment_cwd?: string;
+            environment_id: string;
             workspace_id: string;
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40901;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorSessionNotFound | ErrorWireVersionTooLow;
 };
 
-export type PostApiV1SessionsBySessionIdChildrenResponse = PostApiV1SessionsBySessionIdChildrenResponses[keyof PostApiV1SessionsBySessionIdChildrenResponses];
+export type GetApiV1SessionsBySessionIdEnvironmentResponse = GetApiV1SessionsBySessionIdEnvironmentResponses[keyof GetApiV1SessionsBySessionIdEnvironmentResponses];
+
+export type GetApiV1SessionsBySessionIdEnvironmentsData = {
+    body?: never;
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/environments';
+};
+
+export type GetApiV1SessionsBySessionIdEnvironmentsResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: {
+            environments: Array<{
+                connect_error?: string;
+                environment_id: string;
+                status: 'pending' | 'connecting' | 'ready' | 'disconnected' | 'disposed';
+                type: 'local' | 'ssh' | 'docker' | 'command';
+            }>;
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorSessionNotFound | ErrorWorkspaceNotFound | ErrorWireVersionTooLow;
+};
+
+export type GetApiV1SessionsBySessionIdEnvironmentsResponse = GetApiV1SessionsBySessionIdEnvironmentsResponses[keyof GetApiV1SessionsBySessionIdEnvironmentsResponses];
 
 export type PostApiV1SessionsBySessionIdExportData = {
     body: {
@@ -3080,14 +5281,7 @@ export type PostApiV1SessionsBySessionIdExportResponses = {
     /**
      * Session export archive or JSON error envelope
      */
-    200: {
-        code: number;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-        stack?: string;
-    };
+    200: PostSessionsExportResponse;
 };
 
 export type PostApiV1SessionsBySessionIdExportResponse = PostApiV1SessionsBySessionIdExportResponses[keyof PostApiV1SessionsBySessionIdExportResponses];
@@ -3098,7 +5292,7 @@ export type GetApiV1SessionsBySessionIdFileHistoryChangesData = {
         session_id: string;
     };
     query: {
-        turn_id: number;
+        turn_number: number;
     };
     url: '/api/v1/sessions/{session_id}/file-history/changes';
 };
@@ -3123,13 +5317,7 @@ export type GetApiV1SessionsBySessionIdFileHistoryChangesResponses = {
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorSessionNotFound | ErrorWireVersionTooLow;
 };
 
 export type GetApiV1SessionsBySessionIdFileHistoryChangesResponse = GetApiV1SessionsBySessionIdFileHistoryChangesResponses[keyof GetApiV1SessionsBySessionIdFileHistoryChangesResponses];
@@ -3140,7 +5328,7 @@ export type GetApiV1SessionsBySessionIdFileHistoryContentData = {
         session_id: string;
     };
     query: {
-        turn_id: number;
+        turn_number: number;
         path: string;
         phase?: 'start' | 'end';
     };
@@ -3163,13 +5351,7 @@ export type GetApiV1SessionsBySessionIdFileHistoryContentResponses = {
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorSessionNotFound | ErrorWireVersionTooLow;
 };
 
 export type GetApiV1SessionsBySessionIdFileHistoryContentResponse = GetApiV1SessionsBySessionIdFileHistoryContentResponses[keyof GetApiV1SessionsBySessionIdFileHistoryContentResponses];
@@ -3181,10 +5363,39 @@ export type DownloadFileData = {
         '*': string;
     };
     query?: {
-        runtime_id?: string;
+        allow_external_symlinks?: 'true' | 'false';
     };
     url: '/api/v1/sessions/{session_id}/fs/{*}';
 };
+
+export type DownloadFileErrors = {
+    /**
+     * File download failed
+     */
+    400: PostSessionsExportResponse;
+    /**
+     * File download failed
+     */
+    403: PostSessionsExportResponse;
+    /**
+     * File download failed
+     */
+    404: PostSessionsExportResponse;
+    /**
+     * File download failed
+     */
+    409: PostSessionsExportResponse;
+    /**
+     * File download failed
+     */
+    413: PostSessionsExportResponse;
+    /**
+     * File download failed
+     */
+    500: PostSessionsExportResponse;
+};
+
+export type DownloadFileError = DownloadFileErrors[keyof DownloadFileErrors];
 
 export type DownloadFileResponses = {
     /**
@@ -3199,65 +5410,87 @@ export type DownloadFileResponses = {
 
 export type DownloadFileResponse = DownloadFileResponses[keyof DownloadFileResponses];
 
-export type GetApiV1SessionsBySessionIdGoalData = {
+export type ListSessionInteractionsData = {
     body?: never;
     path: {
         session_id: string;
     };
     query?: never;
-    url: '/api/v1/sessions/{session_id}/goal';
+    url: '/api/v1/sessions/{session_id}/interactions';
 };
 
-export type GetApiV1SessionsBySessionIdGoalResponses = {
+export type ListSessionInteractionsResponses = {
     /**
      * Default Response
      */
     200: {
         code: 0;
         data: {
-            budget: {
-                overBudget: boolean;
-                remainingTokens: number | null;
-                remainingTurns: number | null;
-                remainingWallClockMs: number | null;
-                tokenBudget: number | null;
-                tokenBudgetReached: boolean;
-                turnBudget: number | null;
-                turnBudgetReached: boolean;
-                wallClockBudgetMs: number | null;
-                wallClockBudgetReached: boolean;
-            };
-            completionCriterion?: string;
-            goalId: string;
-            objective: string;
-            status: 'active' | 'paused' | 'blocked' | 'complete';
-            terminalReason?: string;
-            tokensUsed: number;
-            turnsUsed: number;
-            wallClockMs: number;
-        } | null;
+            items: GetSessionsInteractionsResponseOkItems;
+        };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorValidationFailedWithDetails | ErrorSessionNotFound;
 };
 
-export type GetApiV1SessionsBySessionIdGoalResponse = GetApiV1SessionsBySessionIdGoalResponses[keyof GetApiV1SessionsBySessionIdGoalResponses];
+export type ListSessionInteractionsResponse = ListSessionInteractionsResponses[keyof ListSessionInteractionsResponses];
+
+export type PostApiV1SessionsBySessionIdInteractionsByInteractionIdData = {
+    body: {
+        decision: 'approved' | 'rejected' | 'cancelled';
+        feedback?: string;
+        kind: 'approval';
+        scope?: 'session';
+        selected_label?: string;
+    } | {
+        answers?: {
+            [key: string]: {
+                kind: 'single';
+                option_id: string;
+            } | {
+                kind: 'multi';
+                option_ids: Array<string>;
+            } | {
+                kind: 'other';
+                text: string;
+            } | {
+                kind: 'multi_with_other';
+                option_ids: Array<string>;
+                other_text: string;
+            } | {
+                kind: 'skipped';
+            };
+        };
+        dismissed?: true;
+        kind: 'question';
+        method?: 'enter' | 'space' | 'number_key' | 'click';
+    };
+    path: {
+        session_id: string;
+        interaction_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/interactions/{interaction_id}';
+};
+
+export type PostApiV1SessionsBySessionIdInteractionsByInteractionIdResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: {
+            ended_at: unknown;
+            outcome: 'approved' | 'rejected' | 'cancelled' | 'answered' | 'dismissed';
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailedWithDetails | ErrorSessionNotFound | ErrorInteractionNotFound | ErrorInteractionEnded | ErrorWireVersionTooLow;
+};
+
+export type PostApiV1SessionsBySessionIdInteractionsByInteractionIdResponse = PostApiV1SessionsBySessionIdInteractionsByInteractionIdResponses[keyof PostApiV1SessionsBySessionIdInteractionsByInteractionIdResponses];
 
 export type GetApiV1SessionsBySessionIdMediaByFileIdData = {
     body?: never;
@@ -3278,374 +5511,21 @@ export type GetApiV1SessionsBySessionIdMediaByFileIdResponses = {
 
 export type GetApiV1SessionsBySessionIdMediaByFileIdResponse = GetApiV1SessionsBySessionIdMediaByFileIdResponses[keyof GetApiV1SessionsBySessionIdMediaByFileIdResponses];
 
-export type GetApiV1SessionsBySessionIdMessagesData = {
-    body?: never;
-    path: {
-        session_id: string;
-    };
-    query?: {
-        before_id?: string;
-        after_id?: string;
-        page_size?: number;
-        role?: 'user' | 'assistant' | 'tool' | 'system';
-    };
-    url: '/api/v1/sessions/{session_id}/messages';
-};
-
-export type GetApiV1SessionsBySessionIdMessagesResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            has_more: boolean;
-            items: Array<{
-                content: Array<{
-                    text: string;
-                    type: 'text';
-                } | {
-                    input: unknown;
-                    tool_call_id: string;
-                    tool_name: string;
-                    type: 'tool_use';
-                } | {
-                    is_error?: boolean;
-                    output: unknown;
-                    tool_call_id: string;
-                    type: 'tool_result';
-                } | {
-                    source: {
-                        id?: string;
-                        kind: 'url';
-                        url: string;
-                    } | {
-                        data: string;
-                        kind: 'base64';
-                        media_type: string;
-                    } | {
-                        file_id: string;
-                        kind: 'file';
-                    } | {
-                        file_id: string;
-                        kind: 'session_media';
-                    } | {
-                        kind: 'path';
-                        path: string;
-                    };
-                    type: 'image';
-                } | {
-                    source: {
-                        id?: string;
-                        kind: 'url';
-                        url: string;
-                    } | {
-                        data: string;
-                        kind: 'base64';
-                        media_type: string;
-                    } | {
-                        file_id: string;
-                        kind: 'file';
-                    } | {
-                        file_id: string;
-                        kind: 'session_media';
-                    } | {
-                        kind: 'path';
-                        path: string;
-                    };
-                    type: 'video';
-                } | {
-                    file_id?: string;
-                    media_type?: string;
-                    name?: string;
-                    path?: string;
-                    size?: number;
-                    type: 'file';
-                } | {
-                    signature?: string;
-                    thinking: string;
-                    type: 'thinking';
-                }>;
-                created_at: unknown;
-                id: string;
-                metadata?: {
-                    [key: string]: unknown;
-                };
-                parent_message_id?: string;
-                prompt_id?: string;
-                role: 'user' | 'assistant' | 'tool' | 'system';
-                session_id: string;
-            }>;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type GetApiV1SessionsBySessionIdMessagesResponse = GetApiV1SessionsBySessionIdMessagesResponses[keyof GetApiV1SessionsBySessionIdMessagesResponses];
-
-export type GetApiV1SessionsBySessionIdMessagesByMessageIdData = {
-    body?: never;
-    path: {
-        session_id: string;
-        message_id: string;
-    };
-    query?: never;
-    url: '/api/v1/sessions/{session_id}/messages/{message_id}';
-};
-
-export type GetApiV1SessionsBySessionIdMessagesByMessageIdResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            content: Array<{
-                text: string;
-                type: 'text';
-            } | {
-                input: unknown;
-                tool_call_id: string;
-                tool_name: string;
-                type: 'tool_use';
-            } | {
-                is_error?: boolean;
-                output: unknown;
-                tool_call_id: string;
-                type: 'tool_result';
-            } | {
-                source: {
-                    id?: string;
-                    kind: 'url';
-                    url: string;
-                } | {
-                    data: string;
-                    kind: 'base64';
-                    media_type: string;
-                } | {
-                    file_id: string;
-                    kind: 'file';
-                } | {
-                    file_id: string;
-                    kind: 'session_media';
-                } | {
-                    kind: 'path';
-                    path: string;
-                };
-                type: 'image';
-            } | {
-                source: {
-                    id?: string;
-                    kind: 'url';
-                    url: string;
-                } | {
-                    data: string;
-                    kind: 'base64';
-                    media_type: string;
-                } | {
-                    file_id: string;
-                    kind: 'file';
-                } | {
-                    file_id: string;
-                    kind: 'session_media';
-                } | {
-                    kind: 'path';
-                    path: string;
-                };
-                type: 'video';
-            } | {
-                file_id?: string;
-                media_type?: string;
-                name?: string;
-                path?: string;
-                size?: number;
-                type: 'file';
-            } | {
-                signature?: string;
-                thinking: string;
-                type: 'thinking';
-            }>;
-            created_at: unknown;
-            id: string;
-            metadata?: {
-                [key: string]: unknown;
-            };
-            parent_message_id?: string;
-            prompt_id?: string;
-            role: 'user' | 'assistant' | 'tool' | 'system';
-            session_id: string;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40403;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type GetApiV1SessionsBySessionIdMessagesByMessageIdResponse = GetApiV1SessionsBySessionIdMessagesByMessageIdResponses[keyof GetApiV1SessionsBySessionIdMessagesByMessageIdResponses];
-
-export type GetApiV1SessionsBySessionIdProfileData = {
-    body?: never;
-    path: {
-        session_id: string;
-    };
-    query?: never;
-    url: '/api/v1/sessions/{session_id}/profile';
-};
-
-export type GetApiV1SessionsBySessionIdProfileResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            agent_config: {
-                goal_control?: 'pause' | 'resume' | 'cancel';
-                goal_objective?: string;
-                mcp_servers?: Array<string>;
-                model: string;
-                permission_mode?: 'manual' | 'yolo' | 'auto';
-                plan_mode?: boolean;
-                swarm_mode?: boolean;
-                system_prompt?: string;
-                thinking?: string;
-                tools?: Array<string>;
-                tower_base?: string;
-                tower_mode?: boolean;
-            };
-            archived?: boolean;
-            archived_at?: unknown;
-            busy: boolean;
-            created_at: unknown;
-            current_prompt_id?: string;
-            id: string;
-            last_prompt?: string;
-            last_seq: number;
-            last_turn_reason?: 'completed' | 'cancelled' | 'failed';
-            main_turn_active?: boolean;
-            message_count: number;
-            metadata: {
-                cwd: string;
-                [key: string]: unknown;
-            };
-            pending_interaction?: 'none' | 'approval' | 'question';
-            permission_rules: Array<{
-                created_at: unknown;
-                created_by: 'user' | 'agent';
-                decision: 'approved';
-                id: string;
-                matcher?: {
-                    kind: 'command_prefix' | 'path_glob' | 'exact_input' | 'always';
-                    value?: string;
-                };
-                tool_name: string;
-            }>;
-            title: string;
-            updated_at: unknown;
-            usage: {
-                cache_creation_tokens: number;
-                cache_read_tokens: number;
-                context_limit?: number;
-                context_tokens: number;
-                input_tokens: number;
-                output_tokens: number;
-                total_cost_usd?: number;
-                turn_count?: number;
-            };
-            workspace_id: string;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type GetApiV1SessionsBySessionIdProfileResponse = GetApiV1SessionsBySessionIdProfileResponses[keyof GetApiV1SessionsBySessionIdProfileResponses];
-
 export type PostApiV1SessionsBySessionIdProfileData = {
     body: {
         agent_config?: {
-            goal_control?: 'pause' | 'resume' | 'cancel';
+            goal_control?: 'pause' | 'resume' | 'cancel' | 'edit';
             goal_objective?: string;
-            mcp_servers?: Array<string>;
             model?: string;
             permission_mode?: 'manual' | 'yolo' | 'auto';
             plan_mode?: boolean;
+            profile?: unknown;
             swarm_mode?: boolean;
-            system_prompt?: string;
             thinking?: string;
-            tools?: Array<string>;
             tower_base?: string;
             tower_mode?: boolean;
         };
-        metadata?: {
-            cwd?: string;
-            [key: string]: unknown;
-        };
-        permission_rules?: Array<{
-            created_at: string;
-            created_by: 'user' | 'agent';
-            decision: 'approved';
-            id: string;
-            matcher?: {
-                kind: 'command_prefix' | 'path_glob' | 'exact_input' | 'always';
-                value?: string;
-            };
-            tool_name: string;
-        }>;
+        metadata?: PostSessionsRequestMetadata;
         title?: string;
     };
     path: {
@@ -3662,80 +5542,24 @@ export type PostApiV1SessionsBySessionIdProfileResponses = {
     200: {
         code: 0;
         data: {
-            agent_config: {
-                goal_control?: 'pause' | 'resume' | 'cancel';
-                goal_objective?: string;
-                mcp_servers?: Array<string>;
-                model: string;
+            agent: {
+                compacting: boolean;
+                missing_model?: string;
+                model?: string;
                 permission_mode?: 'manual' | 'yolo' | 'auto';
-                plan_mode?: boolean;
-                swarm_mode?: boolean;
-                system_prompt?: string;
+                plan_mode: boolean;
+                profile_revision?: number;
+                status: 'idle' | 'running' | 'ended';
+                swarm_mode: boolean;
                 thinking?: string;
-                tools?: Array<string>;
-                tower_base?: string;
-                tower_mode?: boolean;
+                tower_mode: boolean;
             };
-            archived?: boolean;
-            archived_at?: unknown;
-            busy: boolean;
-            created_at: unknown;
-            current_prompt_id?: string;
-            id: string;
-            last_prompt?: string;
-            last_seq: number;
-            last_turn_reason?: 'completed' | 'cancelled' | 'failed';
-            main_turn_active?: boolean;
-            message_count: number;
-            metadata: {
-                cwd: string;
-                [key: string]: unknown;
-            };
-            pending_interaction?: 'none' | 'approval' | 'question';
-            permission_rules: Array<{
-                created_at: unknown;
-                created_by: 'user' | 'agent';
-                decision: 'approved';
-                id: string;
-                matcher?: {
-                    kind: 'command_prefix' | 'path_glob' | 'exact_input' | 'always';
-                    value?: string;
-                };
-                tool_name: string;
-            }>;
-            title: string;
-            updated_at: unknown;
-            usage: {
-                cache_creation_tokens: number;
-                cache_read_tokens: number;
-                context_limit?: number;
-                context_tokens: number;
-                input_tokens: number;
-                output_tokens: number;
-                total_cost_usd?: number;
-                turn_count?: number;
-            };
-            workspace_id: string;
+            session: Session;
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorValidationFailedWithDetails | ErrorAuthModelNotResolved | ErrorSessionNotFound | ErrorGoalAlreadyExists | ErrorGoalNotFound | ErrorGoalStatusInvalid | ErrorGoalNotResumable | ErrorGoalObjectiveEmpty | ErrorGoalObjectiveTooLong | ErrorGoalUnsupportedAgent | ErrorWireVersionTooLow | ErrorSessionOccupied | ErrorSessionStale | ErrorTowerModeInvalid;
 };
 
 export type PostApiV1SessionsBySessionIdProfileResponse = PostApiV1SessionsBySessionIdProfileResponses[keyof PostApiV1SessionsBySessionIdProfileResponses];
@@ -3757,248 +5581,27 @@ export type ListPromptsResponses = {
         code: 0;
         data: {
             active: {
-                content: Array<{
-                    text: string;
-                    type: 'text';
-                } | {
-                    input: unknown;
-                    tool_call_id: string;
-                    tool_name: string;
-                    type: 'tool_use';
-                } | {
-                    is_error?: boolean;
-                    output: unknown;
-                    tool_call_id: string;
-                    type: 'tool_result';
-                } | {
-                    source: {
-                        id?: string;
-                        kind: 'url';
-                        url: string;
-                    } | {
-                        data: string;
-                        kind: 'base64';
-                        media_type: string;
-                    } | {
-                        file_id: string;
-                        kind: 'file';
-                    } | {
-                        file_id: string;
-                        kind: 'session_media';
-                    } | {
-                        kind: 'path';
-                        path: string;
-                    };
-                    type: 'image';
-                } | {
-                    source: {
-                        id?: string;
-                        kind: 'url';
-                        url: string;
-                    } | {
-                        data: string;
-                        kind: 'base64';
-                        media_type: string;
-                    } | {
-                        file_id: string;
-                        kind: 'file';
-                    } | {
-                        file_id: string;
-                        kind: 'session_media';
-                    } | {
-                        kind: 'path';
-                        path: string;
-                    };
-                    type: 'video';
-                } | {
-                    file_id?: string;
-                    media_type?: string;
-                    name?: string;
-                    path?: string;
-                    size?: number;
-                    type: 'file';
-                } | {
-                    signature?: string;
-                    thinking: string;
-                    type: 'thinking';
-                }>;
+                content: GetSessionsPromptsResponseOkActiveContent;
                 created_at: unknown;
+                metadata?: {
+                    [key: string]: unknown;
+                };
                 prompt_id: string;
-                status: 'running' | 'queued' | 'blocked';
+                status: 'running' | 'queued' | 'blocked' | 'failed';
                 user_message_id: string;
             } | null;
-            queued: Array<{
-                content: Array<{
-                    text: string;
-                    type: 'text';
-                } | {
-                    input: unknown;
-                    tool_call_id: string;
-                    tool_name: string;
-                    type: 'tool_use';
-                } | {
-                    is_error?: boolean;
-                    output: unknown;
-                    tool_call_id: string;
-                    type: 'tool_result';
-                } | {
-                    source: {
-                        id?: string;
-                        kind: 'url';
-                        url: string;
-                    } | {
-                        data: string;
-                        kind: 'base64';
-                        media_type: string;
-                    } | {
-                        file_id: string;
-                        kind: 'file';
-                    } | {
-                        file_id: string;
-                        kind: 'session_media';
-                    } | {
-                        kind: 'path';
-                        path: string;
-                    };
-                    type: 'image';
-                } | {
-                    source: {
-                        id?: string;
-                        kind: 'url';
-                        url: string;
-                    } | {
-                        data: string;
-                        kind: 'base64';
-                        media_type: string;
-                    } | {
-                        file_id: string;
-                        kind: 'file';
-                    } | {
-                        file_id: string;
-                        kind: 'session_media';
-                    } | {
-                        kind: 'path';
-                        path: string;
-                    };
-                    type: 'video';
-                } | {
-                    file_id?: string;
-                    media_type?: string;
-                    name?: string;
-                    path?: string;
-                    size?: number;
-                    type: 'file';
-                } | {
-                    signature?: string;
-                    thinking: string;
-                    type: 'thinking';
-                }>;
-                created_at: unknown;
-                prompt_id: string;
-                status: 'running' | 'queued' | 'blocked';
-                user_message_id: string;
-            }>;
+            queued: Array<GetSessionsPromptsResponseOkQueuedItem>;
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorSessionNotFound | ErrorWireVersionTooLow;
 };
 
 export type ListPromptsResponse = ListPromptsResponses[keyof ListPromptsResponses];
 
 export type SubmitPromptData = {
-    body: {
-        agent_id?: string;
-        content: Array<{
-            text: string;
-            type: 'text';
-        } | {
-            input: unknown;
-            tool_call_id: string;
-            tool_name: string;
-            type: 'tool_use';
-        } | {
-            is_error?: boolean;
-            output: unknown;
-            tool_call_id: string;
-            type: 'tool_result';
-        } | {
-            source: {
-                id?: string;
-                kind: 'url';
-                url: string;
-            } | {
-                data: string;
-                kind: 'base64';
-                media_type: string;
-            } | {
-                file_id: string;
-                kind: 'file';
-            } | {
-                file_id: string;
-                kind: 'session_media';
-            } | {
-                kind: 'path';
-                path: string;
-            };
-            type: 'image';
-        } | {
-            source: {
-                id?: string;
-                kind: 'url';
-                url: string;
-            } | {
-                data: string;
-                kind: 'base64';
-                media_type: string;
-            } | {
-                file_id: string;
-                kind: 'file';
-            } | {
-                file_id: string;
-                kind: 'session_media';
-            } | {
-                kind: 'path';
-                path: string;
-            };
-            type: 'video';
-        } | {
-            file_id?: string;
-            media_type?: string;
-            name?: string;
-            path?: string;
-            size?: number;
-            type: 'file';
-        } | {
-            signature?: string;
-            thinking: string;
-            type: 'thinking';
-        }>;
-        disabled_tools?: Array<string>;
-        goal_control?: 'pause' | 'resume' | 'cancel';
-        goal_objective?: string;
-        metadata?: {
-            [key: string]: unknown;
-        };
-        model?: string;
-        permission_mode?: 'manual' | 'yolo' | 'auto';
-        plan_mode?: boolean;
-        profile?: string;
-        prompt_id?: string;
-        skills?: Array<{
-            args?: string;
-            name: string;
-        }>;
-        swarm_mode?: boolean;
-        thinking?: string;
-    };
+    body: PostSessionsPromptsRequest;
     path: {
         session_id: string;
     };
@@ -4010,161 +5613,7 @@ export type SubmitPromptResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: {
-            content: Array<{
-                text: string;
-                type: 'text';
-            } | {
-                input: unknown;
-                tool_call_id: string;
-                tool_name: string;
-                type: 'tool_use';
-            } | {
-                is_error?: boolean;
-                output: unknown;
-                tool_call_id: string;
-                type: 'tool_result';
-            } | {
-                source: {
-                    id?: string;
-                    kind: 'url';
-                    url: string;
-                } | {
-                    data: string;
-                    kind: 'base64';
-                    media_type: string;
-                } | {
-                    file_id: string;
-                    kind: 'file';
-                } | {
-                    file_id: string;
-                    kind: 'session_media';
-                } | {
-                    kind: 'path';
-                    path: string;
-                };
-                type: 'image';
-            } | {
-                source: {
-                    id?: string;
-                    kind: 'url';
-                    url: string;
-                } | {
-                    data: string;
-                    kind: 'base64';
-                    media_type: string;
-                } | {
-                    file_id: string;
-                    kind: 'file';
-                } | {
-                    file_id: string;
-                    kind: 'session_media';
-                } | {
-                    kind: 'path';
-                    path: string;
-                };
-                type: 'video';
-            } | {
-                file_id?: string;
-                media_type?: string;
-                name?: string;
-                path?: string;
-                size?: number;
-                type: 'file';
-            } | {
-                signature?: string;
-                thinking: string;
-                type: 'thinking';
-            }>;
-            created_at: unknown;
-            prompt_id: string;
-            status: 'running' | 'queued' | 'blocked';
-            user_message_id: string;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40110;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40111;
-        data: null;
-        details?: {
-            provider_id: string;
-        } | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40112;
-        data: null;
-        details?: {
-            provider_id: string;
-        } | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40113;
-        data: null;
-        details?: {
-            model_id?: string;
-            provider_id?: string;
-        } | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40407;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40415;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40903;
-        data: {
-            aborted: false;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40912;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40927;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: PostSessionsPromptsResponseOk | ErrorValidationFailedWithDetails | ErrorAuthModelNotResolved | ErrorSessionNotFound | ErrorFileNotFound | ErrorSkillNotFound | ErrorEnvironmentNotFound | ErrorSkillNotActivatable | ErrorEnvironmentUnavailable | ErrorPromptIdConflict | ErrorWireVersionTooLow | ErrorSessionOccupied | ErrorSessionStale | ErrorWorktreeStateInvalid;
 };
 
 export type SubmitPromptResponse = SubmitPromptResponses[keyof SubmitPromptResponses];
@@ -4193,25 +5642,7 @@ export type SteerPromptsResponses = {
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40402;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorValidationFailed | ErrorSessionNotFound | ErrorPromptNotFound | ErrorWireVersionTooLow;
 };
 
 export type SteerPromptsResponse = SteerPromptsResponses[keyof SteerPromptsResponses];
@@ -4234,254 +5665,56 @@ export type PromptActionResponses = {
         code: 0;
         data: {
             aborted: boolean;
-            at_seq?: number;
-        } | {
-            prompt_ids: Array<string>;
-            steered: true;
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40402;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40903;
-        data: {
-            aborted: false;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorValidationFailed | ErrorSessionNotFound | ErrorPromptNotFound | ErrorWireVersionTooLow;
 };
 
 export type PromptActionResponse = PromptActionResponses[keyof PromptActionResponses];
 
-export type GetApiV1SessionsBySessionIdQuestionsData = {
-    body?: never;
-    path: {
-        session_id: string;
-    };
-    query: {
-        status: 'pending';
-    };
-    url: '/api/v1/sessions/{session_id}/questions';
-};
-
-export type GetApiV1SessionsBySessionIdQuestionsResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            items: Array<{
-                created_at: unknown;
-                question_id: string;
-                questions: Array<{
-                    allow_other?: boolean;
-                    body?: string;
-                    header?: string;
-                    id: string;
-                    multi_select?: boolean;
-                    options: Array<{
-                        description?: string;
-                        id: string;
-                        label: string;
-                    }>;
-                    other_description?: string;
-                    other_label?: string;
-                    question: string;
-                }>;
-                session_id: string;
-                tool_call_id?: string;
-                turn_id?: number;
-            }>;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type GetApiV1SessionsBySessionIdQuestionsResponse = GetApiV1SessionsBySessionIdQuestionsResponses[keyof GetApiV1SessionsBySessionIdQuestionsResponses];
-
-export type PostApiV1SessionsBySessionIdQuestionsByTailData = {
-    body?: {
-        answers: {
-            [key: string]: {
-                kind: 'single';
-                option_id: string;
-            } | {
-                kind: 'multi';
-                option_ids: Array<string>;
-            } | {
-                kind: 'other';
-                text: string;
-            } | {
-                kind: 'multi_with_other';
-                option_ids: Array<string>;
-                other_text: string;
-            } | {
-                kind: 'skipped';
-            };
-        };
-        method?: 'enter' | 'space' | 'number_key' | 'click';
-        note?: string;
-    };
-    path: {
-        session_id: string;
-        tail: string;
-    };
-    query?: never;
-    url: '/api/v1/sessions/{session_id}/questions/{tail}';
-};
-
-export type PostApiV1SessionsBySessionIdQuestionsByTailResponses = {
-    /**
-     * Question resolved or dismissed
-     */
-    200: {
-        code: number;
-        data: {
-            resolved: true;
-            resolved_at: unknown;
-        } | null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-        stack?: string;
-    } | {
-        code: number;
-        data: {
-            dismissed: true;
-            dismissed_at: unknown;
-        } | null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-        stack?: string;
-    };
-};
-
-export type PostApiV1SessionsBySessionIdQuestionsByTailResponse = PostApiV1SessionsBySessionIdQuestionsByTailResponses[keyof PostApiV1SessionsBySessionIdQuestionsByTailResponses];
-
-export type GetApiV1SessionsBySessionIdRuntimeData = {
-    body?: never;
-    path: {
-        session_id: string;
-    };
-    query?: never;
-    url: '/api/v1/sessions/{session_id}/runtime';
-};
-
-export type GetApiV1SessionsBySessionIdRuntimeResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            runtime_id: string;
-            workspace_id: string;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type GetApiV1SessionsBySessionIdRuntimeResponse = GetApiV1SessionsBySessionIdRuntimeResponses[keyof GetApiV1SessionsBySessionIdRuntimeResponses];
-
-export type PostApiV1SessionsBySessionIdRuntimeData = {
+export type PostApiV1SessionsBySessionIdRatingData = {
     body: {
-        runtime_id: string;
+        op: 'evaluate';
+        turn_id: string;
+    } | {
+        appearance_id: string;
+        op: 'shown';
+    } | {
+        appearance_id: string;
+        op: 'respond';
+        response: 'bad' | 'fine' | 'good' | 'dismissed';
+    } | {
+        appearance_id: string;
+        op: 'abandon';
     };
     path: {
         session_id: string;
     };
     query?: never;
-    url: '/api/v1/sessions/{session_id}/runtime';
+    url: '/api/v1/sessions/{session_id}/rating';
 };
 
-export type PostApiV1SessionsBySessionIdRuntimeResponses = {
+export type PostApiV1SessionsBySessionIdRatingResponses = {
     /**
      * Default Response
      */
     200: {
         code: 0;
         data: {
-            runtime_id: string;
-            workspace_id: string;
-        };
+            appearance: {
+                id: string;
+                survey: 'session' | 'long_context';
+            } | null;
+        } | null;
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40420;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40926;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorValidationFailedWithDetails | ErrorWireVersionTooLow;
 };
 
-export type PostApiV1SessionsBySessionIdRuntimeResponse = PostApiV1SessionsBySessionIdRuntimeResponses[keyof PostApiV1SessionsBySessionIdRuntimeResponses];
+export type PostApiV1SessionsBySessionIdRatingResponse = PostApiV1SessionsBySessionIdRatingResponses[keyof PostApiV1SessionsBySessionIdRatingResponses];
 
 export type ListSkillsData = {
     body?: never;
@@ -4496,28 +5729,7 @@ export type ListSkillsResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: {
-            skills: Array<{
-                description: string;
-                disable_model_invocation?: boolean;
-                name: string;
-                path: string;
-                source: 'project' | 'user' | 'extra' | 'builtin';
-                type?: string;
-            }>;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: GetSessionsSkillsResponseOk | ErrorSessionNotFound | ErrorWireVersionTooLow;
 };
 
 export type ListSkillsResponse = ListSkillsResponses[keyof ListSkillsResponses];
@@ -4525,54 +5737,12 @@ export type ListSkillsResponse = ListSkillsResponses[keyof ListSkillsResponses];
 export type ActivateSkillData = {
     body: {
         args?: string;
-        attachments?: Array<{
-            source: {
-                id?: string;
-                kind: 'url';
-                url: string;
-            } | {
-                data: string;
-                kind: 'base64';
-                media_type: string;
-            } | {
-                file_id: string;
-                kind: 'file';
-            } | {
-                file_id: string;
-                kind: 'session_media';
-            } | {
-                kind: 'path';
-                path: string;
-            };
-            type: 'image';
-        } | {
-            source: {
-                id?: string;
-                kind: 'url';
-                url: string;
-            } | {
-                data: string;
-                kind: 'base64';
-                media_type: string;
-            } | {
-                file_id: string;
-                kind: 'file';
-            } | {
-                file_id: string;
-                kind: 'session_media';
-            } | {
-                kind: 'path';
-                path: string;
-            };
-            type: 'video';
-        } | {
-            file_id?: string;
-            media_type?: string;
-            name?: string;
-            path?: string;
-            size?: number;
-            type: 'file';
-        }>;
+        attachments?: Array<PostSessionsSkillsRequestAttachmentText | PostSessionsSkillsRequestAttachmentImage | PostSessionsSkillsRequestAttachmentVideo | PostSessionsSkillsRequestAttachmentFile>;
+        metadata?: {
+            [key: string]: unknown;
+        };
+        path?: string;
+        prompt_id?: string;
     };
     path: {
         session_id: string;
@@ -4590,750 +5760,34 @@ export type ActivateSkillResponses = {
         code: 0;
         data: {
             activated: true;
+            held?: true;
             skill_name: string;
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40407;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40415;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40912;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorValidationFailed | ErrorSessionNotFound | ErrorFileNotFound | ErrorSkillNotFound | ErrorEnvironmentNotFound | ErrorSkillNotActivatable | ErrorEnvironmentUnavailable | ErrorPromptIdConflict | ErrorWireVersionTooLow | ErrorSessionOccupied | ErrorSessionStale | ErrorWorktreeStateInvalid;
 };
 
 export type ActivateSkillResponse = ActivateSkillResponses[keyof ActivateSkillResponses];
 
-export type GetApiV1SessionsBySessionIdSnapshotData = {
-    body?: never;
+export type SteerPromptContentData = {
+    body: PostSessionsPromptsRequest;
     path: {
         session_id: string;
     };
     query?: never;
-    url: '/api/v1/sessions/{session_id}/snapshot';
+    url: '/api/v1/sessions/{session_id}/steer';
 };
 
-export type GetApiV1SessionsBySessionIdSnapshotResponses = {
+export type SteerPromptContentResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: {
-            as_of_seq: number;
-            epoch: string;
-            in_flight_turn: {
-                assistant_text: string;
-                current_prompt_id?: string;
-                running_tools: Array<{
-                    args?: unknown;
-                    description?: string;
-                    display?: unknown;
-                    last_progress?: {
-                        kind: 'stdout' | 'stderr' | 'progress' | 'status' | 'custom';
-                        percent?: number;
-                        text?: string;
-                    };
-                    name: string;
-                    tool_call_id: string;
-                }>;
-                thinking_text: string;
-                turn_id: number;
-            } | null;
-            messages: {
-                has_more: boolean;
-                items: Array<{
-                    content: Array<{
-                        text: string;
-                        type: 'text';
-                    } | {
-                        input: unknown;
-                        tool_call_id: string;
-                        tool_name: string;
-                        type: 'tool_use';
-                    } | {
-                        is_error?: boolean;
-                        output: unknown;
-                        tool_call_id: string;
-                        type: 'tool_result';
-                    } | {
-                        source: {
-                            id?: string;
-                            kind: 'url';
-                            url: string;
-                        } | {
-                            data: string;
-                            kind: 'base64';
-                            media_type: string;
-                        } | {
-                            file_id: string;
-                            kind: 'file';
-                        } | {
-                            file_id: string;
-                            kind: 'session_media';
-                        } | {
-                            kind: 'path';
-                            path: string;
-                        };
-                        type: 'image';
-                    } | {
-                        source: {
-                            id?: string;
-                            kind: 'url';
-                            url: string;
-                        } | {
-                            data: string;
-                            kind: 'base64';
-                            media_type: string;
-                        } | {
-                            file_id: string;
-                            kind: 'file';
-                        } | {
-                            file_id: string;
-                            kind: 'session_media';
-                        } | {
-                            kind: 'path';
-                            path: string;
-                        };
-                        type: 'video';
-                    } | {
-                        file_id?: string;
-                        media_type?: string;
-                        name?: string;
-                        path?: string;
-                        size?: number;
-                        type: 'file';
-                    } | {
-                        signature?: string;
-                        thinking: string;
-                        type: 'thinking';
-                    }>;
-                    created_at: unknown;
-                    id: string;
-                    metadata?: {
-                        [key: string]: unknown;
-                    };
-                    parent_message_id?: string;
-                    prompt_id?: string;
-                    role: 'user' | 'assistant' | 'tool' | 'system';
-                    session_id: string;
-                }>;
-            };
-            pending_approvals: Array<{
-                action: string;
-                approval_id: string;
-                created_at: unknown;
-                expires_at: unknown;
-                session_id: string;
-                tool_call_id: string;
-                tool_input_display: unknown;
-                tool_name: string;
-                turn_id?: number;
-            }>;
-            pending_questions: Array<{
-                created_at: unknown;
-                question_id: string;
-                questions: Array<{
-                    allow_other?: boolean;
-                    body?: string;
-                    header?: string;
-                    id: string;
-                    multi_select?: boolean;
-                    options: Array<{
-                        description?: string;
-                        id: string;
-                        label: string;
-                    }>;
-                    other_description?: string;
-                    other_label?: string;
-                    question: string;
-                }>;
-                session_id: string;
-                tool_call_id?: string;
-                turn_id?: number;
-            }>;
-            session: {
-                agent_config: {
-                    goal_control?: 'pause' | 'resume' | 'cancel';
-                    goal_objective?: string;
-                    mcp_servers?: Array<string>;
-                    model: string;
-                    permission_mode?: 'manual' | 'yolo' | 'auto';
-                    plan_mode?: boolean;
-                    swarm_mode?: boolean;
-                    system_prompt?: string;
-                    thinking?: string;
-                    tools?: Array<string>;
-                    tower_base?: string;
-                    tower_mode?: boolean;
-                };
-                archived?: boolean;
-                archived_at?: unknown;
-                busy: boolean;
-                created_at: unknown;
-                current_prompt_id?: string;
-                id: string;
-                last_prompt?: string;
-                last_seq: number;
-                last_turn_reason?: 'completed' | 'cancelled' | 'failed';
-                main_turn_active?: boolean;
-                message_count: number;
-                metadata: {
-                    cwd: string;
-                    [key: string]: unknown;
-                };
-                pending_interaction?: 'none' | 'approval' | 'question';
-                permission_rules: Array<{
-                    created_at: unknown;
-                    created_by: 'user' | 'agent';
-                    decision: 'approved';
-                    id: string;
-                    matcher?: {
-                        kind: 'command_prefix' | 'path_glob' | 'exact_input' | 'always';
-                        value?: string;
-                    };
-                    tool_name: string;
-                }>;
-                title: string;
-                updated_at: unknown;
-                usage: {
-                    cache_creation_tokens: number;
-                    cache_read_tokens: number;
-                    context_limit?: number;
-                    context_tokens: number;
-                    input_tokens: number;
-                    output_tokens: number;
-                    total_cost_usd?: number;
-                    turn_count?: number;
-                };
-                workspace_id: string;
-            };
-            subagents?: Array<{
-                agent_id?: string;
-                command?: string;
-                completed_at?: unknown;
-                created_at: unknown;
-                description: string;
-                id: string;
-                kind: 'subagent' | 'bash' | 'tool';
-                model?: string;
-                output_bytes?: number;
-                output_preview?: string;
-                parent_tool_call_id?: string;
-                run_in_background?: boolean;
-                session_id: string;
-                started_at?: unknown;
-                status: 'running' | 'completed' | 'failed' | 'cancelled';
-                subagent_phase?: 'queued' | 'working' | 'suspended' | 'completed' | 'failed';
-                subagent_type?: string;
-                suspended_reason?: string;
-                swarm_index?: number;
-                thinking_effort?: string;
-            }>;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 50001;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: PostSessionsPromptsResponseOk | ErrorValidationFailedWithDetails | ErrorAuthModelNotResolved | ErrorSessionNotFound | ErrorFileNotFound | ErrorSkillNotFound | ErrorEnvironmentNotFound | ErrorSkillNotActivatable | ErrorEnvironmentUnavailable | ErrorPromptIdConflict | ErrorWireVersionTooLow | ErrorSessionOccupied | ErrorSessionStale;
 };
 
-export type GetApiV1SessionsBySessionIdSnapshotResponse = GetApiV1SessionsBySessionIdSnapshotResponses[keyof GetApiV1SessionsBySessionIdSnapshotResponses];
-
-export type GetApiV1SessionsBySessionIdStatusData = {
-    body?: never;
-    path: {
-        session_id: string;
-    };
-    query?: never;
-    url: '/api/v1/sessions/{session_id}/status';
-};
-
-export type GetApiV1SessionsBySessionIdStatusResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            busy: boolean;
-            context_tokens: number;
-            context_usage?: number;
-            max_context_tokens?: number;
-            model?: string;
-            permission: string;
-            plan_mode: boolean;
-            swarm_mode: boolean;
-            thinking_level: string;
-            tower_mode?: boolean;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type GetApiV1SessionsBySessionIdStatusResponse = GetApiV1SessionsBySessionIdStatusResponses[keyof GetApiV1SessionsBySessionIdStatusResponses];
-
-export type GetApiV1SessionsBySessionIdTasksData = {
-    body?: never;
-    path: {
-        session_id: string;
-    };
-    query?: {
-        status?: 'running' | 'completed' | 'failed' | 'cancelled';
-    };
-    url: '/api/v1/sessions/{session_id}/tasks';
-};
-
-export type GetApiV1SessionsBySessionIdTasksResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            items: Array<{
-                agent_id?: string;
-                command?: string;
-                completed_at?: unknown;
-                created_at: unknown;
-                description: string;
-                id: string;
-                kind: 'subagent' | 'bash' | 'tool';
-                model?: string;
-                output_bytes?: number;
-                output_preview?: string;
-                parent_tool_call_id?: string;
-                run_in_background: boolean;
-                session_id: string;
-                started_at?: unknown;
-                status: 'running' | 'completed' | 'failed' | 'cancelled';
-                subagent_type?: string;
-                thinking_effort?: string;
-            }>;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type GetApiV1SessionsBySessionIdTasksResponse = GetApiV1SessionsBySessionIdTasksResponses[keyof GetApiV1SessionsBySessionIdTasksResponses];
-
-export type RunTaskActionData = {
-    body?: never;
-    path: {
-        session_id: string;
-        tail: string;
-    };
-    query?: never;
-    url: '/api/v1/sessions/{session_id}/tasks/{tail}';
-};
-
-export type RunTaskActionResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            cancelled: true;
-        } | {
-            detached: boolean;
-            status: 'running' | 'completed' | 'failed' | 'cancelled';
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40406;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40904;
-        data: {
-            cancelled: false;
-        };
-        details?: {
-            current_status: string;
-        } | null;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type RunTaskActionResponse = RunTaskActionResponses[keyof RunTaskActionResponses];
-
-export type GetApiV1SessionsBySessionIdTasksByTaskIdData = {
-    body?: never;
-    path: {
-        session_id: string;
-        task_id: string;
-    };
-    query?: {
-        with_output?: boolean;
-        output_bytes?: number;
-    };
-    url: '/api/v1/sessions/{session_id}/tasks/{task_id}';
-};
-
-export type GetApiV1SessionsBySessionIdTasksByTaskIdResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            agent_id?: string;
-            command?: string;
-            completed_at?: unknown;
-            created_at: unknown;
-            description: string;
-            id: string;
-            kind: 'subagent' | 'bash' | 'tool';
-            model?: string;
-            output_bytes?: number;
-            output_preview?: string;
-            parent_tool_call_id?: string;
-            run_in_background: boolean;
-            session_id: string;
-            started_at?: unknown;
-            status: 'running' | 'completed' | 'failed' | 'cancelled';
-            subagent_type?: string;
-            thinking_effort?: string;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40406;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type GetApiV1SessionsBySessionIdTasksByTaskIdResponse = GetApiV1SessionsBySessionIdTasksByTaskIdResponses[keyof GetApiV1SessionsBySessionIdTasksByTaskIdResponses];
-
-export type GetApiV1SessionsBySessionIdTerminalsData = {
-    body?: never;
-    path: {
-        session_id: string;
-    };
-    query?: never;
-    url: '/api/v1/sessions/{session_id}/terminals';
-};
-
-export type GetApiV1SessionsBySessionIdTerminalsResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            items: Array<{
-                cols: number;
-                created_at: unknown;
-                cwd: string;
-                exit_code?: number | null;
-                exited_at?: unknown;
-                id: string;
-                rows: number;
-                session_id: string;
-                shell: string;
-                status: 'running' | 'exited';
-            }>;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type GetApiV1SessionsBySessionIdTerminalsResponse = GetApiV1SessionsBySessionIdTerminalsResponses[keyof GetApiV1SessionsBySessionIdTerminalsResponses];
-
-export type PostApiV1SessionsBySessionIdTerminalsData = {
-    body: {
-        cols?: number;
-        cwd?: string;
-        rows?: number;
-        runtime_id?: string;
-        shell?: string;
-    };
-    path: {
-        session_id: string;
-    };
-    query?: never;
-    url: '/api/v1/sessions/{session_id}/terminals';
-};
-
-export type PostApiV1SessionsBySessionIdTerminalsResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            cols: number;
-            created_at: unknown;
-            cwd: string;
-            exit_code?: number | null;
-            exited_at?: unknown;
-            id: string;
-            rows: number;
-            session_id: string;
-            shell: string;
-            status: 'running' | 'exited';
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 41304;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type PostApiV1SessionsBySessionIdTerminalsResponse = PostApiV1SessionsBySessionIdTerminalsResponses[keyof PostApiV1SessionsBySessionIdTerminalsResponses];
-
-export type CloseTerminalData = {
-    body?: never;
-    path: {
-        session_id: string;
-        tail: string;
-    };
-    query?: never;
-    url: '/api/v1/sessions/{session_id}/terminals/{tail}';
-};
-
-export type CloseTerminalResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            closed: true;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40414;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type CloseTerminalResponse = CloseTerminalResponses[keyof CloseTerminalResponses];
-
-export type GetApiV1SessionsBySessionIdTerminalsByTerminalIdData = {
-    body?: never;
-    path: {
-        session_id: string;
-        terminal_id: string;
-    };
-    query?: never;
-    url: '/api/v1/sessions/{session_id}/terminals/{terminal_id}';
-};
-
-export type GetApiV1SessionsBySessionIdTerminalsByTerminalIdResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            cols: number;
-            created_at: unknown;
-            cwd: string;
-            exit_code?: number | null;
-            exited_at?: unknown;
-            id: string;
-            rows: number;
-            session_id: string;
-            shell: string;
-            status: 'running' | 'exited';
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40414;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type GetApiV1SessionsBySessionIdTerminalsByTerminalIdResponse = GetApiV1SessionsBySessionIdTerminalsByTerminalIdResponses[keyof GetApiV1SessionsBySessionIdTerminalsByTerminalIdResponses];
+export type SteerPromptContentResponse = SteerPromptContentResponses[keyof SteerPromptContentResponses];
 
 export type PostApiV1SessionsBySessionIdTitleGenerateData = {
     body: {
@@ -5359,1309 +5813,10 @@ export type PostApiV1SessionsBySessionIdTitleGenerateResponses = {
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40923;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorSessionNotFound | ErrorSessionTitleUnavailable | ErrorWireVersionTooLow | ErrorSessionOccupied | ErrorSessionStale;
 };
 
 export type PostApiV1SessionsBySessionIdTitleGenerateResponse = PostApiV1SessionsBySessionIdTitleGenerateResponses[keyof PostApiV1SessionsBySessionIdTitleGenerateResponses];
-
-export type GetApiV1SessionsBySessionIdTranscriptData = {
-    body?: never;
-    path: {
-        session_id: string;
-    };
-    query: {
-        agent_id: string;
-        before_turn?: string;
-        after_turn?: string;
-        page_size?: number;
-    };
-    url: '/api/v1/sessions/{session_id}/transcript';
-};
-
-export type GetApiV1SessionsBySessionIdTranscriptResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            agent_id: string;
-            agents: Array<{
-                agentId: string;
-                createdAt?: string;
-                disposedAt?: string;
-                label?: string;
-                parentAgentId?: string;
-                type?: 'main' | 'sub' | 'independent';
-            }>;
-            attachments: Array<{
-                attachmentId: string;
-                mediaType: string;
-                name?: string;
-                placeholder?: string;
-                size?: number;
-                source?: {
-                    kind: 'url';
-                    url: string;
-                } | {
-                    fileId: string;
-                    kind: 'file';
-                } | {
-                    fileId: string;
-                    kind: 'session_media';
-                };
-            }>;
-            has_more: boolean;
-            interactions: Array<{
-                interactionId: string;
-                interactionKind: 'approval' | 'question';
-                request?: unknown;
-                response?: unknown;
-                state: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'answered' | 'dismissed';
-                toolCallId?: string;
-            }>;
-            items: Array<{
-                attachmentIds?: Array<string>;
-                durationMs?: number;
-                endedAt?: string;
-                error?: string;
-                kind: 'turn';
-                ordinal: number;
-                origin: {
-                    kind: 'user';
-                    payload?: unknown;
-                } | {
-                    kind: 'cron';
-                    payload?: unknown;
-                    taskId?: string;
-                } | {
-                    kind: 'task';
-                    payload?: unknown;
-                    taskId: string;
-                } | {
-                    kind: 'hook';
-                    payload?: unknown;
-                } | {
-                    kind: 'compaction';
-                    payload?: unknown;
-                } | {
-                    kind: 'side';
-                    payload?: unknown;
-                } | {
-                    kind: 'other';
-                    payload?: unknown;
-                };
-                prompt?: string;
-                startedAt?: string;
-                state: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
-                steps: Array<{
-                    endedAt?: string;
-                    endMessage?: string;
-                    endReason?: string;
-                    finishReason?: string;
-                    frames: Array<{
-                        attachmentIds?: Array<string>;
-                        frameId: string;
-                        kind: 'text';
-                        origin?: unknown;
-                        promptIds?: Array<string>;
-                        role: 'assistant';
-                        taskId?: string;
-                        text: string;
-                    } | {
-                        attachmentIds?: Array<string>;
-                        frameId: string;
-                        kind: 'text';
-                        origin?: {
-                            kind: 'user';
-                            skillActivations?: Array<{
-                                skillArgs?: string;
-                                skillName: string;
-                            }>;
-                        };
-                        promptIds?: Array<string>;
-                        role: 'user';
-                        taskId?: string;
-                        text: string;
-                    } | {
-                        frameId: string;
-                        kind: 'thinking';
-                        text: string;
-                    } | {
-                        agentRefs?: Array<{
-                            agentId: string;
-                            role?: 'child' | 'member';
-                        }>;
-                        approvalId?: string;
-                        display?: unknown;
-                        error?: string;
-                        frameId: string;
-                        input?: unknown;
-                        inputText?: string;
-                        kind: 'tool';
-                        name: string;
-                        output?: unknown;
-                        progress?: {
-                            customData?: unknown;
-                            customKind?: string;
-                            kind: 'stdout' | 'stderr' | 'progress' | 'status' | 'custom';
-                            percent?: number;
-                            text?: string;
-                        };
-                        state: 'running' | 'done' | 'error';
-                        taskId?: string;
-                        todoId?: string;
-                        toolCallId: string;
-                        view?: string;
-                    } | {
-                        detail?: unknown;
-                        frameId: string;
-                        kind: 'notice';
-                        level: 'error' | 'warning' | 'info';
-                        message: string;
-                        source?: string;
-                    }>;
-                    kind: 'step';
-                    ordinal: number;
-                    retry?: {
-                        delayMs: number;
-                        errorMessage: string;
-                        errorName: string;
-                        failedAttempt: number;
-                        maxAttempts: number;
-                        nextAttempt: number;
-                        statusCode?: number;
-                    };
-                    startedAt?: string;
-                    state: 'running' | 'completed' | 'interrupted' | 'failed';
-                    stepId: string;
-                    timing?: {
-                        llmClientConsumeMs?: number;
-                        llmFirstTokenLatencyMs?: number;
-                        llmRequestBuildMs?: number;
-                        llmServerDecodeMs?: number;
-                        llmServerFirstTokenMs?: number;
-                        llmStreamDurationMs?: number;
-                    };
-                    turnId: string;
-                    usage?: {
-                        inputCacheCreation: number;
-                        inputCacheRead: number;
-                        inputOther: number;
-                        output: number;
-                    };
-                }>;
-                triggerPromptId?: string;
-                turnId: string;
-                usage?: {
-                    cachedTokens?: number;
-                    cost?: number;
-                    inputTokens?: number;
-                    outputTokens?: number;
-                };
-            } | {
-                at?: string;
-                kind: 'marker';
-                marker: string;
-                markerId: string;
-                payload?: unknown;
-            } | {
-                at?: string;
-                kind: 'taskref';
-                refId: string;
-                taskId: string;
-            }>;
-            meta: {
-                activity?: 'idle' | 'turn' | 'disposing' | 'unknown';
-                agent?: {
-                    contextTokens?: number;
-                    contextUsage?: number;
-                    maxContextTokens?: number;
-                    model?: string;
-                    permission?: 'manual' | 'yolo' | 'auto';
-                    phase?: {
-                        kind: 'idle';
-                    } | {
-                        kind: 'running';
-                        since: number;
-                        step: number;
-                        stepId: string;
-                        turnId: number;
-                    } | {
-                        kind: 'streaming';
-                        since: number;
-                        step: number;
-                        stepId: string;
-                        stream: 'assistant' | 'thinking' | 'tool_call';
-                        toolCallId?: string;
-                        toolName?: string;
-                        turnId: number;
-                    } | {
-                        kind: 'tool_call';
-                        name: string;
-                        since: number;
-                        step: number;
-                        toolCallId: string;
-                        turnId: number;
-                    } | {
-                        delayMs: number;
-                        errorName?: string;
-                        failedAttempt: number;
-                        kind: 'retrying';
-                        maxAttempts: number;
-                        nextAttempt: number;
-                        since: number;
-                        statusCode?: number;
-                        step: number;
-                        stepId: string;
-                        turnId: number;
-                    } | {
-                        approval?: unknown;
-                        kind: 'awaiting_approval';
-                        since: number;
-                        step?: number;
-                        turnId: number;
-                    } | {
-                        at: number;
-                        kind: 'interrupted';
-                        message?: string;
-                        reason: 'aborted' | 'max_steps' | 'error';
-                        step?: number;
-                        turnId: number;
-                    } | {
-                        at: number;
-                        durationMs?: number;
-                        kind: 'ended';
-                        reason: 'completed' | 'cancelled' | 'failed' | 'blocked';
-                        turnId: number;
-                    };
-                    thinkingEffort?: string;
-                    usage?: {
-                        byModel?: {
-                            [key: string]: {
-                                inputCacheCreation: number;
-                                inputCacheRead: number;
-                                inputOther: number;
-                                output: number;
-                            };
-                        };
-                        currentTurn?: {
-                            inputCacheCreation: number;
-                            inputCacheRead: number;
-                            inputOther: number;
-                            output: number;
-                        };
-                        total?: {
-                            inputCacheCreation: number;
-                            inputCacheRead: number;
-                            inputOther: number;
-                            output: number;
-                        };
-                    };
-                };
-                goal?: {
-                    budgetLimit?: number;
-                    budgetUsed?: number;
-                    completionCriterion?: string;
-                    objective: string;
-                    status: 'active' | 'paused' | 'blocked' | 'complete';
-                };
-                modes?: {
-                    plan?: {
-                        reviewPath?: string;
-                        version?: number;
-                    };
-                    swarm?: {
-                        trigger?: string;
-                    };
-                    tower?: {
-                        [key: string]: never;
-                    };
-                };
-            };
-            pending_interactions: Array<string>;
-            prompts: Array<{
-                content?: unknown;
-                createdAt: string;
-                finishedAt?: string;
-                promptId: string;
-                status: 'running' | 'queued' | 'blocked' | 'completed' | 'failed' | 'aborted';
-                steeredAt?: string;
-                userMessageId?: string;
-            }>;
-            seq?: number;
-            tasks: Array<{
-                agentId?: string;
-                description?: string;
-                detached: boolean;
-                endedAt?: string;
-                error?: string;
-                kind: 'shell' | 'subagent' | 'tool' | 'other';
-                model?: string;
-                outputTail: string;
-                resultSummary?: string;
-                startedAt?: string;
-                state: 'running' | 'completed' | 'failed' | 'timed_out' | 'killed' | 'lost';
-                stateReason?: string;
-                taskId: string;
-                thinkingEffort?: string;
-                usage?: {
-                    inputCacheCreation: number;
-                    inputCacheRead: number;
-                    inputOther: number;
-                    output: number;
-                };
-            }>;
-            todos: Array<{
-                items: Array<{
-                    status: 'pending' | 'in_progress' | 'done';
-                    title: string;
-                }>;
-                todoId: string;
-                updatedAt?: string;
-            }>;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type GetApiV1SessionsBySessionIdTranscriptResponse = GetApiV1SessionsBySessionIdTranscriptResponses[keyof GetApiV1SessionsBySessionIdTranscriptResponses];
-
-export type GetApiV1SessionsBySessionIdTranscriptOpsData = {
-    body?: never;
-    path: {
-        session_id: string;
-    };
-    query: {
-        agent_id: string;
-        since_seq: number;
-    };
-    url: '/api/v1/sessions/{session_id}/transcript/ops';
-};
-
-export type GetApiV1SessionsBySessionIdTranscriptOpsResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            agent_id: string;
-            batches: Array<{
-                ops: Array<{
-                    agentId: string;
-                    op: 'reset';
-                    snapshot: {
-                        attachments: Array<{
-                            attachmentId: string;
-                            mediaType: string;
-                            name?: string;
-                            placeholder?: string;
-                            size?: number;
-                            source?: {
-                                kind: 'url';
-                                url: string;
-                            } | {
-                                fileId: string;
-                                kind: 'file';
-                            } | {
-                                fileId: string;
-                                kind: 'session_media';
-                            };
-                        }>;
-                        hasMoreOlder?: boolean;
-                        interactions: Array<{
-                            interactionId: string;
-                            interactionKind: 'approval' | 'question';
-                            request?: unknown;
-                            response?: unknown;
-                            state: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'answered' | 'dismissed';
-                            toolCallId?: string;
-                        }>;
-                        items: Array<{
-                            attachmentIds?: Array<string>;
-                            durationMs?: number;
-                            endedAt?: string;
-                            error?: string;
-                            kind: 'turn';
-                            ordinal: number;
-                            origin: {
-                                kind: 'user';
-                                payload?: unknown;
-                            } | {
-                                kind: 'cron';
-                                payload?: unknown;
-                                taskId?: string;
-                            } | {
-                                kind: 'task';
-                                payload?: unknown;
-                                taskId: string;
-                            } | {
-                                kind: 'hook';
-                                payload?: unknown;
-                            } | {
-                                kind: 'compaction';
-                                payload?: unknown;
-                            } | {
-                                kind: 'side';
-                                payload?: unknown;
-                            } | {
-                                kind: 'other';
-                                payload?: unknown;
-                            };
-                            prompt?: string;
-                            startedAt?: string;
-                            state: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
-                            steps: Array<{
-                                endedAt?: string;
-                                endMessage?: string;
-                                endReason?: string;
-                                finishReason?: string;
-                                frames: Array<{
-                                    attachmentIds?: Array<string>;
-                                    frameId: string;
-                                    kind: 'text';
-                                    origin?: unknown;
-                                    promptIds?: Array<string>;
-                                    role: 'assistant';
-                                    taskId?: string;
-                                    text: string;
-                                } | {
-                                    attachmentIds?: Array<string>;
-                                    frameId: string;
-                                    kind: 'text';
-                                    origin?: {
-                                        kind: 'user';
-                                        skillActivations?: Array<{
-                                            skillArgs?: string;
-                                            skillName: string;
-                                        }>;
-                                    };
-                                    promptIds?: Array<string>;
-                                    role: 'user';
-                                    taskId?: string;
-                                    text: string;
-                                } | {
-                                    frameId: string;
-                                    kind: 'thinking';
-                                    text: string;
-                                } | {
-                                    agentRefs?: Array<{
-                                        agentId: string;
-                                        role?: 'child' | 'member';
-                                    }>;
-                                    approvalId?: string;
-                                    display?: unknown;
-                                    error?: string;
-                                    frameId: string;
-                                    input?: unknown;
-                                    inputText?: string;
-                                    kind: 'tool';
-                                    name: string;
-                                    output?: unknown;
-                                    progress?: {
-                                        customData?: unknown;
-                                        customKind?: string;
-                                        kind: 'stdout' | 'stderr' | 'progress' | 'status' | 'custom';
-                                        percent?: number;
-                                        text?: string;
-                                    };
-                                    state: 'running' | 'done' | 'error';
-                                    taskId?: string;
-                                    todoId?: string;
-                                    toolCallId: string;
-                                    view?: string;
-                                } | {
-                                    detail?: unknown;
-                                    frameId: string;
-                                    kind: 'notice';
-                                    level: 'error' | 'warning' | 'info';
-                                    message: string;
-                                    source?: string;
-                                }>;
-                                kind: 'step';
-                                ordinal: number;
-                                retry?: {
-                                    delayMs: number;
-                                    errorMessage: string;
-                                    errorName: string;
-                                    failedAttempt: number;
-                                    maxAttempts: number;
-                                    nextAttempt: number;
-                                    statusCode?: number;
-                                };
-                                startedAt?: string;
-                                state: 'running' | 'completed' | 'interrupted' | 'failed';
-                                stepId: string;
-                                timing?: {
-                                    llmClientConsumeMs?: number;
-                                    llmFirstTokenLatencyMs?: number;
-                                    llmRequestBuildMs?: number;
-                                    llmServerDecodeMs?: number;
-                                    llmServerFirstTokenMs?: number;
-                                    llmStreamDurationMs?: number;
-                                };
-                                turnId: string;
-                                usage?: {
-                                    inputCacheCreation: number;
-                                    inputCacheRead: number;
-                                    inputOther: number;
-                                    output: number;
-                                };
-                            }>;
-                            triggerPromptId?: string;
-                            turnId: string;
-                            usage?: {
-                                cachedTokens?: number;
-                                cost?: number;
-                                inputTokens?: number;
-                                outputTokens?: number;
-                            };
-                        } | {
-                            at?: string;
-                            kind: 'marker';
-                            marker: string;
-                            markerId: string;
-                            payload?: unknown;
-                        } | {
-                            at?: string;
-                            kind: 'taskref';
-                            refId: string;
-                            taskId: string;
-                        }>;
-                        meta: {
-                            activity?: 'idle' | 'turn' | 'disposing' | 'unknown';
-                            agent?: {
-                                contextTokens?: number;
-                                contextUsage?: number;
-                                maxContextTokens?: number;
-                                model?: string;
-                                permission?: 'manual' | 'yolo' | 'auto';
-                                phase?: {
-                                    kind: 'idle';
-                                } | {
-                                    kind: 'running';
-                                    since: number;
-                                    step: number;
-                                    stepId: string;
-                                    turnId: number;
-                                } | {
-                                    kind: 'streaming';
-                                    since: number;
-                                    step: number;
-                                    stepId: string;
-                                    stream: 'assistant' | 'thinking' | 'tool_call';
-                                    toolCallId?: string;
-                                    toolName?: string;
-                                    turnId: number;
-                                } | {
-                                    kind: 'tool_call';
-                                    name: string;
-                                    since: number;
-                                    step: number;
-                                    toolCallId: string;
-                                    turnId: number;
-                                } | {
-                                    delayMs: number;
-                                    errorName?: string;
-                                    failedAttempt: number;
-                                    kind: 'retrying';
-                                    maxAttempts: number;
-                                    nextAttempt: number;
-                                    since: number;
-                                    statusCode?: number;
-                                    step: number;
-                                    stepId: string;
-                                    turnId: number;
-                                } | {
-                                    approval?: unknown;
-                                    kind: 'awaiting_approval';
-                                    since: number;
-                                    step?: number;
-                                    turnId: number;
-                                } | {
-                                    at: number;
-                                    kind: 'interrupted';
-                                    message?: string;
-                                    reason: 'aborted' | 'max_steps' | 'error';
-                                    step?: number;
-                                    turnId: number;
-                                } | {
-                                    at: number;
-                                    durationMs?: number;
-                                    kind: 'ended';
-                                    reason: 'completed' | 'cancelled' | 'failed' | 'blocked';
-                                    turnId: number;
-                                };
-                                thinkingEffort?: string;
-                                usage?: {
-                                    byModel?: {
-                                        [key: string]: {
-                                            inputCacheCreation: number;
-                                            inputCacheRead: number;
-                                            inputOther: number;
-                                            output: number;
-                                        };
-                                    };
-                                    currentTurn?: {
-                                        inputCacheCreation: number;
-                                        inputCacheRead: number;
-                                        inputOther: number;
-                                        output: number;
-                                    };
-                                    total?: {
-                                        inputCacheCreation: number;
-                                        inputCacheRead: number;
-                                        inputOther: number;
-                                        output: number;
-                                    };
-                                };
-                            };
-                            goal?: {
-                                budgetLimit?: number;
-                                budgetUsed?: number;
-                                completionCriterion?: string;
-                                objective: string;
-                                status: 'active' | 'paused' | 'blocked' | 'complete';
-                            };
-                            modes?: {
-                                plan?: {
-                                    reviewPath?: string;
-                                    version?: number;
-                                };
-                                swarm?: {
-                                    trigger?: string;
-                                };
-                                tower?: {
-                                    [key: string]: never;
-                                };
-                            };
-                        };
-                        prompts: Array<{
-                            content?: unknown;
-                            createdAt: string;
-                            finishedAt?: string;
-                            promptId: string;
-                            status: 'running' | 'queued' | 'blocked' | 'completed' | 'failed' | 'aborted';
-                            steeredAt?: string;
-                            userMessageId?: string;
-                        }>;
-                        tasks: Array<{
-                            agentId?: string;
-                            description?: string;
-                            detached: boolean;
-                            endedAt?: string;
-                            error?: string;
-                            kind: 'shell' | 'subagent' | 'tool' | 'other';
-                            model?: string;
-                            outputTail: string;
-                            resultSummary?: string;
-                            startedAt?: string;
-                            state: 'running' | 'completed' | 'failed' | 'timed_out' | 'killed' | 'lost';
-                            stateReason?: string;
-                            taskId: string;
-                            thinkingEffort?: string;
-                            usage?: {
-                                inputCacheCreation: number;
-                                inputCacheRead: number;
-                                inputOther: number;
-                                output: number;
-                            };
-                        }>;
-                        todos: Array<{
-                            items: Array<{
-                                status: 'pending' | 'in_progress' | 'done';
-                                title: string;
-                            }>;
-                            todoId: string;
-                            updatedAt?: string;
-                        }>;
-                    };
-                } | {
-                    op: 'turn.upsert';
-                    turn: {
-                        attachmentIds?: Array<string>;
-                        durationMs?: number;
-                        endedAt?: string;
-                        error?: string;
-                        kind: 'turn';
-                        ordinal: number;
-                        origin: {
-                            kind: 'user';
-                            payload?: unknown;
-                        } | {
-                            kind: 'cron';
-                            payload?: unknown;
-                            taskId?: string;
-                        } | {
-                            kind: 'task';
-                            payload?: unknown;
-                            taskId: string;
-                        } | {
-                            kind: 'hook';
-                            payload?: unknown;
-                        } | {
-                            kind: 'compaction';
-                            payload?: unknown;
-                        } | {
-                            kind: 'side';
-                            payload?: unknown;
-                        } | {
-                            kind: 'other';
-                            payload?: unknown;
-                        };
-                        prompt?: string;
-                        startedAt?: string;
-                        state: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
-                        triggerPromptId?: string;
-                        turnId: string;
-                        usage?: {
-                            cachedTokens?: number;
-                            cost?: number;
-                            inputTokens?: number;
-                            outputTokens?: number;
-                        };
-                    };
-                } | {
-                    op: 'step.upsert';
-                    step: {
-                        endedAt?: string;
-                        endMessage?: string;
-                        endReason?: string;
-                        finishReason?: string;
-                        kind: 'step';
-                        ordinal: number;
-                        retry?: {
-                            delayMs: number;
-                            errorMessage: string;
-                            errorName: string;
-                            failedAttempt: number;
-                            maxAttempts: number;
-                            nextAttempt: number;
-                            statusCode?: number;
-                        };
-                        startedAt?: string;
-                        state: 'running' | 'completed' | 'interrupted' | 'failed';
-                        stepId: string;
-                        timing?: {
-                            llmClientConsumeMs?: number;
-                            llmFirstTokenLatencyMs?: number;
-                            llmRequestBuildMs?: number;
-                            llmServerDecodeMs?: number;
-                            llmServerFirstTokenMs?: number;
-                            llmStreamDurationMs?: number;
-                        };
-                        turnId: string;
-                        usage?: {
-                            inputCacheCreation: number;
-                            inputCacheRead: number;
-                            inputOther: number;
-                            output: number;
-                        };
-                    };
-                    turnId: string;
-                } | {
-                    frame: {
-                        attachmentIds?: Array<string>;
-                        frameId: string;
-                        kind: 'text';
-                        origin?: unknown;
-                        promptIds?: Array<string>;
-                        role: 'assistant';
-                        taskId?: string;
-                        text: string;
-                    } | {
-                        attachmentIds?: Array<string>;
-                        frameId: string;
-                        kind: 'text';
-                        origin?: {
-                            kind: 'user';
-                            skillActivations?: Array<{
-                                skillArgs?: string;
-                                skillName: string;
-                            }>;
-                        };
-                        promptIds?: Array<string>;
-                        role: 'user';
-                        taskId?: string;
-                        text: string;
-                    } | {
-                        frameId: string;
-                        kind: 'thinking';
-                        text: string;
-                    } | {
-                        agentRefs?: Array<{
-                            agentId: string;
-                            role?: 'child' | 'member';
-                        }>;
-                        approvalId?: string;
-                        display?: unknown;
-                        error?: string;
-                        frameId: string;
-                        input?: unknown;
-                        inputText?: string;
-                        kind: 'tool';
-                        name: string;
-                        output?: unknown;
-                        progress?: {
-                            customData?: unknown;
-                            customKind?: string;
-                            kind: 'stdout' | 'stderr' | 'progress' | 'status' | 'custom';
-                            percent?: number;
-                            text?: string;
-                        };
-                        state: 'running' | 'done' | 'error';
-                        taskId?: string;
-                        todoId?: string;
-                        toolCallId: string;
-                        view?: string;
-                    } | {
-                        detail?: unknown;
-                        frameId: string;
-                        kind: 'notice';
-                        level: 'error' | 'warning' | 'info';
-                        message: string;
-                        source?: string;
-                    };
-                    op: 'frame.upsert';
-                    stepId: string;
-                    turnId: string;
-                } | {
-                    offset: number;
-                    op: 'append';
-                    target: {
-                        frameId: string;
-                        stepId: string;
-                        turnId: string;
-                        type: 'frame';
-                    } | {
-                        taskId: string;
-                        type: 'task';
-                    };
-                    text: string;
-                } | {
-                    beforeTurn?: number;
-                    item: {
-                        at?: string;
-                        kind: 'marker';
-                        marker: string;
-                        markerId: string;
-                        payload?: unknown;
-                    };
-                    op: 'marker.upsert';
-                } | {
-                    beforeTurn?: number;
-                    item: {
-                        at?: string;
-                        kind: 'taskref';
-                        refId: string;
-                        taskId: string;
-                    };
-                    op: 'taskref.upsert';
-                } | {
-                    op: 'task.upsert';
-                    task: {
-                        agentId?: string;
-                        description?: string;
-                        detached: boolean;
-                        endedAt?: string;
-                        error?: string;
-                        kind: 'shell' | 'subagent' | 'tool' | 'other';
-                        model?: string;
-                        outputTail: string;
-                        resultSummary?: string;
-                        startedAt?: string;
-                        state: 'running' | 'completed' | 'failed' | 'timed_out' | 'killed' | 'lost';
-                        stateReason?: string;
-                        taskId: string;
-                        thinkingEffort?: string;
-                        usage?: {
-                            inputCacheCreation: number;
-                            inputCacheRead: number;
-                            inputOther: number;
-                            output: number;
-                        };
-                    };
-                } | {
-                    interaction: {
-                        interactionId: string;
-                        interactionKind: 'approval' | 'question';
-                        request?: unknown;
-                        response?: unknown;
-                        state: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'answered' | 'dismissed';
-                        toolCallId?: string;
-                    };
-                    op: 'interaction.upsert';
-                } | {
-                    attachment: {
-                        attachmentId: string;
-                        mediaType: string;
-                        name?: string;
-                        placeholder?: string;
-                        size?: number;
-                        source?: {
-                            kind: 'url';
-                            url: string;
-                        } | {
-                            fileId: string;
-                            kind: 'file';
-                        } | {
-                            fileId: string;
-                            kind: 'session_media';
-                        };
-                    };
-                    op: 'attachment.upsert';
-                } | {
-                    op: 'todo.upsert';
-                    todo: {
-                        items: Array<{
-                            status: 'pending' | 'in_progress' | 'done';
-                            title: string;
-                        }>;
-                        todoId: string;
-                        updatedAt?: string;
-                    };
-                } | {
-                    op: 'prompt.upsert';
-                    prompt: {
-                        content?: unknown;
-                        createdAt: string;
-                        finishedAt?: string;
-                        promptId: string;
-                        status: 'running' | 'queued' | 'blocked' | 'completed' | 'failed' | 'aborted';
-                        steeredAt?: string;
-                        userMessageId?: string;
-                    };
-                } | {
-                    meta: {
-                        activity?: 'idle' | 'turn' | 'disposing' | 'unknown';
-                        agent?: {
-                            contextTokens?: number;
-                            contextUsage?: number;
-                            maxContextTokens?: number;
-                            model?: string;
-                            permission?: 'manual' | 'yolo' | 'auto';
-                            phase?: {
-                                kind: 'idle';
-                            } | {
-                                kind: 'running';
-                                since: number;
-                                step: number;
-                                stepId: string;
-                                turnId: number;
-                            } | {
-                                kind: 'streaming';
-                                since: number;
-                                step: number;
-                                stepId: string;
-                                stream: 'assistant' | 'thinking' | 'tool_call';
-                                toolCallId?: string;
-                                toolName?: string;
-                                turnId: number;
-                            } | {
-                                kind: 'tool_call';
-                                name: string;
-                                since: number;
-                                step: number;
-                                toolCallId: string;
-                                turnId: number;
-                            } | {
-                                delayMs: number;
-                                errorName?: string;
-                                failedAttempt: number;
-                                kind: 'retrying';
-                                maxAttempts: number;
-                                nextAttempt: number;
-                                since: number;
-                                statusCode?: number;
-                                step: number;
-                                stepId: string;
-                                turnId: number;
-                            } | {
-                                approval?: unknown;
-                                kind: 'awaiting_approval';
-                                since: number;
-                                step?: number;
-                                turnId: number;
-                            } | {
-                                at: number;
-                                kind: 'interrupted';
-                                message?: string;
-                                reason: 'aborted' | 'max_steps' | 'error';
-                                step?: number;
-                                turnId: number;
-                            } | {
-                                at: number;
-                                durationMs?: number;
-                                kind: 'ended';
-                                reason: 'completed' | 'cancelled' | 'failed' | 'blocked';
-                                turnId: number;
-                            };
-                            thinkingEffort?: string;
-                            usage?: {
-                                byModel?: {
-                                    [key: string]: {
-                                        inputCacheCreation: number;
-                                        inputCacheRead: number;
-                                        inputOther: number;
-                                        output: number;
-                                    };
-                                };
-                                currentTurn?: {
-                                    inputCacheCreation: number;
-                                    inputCacheRead: number;
-                                    inputOther: number;
-                                    output: number;
-                                };
-                                total?: {
-                                    inputCacheCreation: number;
-                                    inputCacheRead: number;
-                                    inputOther: number;
-                                    output: number;
-                                };
-                            };
-                        };
-                        goal?: {
-                            budgetLimit?: number;
-                            budgetUsed?: number;
-                            completionCriterion?: string;
-                            objective: string;
-                            status: 'active' | 'paused' | 'blocked' | 'complete';
-                        } | null;
-                        modes?: {
-                            plan?: {
-                                reviewPath?: string;
-                                version?: number;
-                            } | null;
-                            swarm?: {
-                                trigger?: string;
-                            } | null;
-                            tower?: {
-                                [key: string]: never;
-                            } | null;
-                        };
-                    };
-                    op: 'meta.merge';
-                } | {
-                    ids: Array<string>;
-                    op: 'items.remove';
-                }>;
-                seq: number;
-            }>;
-            complete: boolean;
-            latest_seq: number;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type GetApiV1SessionsBySessionIdTranscriptOpsResponse = GetApiV1SessionsBySessionIdTranscriptOpsResponses[keyof GetApiV1SessionsBySessionIdTranscriptOpsResponses];
-
-export type GetApiV1SessionsBySessionIdTranscriptPlanData = {
-    body?: never;
-    path: {
-        session_id: string;
-    };
-    query: {
-        agent_id: string;
-        tool_call_id?: string;
-    };
-    url: '/api/v1/sessions/{session_id}/transcript/plan';
-};
-
-export type GetApiV1SessionsBySessionIdTranscriptPlanResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            agent_id: string;
-            plans: Array<{
-                options?: Array<{
-                    description?: string;
-                    label: string;
-                }>;
-                path?: string;
-                plan: string;
-                review?: {
-                    feedback?: string;
-                    selected_option?: string;
-                    state: 'pending' | 'approved' | 'rejected' | 'cancelled';
-                };
-                source: 'interaction' | 'display' | 'output';
-                tool_call_id: string;
-                turn_id: string;
-            }>;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40416;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type GetApiV1SessionsBySessionIdTranscriptPlanResponse = GetApiV1SessionsBySessionIdTranscriptPlanResponses[keyof GetApiV1SessionsBySessionIdTranscriptPlanResponses];
-
-export type GetApiV1SessionsBySessionIdTranscriptUserMessagesData = {
-    body?: never;
-    path: {
-        session_id: string;
-    };
-    query?: {
-        agent_id?: string;
-    };
-    url: '/api/v1/sessions/{session_id}/transcript/user-messages';
-};
-
-export type GetApiV1SessionsBySessionIdTranscriptUserMessagesResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            agents: Array<{
-                agent_id: string;
-                attachments: Array<{
-                    attachmentId: string;
-                    mediaType: string;
-                    name?: string;
-                    placeholder?: string;
-                    size?: number;
-                    source?: {
-                        kind: 'url';
-                        url: string;
-                    } | {
-                        fileId: string;
-                        kind: 'file';
-                    } | {
-                        fileId: string;
-                        kind: 'session_media';
-                    };
-                }>;
-                messages: Array<{
-                    attachment_ids?: Array<string>;
-                    ordinal: number;
-                    origin: {
-                        kind: 'user';
-                        payload?: unknown;
-                    } | {
-                        kind: 'cron';
-                        payload?: unknown;
-                        taskId?: string;
-                    } | {
-                        kind: 'task';
-                        payload?: unknown;
-                        taskId: string;
-                    } | {
-                        kind: 'hook';
-                        payload?: unknown;
-                    } | {
-                        kind: 'compaction';
-                        payload?: unknown;
-                    } | {
-                        kind: 'side';
-                        payload?: unknown;
-                    } | {
-                        kind: 'other';
-                        payload?: unknown;
-                    };
-                    prompt: string;
-                    started_at?: string;
-                    state: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
-                    turn_id: string;
-                }>;
-            }>;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type GetApiV1SessionsBySessionIdTranscriptUserMessagesResponse = GetApiV1SessionsBySessionIdTranscriptUserMessagesResponses[keyof GetApiV1SessionsBySessionIdTranscriptUserMessagesResponses];
 
 export type GetApiV1SessionsBySessionIdWarningsData = {
     body?: never;
@@ -6688,30 +5843,98 @@ export type GetApiV1SessionsBySessionIdWarningsResponses = {
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40401;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorValidationFailedWithDetails | ErrorSessionNotFound | ErrorWireVersionTooLow;
 };
 
 export type GetApiV1SessionsBySessionIdWarningsResponse = GetApiV1SessionsBySessionIdWarningsResponses[keyof GetApiV1SessionsBySessionIdWarningsResponses];
 
+export type RunSessionWorktreeCancelActionData = {
+    body: {
+        [key: string]: unknown;
+    };
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/worktree:cancel';
+};
+
+export type RunSessionWorktreeCancelActionResponses = {
+    /**
+     * Default Response
+     */
+    200: PostSessionsWorktreeRetryResponse;
+};
+
+export type RunSessionWorktreeCancelActionResponse = RunSessionWorktreeCancelActionResponses[keyof RunSessionWorktreeCancelActionResponses];
+
+export type RunSessionWorktreeRecreateActionData = {
+    body: {
+        [key: string]: unknown;
+    };
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/worktree:recreate';
+};
+
+export type RunSessionWorktreeRecreateActionResponses = {
+    /**
+     * Default Response
+     */
+    200: PostSessionsWorktreeRetryResponse;
+};
+
+export type RunSessionWorktreeRecreateActionResponse = RunSessionWorktreeRecreateActionResponses[keyof RunSessionWorktreeRecreateActionResponses];
+
+export type RunSessionWorktreeRetryActionData = {
+    body: {
+        include_local_changes?: boolean;
+        use_remote?: boolean;
+    };
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/worktree:retry';
+};
+
+export type RunSessionWorktreeRetryActionResponses = {
+    /**
+     * Default Response
+     */
+    200: PostSessionsWorktreeRetryResponse;
+};
+
+export type RunSessionWorktreeRetryActionResponse = RunSessionWorktreeRetryActionResponses[keyof RunSessionWorktreeRetryActionResponses];
+
+export type RunSessionWorktreeUseLocalActionData = {
+    body: {
+        [key: string]: unknown;
+    };
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sessions/{session_id}/worktree:use_local';
+};
+
+export type RunSessionWorktreeUseLocalActionResponses = {
+    /**
+     * Default Response
+     */
+    200: PostSessionsWorktreeRetryResponse;
+};
+
+export type RunSessionWorktreeUseLocalActionResponse = RunSessionWorktreeUseLocalActionResponses[keyof RunSessionWorktreeUseLocalActionResponses];
+
 export type PostApiV1ShutdownData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        if_idle?: 'true' | 'false';
+    };
     url: '/api/v1/shutdown';
 };
 
@@ -6722,7 +5945,7 @@ export type PostApiV1ShutdownResponses = {
     200: {
         code: 0;
         data: {
-            ok: true;
+            ok: boolean;
         };
         details?: unknown;
         msg: string;
@@ -6765,6 +5988,157 @@ export type GetApiV1ToolsResponses = {
 
 export type GetApiV1ToolsResponse = GetApiV1ToolsResponses[keyof GetApiV1ToolsResponses];
 
+export type GetApiV1UiPreferencesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ui-preferences';
+};
+
+export type GetApiV1UiPreferencesResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: {
+            revision: number;
+            values: {
+                [key: string]: unknown;
+            };
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorPersistenceFailure;
+};
+
+export type GetApiV1UiPreferencesResponse = GetApiV1UiPreferencesResponses[keyof GetApiV1UiPreferencesResponses];
+
+export type PatchApiV1UiPreferencesData = {
+    body: {
+        client_id?: string;
+        ops: Array<{
+            key: string;
+            op: 'set';
+            value: unknown;
+        } | {
+            key: string;
+            op: 'unset';
+        } | {
+            key: string;
+            op: 'add';
+            value: unknown;
+        } | {
+            key: string;
+            op: 'remove';
+            value: unknown;
+        } | {
+            field: string;
+            key: string;
+            op: 'set_field';
+            value: unknown;
+        } | {
+            field: string;
+            key: string;
+            op: 'unset_field';
+        }>;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/ui-preferences';
+};
+
+export type PatchApiV1UiPreferencesResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: {
+            changed: {
+                [key: string]: unknown;
+            };
+            revision: number;
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailed | ErrorUiPreferenceTypeMismatch | ErrorUiPreferencesTooLarge | ErrorPersistenceFailure;
+};
+
+export type PatchApiV1UiPreferencesResponse = PatchApiV1UiPreferencesResponses[keyof PatchApiV1UiPreferencesResponses];
+
+export type ImportUiPreferencesData = {
+    body: {
+        client_id?: string;
+        values: {
+            [key: string]: unknown;
+        };
+    };
+    path: {
+        action: string;
+    };
+    query?: never;
+    url: '/api/v1/ui-preferences{action}';
+};
+
+export type ImportUiPreferencesResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: {
+            imported: Array<string>;
+            revision: number;
+            skipped: Array<string>;
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailed | ErrorUiPreferenceTypeMismatch | ErrorUiPreferencesTooLarge | ErrorPersistenceFailure;
+};
+
+export type ImportUiPreferencesResponse = ImportUiPreferencesResponses[keyof ImportUiPreferencesResponses];
+
+export type WorkspaceFsListData = {
+    body: {
+        allow_external_symlinks?: boolean;
+        allow_ignored_globs?: Array<string>;
+        depth?: number;
+        exclude_globs?: Array<string>;
+        follow_gitignore?: boolean;
+        limit?: number;
+        path?: string;
+        show_hidden?: boolean;
+        sort?: PostSessionsRequestSort;
+        workspace: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/workspace/fs:list';
+};
+
+export type WorkspaceFsListResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: {
+            children_by_path?: PostSessionsResponseChildrenByPath;
+            items: PostSessionsResponseItems;
+            truncated: boolean;
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailedWithDetails | ErrorFsPathNotFound | ErrorWorkspaceNotFound | ErrorFsPermissionDenied | ErrorEnvironmentNotFound | ErrorEnvironmentUnavailable | ErrorFsPathEscapesSession;
+};
+
+export type WorkspaceFsListResponse = WorkspaceFsListResponses[keyof WorkspaceFsListResponses];
+
 export type WorkspaceFsSearchData = {
     body: {
         exclude_globs?: Array<string>;
@@ -6772,7 +6146,6 @@ export type WorkspaceFsSearchData = {
         include_globs?: Array<string>;
         limit?: number;
         query: string;
-        runtime_id?: string;
         workspace: string;
     };
     path?: never;
@@ -6784,43 +6157,7 @@ export type WorkspaceFsSearchResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: {
-            items: Array<{
-                kind: 'file' | 'directory' | 'symlink';
-                match_positions: Array<number>;
-                name: string;
-                path: string;
-                score: number;
-            }>;
-            truncated: boolean;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40410;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 41303;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: PostWorkspaceFsSearchResponseOk | ErrorValidationFailedWithDetails | ErrorWorkspaceNotFound | ErrorEnvironmentNotFound | ErrorEnvironmentUnavailable | ErrorFsTooManyResults;
 };
 
 export type WorkspaceFsSearchResponse = WorkspaceFsSearchResponses[keyof WorkspaceFsSearchResponses];
@@ -6832,8 +6169,8 @@ export type WorkspaceFsSuggestData = {
         include_globs?: Array<string>;
         limit?: number;
         query: string;
-        runtime_id?: string;
         show_hidden?: boolean;
+        stream?: boolean;
         workspace: string;
     };
     path?: never;
@@ -6845,37 +6182,7 @@ export type WorkspaceFsSuggestResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: {
-            items: Array<{
-                kind: 'file' | 'directory' | 'symlink';
-                match_positions: Array<number>;
-                name: string;
-                path: string;
-                score: number;
-            }>;
-            truncated: boolean;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40410;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: PostWorkspaceFsSearchResponseOk | ErrorValidationFailedWithDetails | ErrorWorkspaceNotFound | ErrorEnvironmentNotFound | ErrorEnvironmentUnavailable;
 };
 
 export type WorkspaceFsSuggestResponse = WorkspaceFsSuggestResponses[keyof WorkspaceFsSuggestResponses];
@@ -6883,7 +6190,9 @@ export type WorkspaceFsSuggestResponse = WorkspaceFsSuggestResponses[keyof Works
 export type GetApiV1WorkspacesData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        hosts?: 'include';
+    };
     url: '/api/v1/workspaces';
 };
 
@@ -6895,8 +6204,11 @@ export type GetApiV1WorkspacesResponses = {
         code: 0;
         data: {
             items: Array<{
+                additional_dirs: Array<string>;
                 created_at: unknown;
+                host_id?: string;
                 id: string;
+                kind: 'managed' | 'implicit';
                 last_opened_at: unknown;
                 name: string;
                 root: string;
@@ -6913,6 +6225,8 @@ export type GetApiV1WorkspacesResponse = GetApiV1WorkspacesResponses[keyof GetAp
 
 export type PostApiV1WorkspacesData = {
     body: {
+        additional_dirs?: Array<string>;
+        idempotency_key?: string;
         name?: string;
         root: string;
     };
@@ -6925,35 +6239,7 @@ export type PostApiV1WorkspacesResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: {
-            created_at: unknown;
-            id: string;
-            last_opened_at: unknown;
-            name: string;
-            root: string;
-            session_count: number;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40409;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: PostWorkspacesResponseOk | ErrorValidationFailedWithDetails | PostWorkspacesResponse | ErrorFsPathNotFound;
 };
 
 export type PostApiV1WorkspacesResponse = PostApiV1WorkspacesResponses[keyof PostApiV1WorkspacesResponses];
@@ -6971,37 +6257,15 @@ export type DeleteApiV1WorkspacesByWorkspaceIdResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: {
-            deleted: true;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40410;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: DeleteWorkspacesResponseOk | ErrorValidationFailedWithDetails | ErrorWorkspaceNotFound;
 };
 
 export type DeleteApiV1WorkspacesByWorkspaceIdResponse = DeleteApiV1WorkspacesByWorkspaceIdResponses[keyof DeleteApiV1WorkspacesByWorkspaceIdResponses];
 
 export type PatchApiV1WorkspacesByWorkspaceIdData = {
     body: {
-        name: string;
+        additional_dirs?: Array<string>;
+        name?: string;
     };
     path: {
         workspace_id: string;
@@ -7014,91 +6278,64 @@ export type PatchApiV1WorkspacesByWorkspaceIdResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: {
-            created_at: unknown;
-            id: string;
-            last_opened_at: unknown;
-            name: string;
-            root: string;
-            session_count: number;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40410;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: PostWorkspacesResponseOk | ErrorValidationFailedWithDetails | PostWorkspacesResponse | ErrorFsPathNotFound | ErrorWorkspaceNotFound;
 };
 
 export type PatchApiV1WorkspacesByWorkspaceIdResponse = PatchApiV1WorkspacesByWorkspaceIdResponses[keyof PatchApiV1WorkspacesByWorkspaceIdResponses];
 
-export type PostApiV1WorkspacesByWorkspaceIdAddDirData = {
-    body: {
-        path: string;
-        persist?: boolean;
-    };
+export type GetApiV1WorkspacesByWorkspaceIdGitBranchesData = {
+    body?: never;
     path: {
         workspace_id: string;
     };
     query?: never;
-    url: '/api/v1/workspaces/{workspace_id}/add-dir';
+    url: '/api/v1/workspaces/{workspace_id}/git/branches';
 };
 
-export type PostApiV1WorkspacesByWorkspaceIdAddDirResponses = {
+export type GetApiV1WorkspacesByWorkspaceIdGitBranchesResponses = {
     /**
      * Default Response
      */
     200: {
         code: 0;
         data: {
-            additional_dirs: Array<string>;
-            config_path: string;
-            persisted: boolean;
-            project_root: string;
+            branches: Array<{
+                committed_at: unknown;
+                name: string;
+                remote?: string;
+                remote_ref?: string;
+                remote_source?: 'upstream' | 'same_name';
+            }>;
+            dirty: boolean;
+            head_branch?: string;
+            is_repo: boolean;
+            remotes: Array<string>;
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40409;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40410;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorWorkspaceNotFound;
 };
 
-export type PostApiV1WorkspacesByWorkspaceIdAddDirResponse = PostApiV1WorkspacesByWorkspaceIdAddDirResponses[keyof PostApiV1WorkspacesByWorkspaceIdAddDirResponses];
+export type GetApiV1WorkspacesByWorkspaceIdGitBranchesResponse = GetApiV1WorkspacesByWorkspaceIdGitBranchesResponses[keyof GetApiV1WorkspacesByWorkspaceIdGitBranchesResponses];
+
+export type PostApiV1WorkspacesByWorkspaceIdPrimaryData = {
+    body: PostWorktreesLookupRequest;
+    path: {
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/v1/workspaces/{workspace_id}/primary';
+};
+
+export type PostApiV1WorkspacesByWorkspaceIdPrimaryResponses = {
+    /**
+     * Default Response
+     */
+    200: PostWorkspacesResponseOk | ErrorValidationFailedWithDetails | ErrorFsPathNotFound | ErrorWorkspaceNotFound | ErrorWorkspacePrimaryImmutable;
+};
+
+export type PostApiV1WorkspacesByWorkspaceIdPrimaryResponse = PostApiV1WorkspacesByWorkspaceIdPrimaryResponses[keyof PostApiV1WorkspacesByWorkspaceIdPrimaryResponses];
 
 export type ListWorkspaceSkillsData = {
     body?: never;
@@ -7113,28 +6350,7 @@ export type ListWorkspaceSkillsResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: {
-            skills: Array<{
-                description: string;
-                disable_model_invocation?: boolean;
-                name: string;
-                path: string;
-                source: 'project' | 'user' | 'extra' | 'builtin';
-                type?: string;
-            }>;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40410;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: GetSessionsSkillsResponseOk | ErrorWorkspaceNotFound;
 };
 
 export type ListWorkspaceSkillsResponse = ListWorkspaceSkillsResponses[keyof ListWorkspaceSkillsResponses];
@@ -7152,21 +6368,7 @@ export type GetApiV1WorkspacesByWorkspaceIdTrustResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: {
-            trusted: boolean;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40410;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: GetWorkspacesTrustResponse;
 };
 
 export type GetApiV1WorkspacesByWorkspaceIdTrustResponse = GetApiV1WorkspacesByWorkspaceIdTrustResponses[keyof GetApiV1WorkspacesByWorkspaceIdTrustResponses];
@@ -7184,21 +6386,7 @@ export type PostApiV1WorkspacesByWorkspaceIdTrustResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: {
-            trusted: boolean;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40410;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: GetWorkspacesTrustResponse;
 };
 
 export type PostApiV1WorkspacesByWorkspaceIdTrustResponse = PostApiV1WorkspacesByWorkspaceIdTrustResponses[keyof PostApiV1WorkspacesByWorkspaceIdTrustResponses];
@@ -7216,1207 +6404,174 @@ export type PostApiV1WorkspacesByWorkspaceIdUntrustResponses = {
     /**
      * Default Response
      */
-    200: {
-        code: 0;
-        data: {
-            trusted: boolean;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40410;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
+    200: GetWorkspacesTrustResponse;
 };
 
 export type PostApiV1WorkspacesByWorkspaceIdUntrustResponse = PostApiV1WorkspacesByWorkspaceIdUntrustResponses[keyof PostApiV1WorkspacesByWorkspaceIdUntrustResponses];
 
-export type GetApiV2McpAuthStatusesData = {
+export type GetApiV1WorkspacesProjectConfigDirsData = {
     body?: never;
     path?: never;
-    query?: {
-        cwd?: string;
-        verify?: 'true' | 'false';
+    query: {
+        root: string;
     };
-    url: '/api/v2/mcp/auth-statuses';
+    url: '/api/v1/workspaces/project-config-dirs';
 };
 
-export type GetApiV2McpAuthStatusesResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: Array<{
-            authStatus: 'not-applicable' | 'bearer-token' | 'oauth-required' | 'oauth-authorized' | 'oauth-expired' | 'unavailable';
-            name: string;
-        }>;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type GetApiV2McpAuthStatusesResponse = GetApiV2McpAuthStatusesResponses[keyof GetApiV2McpAuthStatusesResponses];
-
-export type PostApiV2McpAuthBeginData = {
-    body: {
-        name: string;
-        source: 'global';
-    } | {
-        pluginId: string;
-        serverName: string;
-        source: 'plugin';
-    };
-    path?: never;
-    query?: {
-        cwd?: string;
-    };
-    url: '/api/v2/mcp/auth:begin';
-};
-
-export type PostApiV2McpAuthBeginResponses = {
+export type GetApiV1WorkspacesProjectConfigDirsResponses = {
     /**
      * Default Response
      */
     200: {
         code: 0;
         data: {
-            authorizationUrl: string;
-            flowId: string;
-            status: 'authorization-required';
-        } | {
-            status: 'already-authorized';
+            additional_dirs: Array<string>;
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40408;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40929;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
     };
 };
 
-export type PostApiV2McpAuthBeginResponse = PostApiV2McpAuthBeginResponses[keyof PostApiV2McpAuthBeginResponses];
+export type GetApiV1WorkspacesProjectConfigDirsResponse = GetApiV1WorkspacesProjectConfigDirsResponses[keyof GetApiV1WorkspacesProjectConfigDirsResponses];
 
-export type PostApiV2McpAuthCancelData = {
-    body: {
-        flowId: string;
-    };
-    path?: never;
-    query?: never;
-    url: '/api/v2/mcp/auth:cancel';
-};
-
-export type PostApiV2McpAuthCancelResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40929;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type PostApiV2McpAuthCancelResponse = PostApiV2McpAuthCancelResponses[keyof PostApiV2McpAuthCancelResponses];
-
-export type PostApiV2McpAuthCompleteData = {
-    body: {
-        flowId: string;
-        timeoutMs?: number;
-    };
-    path?: never;
-    query?: never;
-    url: '/api/v2/mcp/auth:complete';
-};
-
-export type PostApiV2McpAuthCompleteResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40929;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type PostApiV2McpAuthCompleteResponse = PostApiV2McpAuthCompleteResponses[keyof PostApiV2McpAuthCompleteResponses];
-
-export type PostApiV2McpAuthResetData = {
-    body: {
-        name: string;
-        source: 'global';
-    } | {
-        pluginId: string;
-        serverName: string;
-        source: 'plugin';
-    };
-    path?: never;
-    query?: {
-        cwd?: string;
-    };
-    url: '/api/v2/mcp/auth:reset';
-};
-
-export type PostApiV2McpAuthResetResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40408;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40929;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type PostApiV2McpAuthResetResponse = PostApiV2McpAuthResetResponses[keyof PostApiV2McpAuthResetResponses];
-
-export type GetApiV2McpServersData = {
+export type GetApiV1WorktreesData = {
     body?: never;
     path?: never;
     query?: {
-        cwd?: string;
+        refresh?: 'sizes';
     };
-    url: '/api/v2/mcp/servers';
+    url: '/api/v1/worktrees';
 };
 
-export type GetApiV2McpServersResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: Array<{
-            config: {
-                args?: Array<string>;
-                command: string;
-                cwd?: string;
-                disabledTools?: Array<string>;
-                enabled?: boolean;
-                enabledTools?: Array<string>;
-                env?: {
-                    [key: string]: string;
-                };
-                envKeys?: Array<string>;
-                executor?: 'local' | 'kaos';
-                runtime_id?: string;
-                startupTimeoutMs?: number;
-                toolTimeoutMs?: number;
-                transport: 'stdio';
-            } | {
-                auth?: 'oauth';
-                bearerTokenEnvVar?: string;
-                disabledTools?: Array<string>;
-                enabled?: boolean;
-                enabledTools?: Array<string>;
-                headerKeys?: Array<string>;
-                headers?: {
-                    [key: string]: string;
-                };
-                startupTimeoutMs?: number;
-                toolTimeoutMs?: number;
-                transport: 'http';
-                url: string;
-            } | {
-                auth?: 'oauth';
-                bearerTokenEnvVar?: string;
-                disabledTools?: Array<string>;
-                enabled?: boolean;
-                enabledTools?: Array<string>;
-                headerKeys?: Array<string>;
-                headers?: {
-                    [key: string]: string;
-                };
-                startupTimeoutMs?: number;
-                toolTimeoutMs?: number;
-                transport: 'sse';
-                url: string;
-            };
-            mutable: boolean;
-            name: string;
-            origin: string;
-            plugin?: {
-                id: string;
-                name: string;
-            };
-            source: 'global' | 'plugin' | 'caller';
-        }>;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type GetApiV2McpServersResponse = GetApiV2McpServersResponses[keyof GetApiV2McpServersResponses];
-
-export type PostApiV2McpServersData = {
-    body: {
-        args?: Array<string>;
-        command: string;
-        cwd?: string;
-        disabledTools?: Array<string>;
-        enabled?: boolean;
-        enabledTools?: Array<string>;
-        env?: {
-            [key: string]: string;
-        };
-        executor?: 'local' | 'kaos';
-        name: string;
-        runtime_id?: string;
-        startupTimeoutMs?: number;
-        toolTimeoutMs?: number;
-        transport: 'stdio';
-    } | {
-        auth?: 'oauth';
-        bearerTokenEnvVar?: string;
-        disabledTools?: Array<string>;
-        enabled?: boolean;
-        enabledTools?: Array<string>;
-        headers?: {
-            [key: string]: string;
-        };
-        name: string;
-        startupTimeoutMs?: number;
-        toolTimeoutMs?: number;
-        transport: 'http';
-        url: string;
-    } | {
-        auth?: 'oauth';
-        bearerTokenEnvVar?: string;
-        disabledTools?: Array<string>;
-        enabled?: boolean;
-        enabledTools?: Array<string>;
-        headers?: {
-            [key: string]: string;
-        };
-        name: string;
-        startupTimeoutMs?: number;
-        toolTimeoutMs?: number;
-        transport: 'sse';
-        url: string;
-    };
-    path?: never;
-    query?: {
-        cwd?: string;
-    };
-    url: '/api/v2/mcp/servers';
-};
-
-export type PostApiV2McpServersResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: Array<{
-            config: {
-                args?: Array<string>;
-                command: string;
-                cwd?: string;
-                disabledTools?: Array<string>;
-                enabled?: boolean;
-                enabledTools?: Array<string>;
-                env?: {
-                    [key: string]: string;
-                };
-                envKeys?: Array<string>;
-                executor?: 'local' | 'kaos';
-                runtime_id?: string;
-                startupTimeoutMs?: number;
-                toolTimeoutMs?: number;
-                transport: 'stdio';
-            } | {
-                auth?: 'oauth';
-                bearerTokenEnvVar?: string;
-                disabledTools?: Array<string>;
-                enabled?: boolean;
-                enabledTools?: Array<string>;
-                headerKeys?: Array<string>;
-                headers?: {
-                    [key: string]: string;
-                };
-                startupTimeoutMs?: number;
-                toolTimeoutMs?: number;
-                transport: 'http';
-                url: string;
-            } | {
-                auth?: 'oauth';
-                bearerTokenEnvVar?: string;
-                disabledTools?: Array<string>;
-                enabled?: boolean;
-                enabledTools?: Array<string>;
-                headerKeys?: Array<string>;
-                headers?: {
-                    [key: string]: string;
-                };
-                startupTimeoutMs?: number;
-                toolTimeoutMs?: number;
-                transport: 'sse';
-                url: string;
-            };
-            mutable: boolean;
-            name: string;
-            origin: string;
-            plugin?: {
-                id: string;
-                name: string;
-            };
-            source: 'global' | 'plugin' | 'caller';
-        }>;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type PostApiV2McpServersResponse = PostApiV2McpServersResponses[keyof PostApiV2McpServersResponses];
-
-export type PostApiV2McpServersInspectData = {
-    body: {
-        cwd?: string;
-        targets?: Array<{
-            name: string;
-            source: 'global';
-        } | {
-            pluginId: string;
-            serverName: string;
-            source: 'plugin';
-        }>;
-    };
-    path?: never;
-    query?: never;
-    url: '/api/v2/mcp/servers:inspect';
-};
-
-export type PostApiV2McpServersInspectResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: Array<{
-            authStatus: 'not-applicable' | 'bearer-token' | 'oauth-required' | 'oauth-authorized' | 'oauth-expired' | 'unavailable';
-            canonicalUrl?: string;
-            checkedAt?: number;
-            config: {
-                args?: Array<string>;
-                command: string;
-                cwd?: string;
-                disabledTools?: Array<string>;
-                enabled?: boolean;
-                enabledTools?: Array<string>;
-                env?: {
-                    [key: string]: string;
-                };
-                envKeys?: Array<string>;
-                executor?: 'local' | 'kaos';
-                runtime_id?: string;
-                startupTimeoutMs?: number;
-                toolTimeoutMs?: number;
-                transport: 'stdio';
-            } | {
-                auth?: 'oauth';
-                bearerTokenEnvVar?: string;
-                disabledTools?: Array<string>;
-                enabled?: boolean;
-                enabledTools?: Array<string>;
-                headerKeys?: Array<string>;
-                headers?: {
-                    [key: string]: string;
-                };
-                startupTimeoutMs?: number;
-                toolTimeoutMs?: number;
-                transport: 'http';
-                url: string;
-            } | {
-                auth?: 'oauth';
-                bearerTokenEnvVar?: string;
-                disabledTools?: Array<string>;
-                enabled?: boolean;
-                enabledTools?: Array<string>;
-                headerKeys?: Array<string>;
-                headers?: {
-                    [key: string]: string;
-                };
-                startupTimeoutMs?: number;
-                toolTimeoutMs?: number;
-                transport: 'sse';
-                url: string;
-            };
-            editable: boolean;
-            enabled: boolean;
-            error?: string;
-            locator: {
-                name: string;
-                source: 'global';
-            } | {
-                pluginId: string;
-                serverName: string;
-                source: 'plugin';
-            };
-            origin: 'global' | 'plugin' | 'caller';
-            runtimeName: string;
-            serverId: string;
-        }>;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40408;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type PostApiV2McpServersInspectResponse = PostApiV2McpServersInspectResponses[keyof PostApiV2McpServersInspectResponses];
-
-export type PostApiV2McpServersTestData = {
-    body: {
-        cwd?: string;
-        name?: string;
-        server?: {
-            args?: Array<string>;
-            command: string;
-            cwd?: string;
-            disabledTools?: Array<string>;
-            enabled?: boolean;
-            enabledTools?: Array<string>;
-            env?: {
-                [key: string]: string;
-            };
-            executor?: 'local' | 'kaos';
-            name: string;
-            runtime_id?: string;
-            startupTimeoutMs?: number;
-            toolTimeoutMs?: number;
-            transport: 'stdio';
-        } | {
-            auth?: 'oauth';
-            bearerTokenEnvVar?: string;
-            disabledTools?: Array<string>;
-            enabled?: boolean;
-            enabledTools?: Array<string>;
-            headers?: {
-                [key: string]: string;
-            };
-            name: string;
-            startupTimeoutMs?: number;
-            toolTimeoutMs?: number;
-            transport: 'http';
-            url: string;
-        } | {
-            auth?: 'oauth';
-            bearerTokenEnvVar?: string;
-            disabledTools?: Array<string>;
-            enabled?: boolean;
-            enabledTools?: Array<string>;
-            headers?: {
-                [key: string]: string;
-            };
-            name: string;
-            startupTimeoutMs?: number;
-            toolTimeoutMs?: number;
-            transport: 'sse';
-            url: string;
-        };
-    };
-    path?: never;
-    query?: never;
-    url: '/api/v2/mcp/servers:test';
-};
-
-export type PostApiV2McpServersTestResponses = {
+export type GetApiV1WorktreesResponses = {
     /**
      * Default Response
      */
     200: {
         code: 0;
         data: {
-            output: string;
-            success: boolean;
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40408;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type PostApiV2McpServersTestResponse = PostApiV2McpServersTestResponses[keyof PostApiV2McpServersTestResponses];
-
-export type DeleteApiV2McpServersByNameData = {
-    body?: never;
-    path: {
-        name: string;
-    };
-    query?: {
-        cwd?: string;
-    };
-    url: '/api/v2/mcp/servers/{name}';
-};
-
-export type DeleteApiV2McpServersByNameResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: Array<{
-            config: {
-                args?: Array<string>;
-                command: string;
-                cwd?: string;
-                disabledTools?: Array<string>;
-                enabled?: boolean;
-                enabledTools?: Array<string>;
-                env?: {
-                    [key: string]: string;
-                };
-                envKeys?: Array<string>;
-                executor?: 'local' | 'kaos';
-                runtime_id?: string;
-                startupTimeoutMs?: number;
-                toolTimeoutMs?: number;
-                transport: 'stdio';
-            } | {
-                auth?: 'oauth';
-                bearerTokenEnvVar?: string;
-                disabledTools?: Array<string>;
-                enabled?: boolean;
-                enabledTools?: Array<string>;
-                headerKeys?: Array<string>;
-                headers?: {
-                    [key: string]: string;
-                };
-                startupTimeoutMs?: number;
-                toolTimeoutMs?: number;
-                transport: 'http';
-                url: string;
-            } | {
-                auth?: 'oauth';
-                bearerTokenEnvVar?: string;
-                disabledTools?: Array<string>;
-                enabled?: boolean;
-                enabledTools?: Array<string>;
-                headerKeys?: Array<string>;
-                headers?: {
-                    [key: string]: string;
-                };
-                startupTimeoutMs?: number;
-                toolTimeoutMs?: number;
-                transport: 'sse';
-                url: string;
-            };
-            mutable: boolean;
-            name: string;
-            origin: string;
-            plugin?: {
-                id: string;
-                name: string;
-            };
-            source: 'global' | 'plugin' | 'caller';
-        }>;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40408;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type DeleteApiV2McpServersByNameResponse = DeleteApiV2McpServersByNameResponses[keyof DeleteApiV2McpServersByNameResponses];
-
-export type GetApiV2McpServersByNameData = {
-    body?: never;
-    path: {
-        name: string;
-    };
-    query?: {
-        cwd?: string;
-    };
-    url: '/api/v2/mcp/servers/{name}';
-};
-
-export type GetApiV2McpServersByNameResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            config: {
-                args?: Array<string>;
-                command: string;
-                cwd?: string;
-                disabledTools?: Array<string>;
-                enabled?: boolean;
-                enabledTools?: Array<string>;
-                env?: {
-                    [key: string]: string;
-                };
-                envKeys?: Array<string>;
-                executor?: 'local' | 'kaos';
-                runtime_id?: string;
-                startupTimeoutMs?: number;
-                toolTimeoutMs?: number;
-                transport: 'stdio';
-            } | {
-                auth?: 'oauth';
-                bearerTokenEnvVar?: string;
-                disabledTools?: Array<string>;
-                enabled?: boolean;
-                enabledTools?: Array<string>;
-                headerKeys?: Array<string>;
-                headers?: {
-                    [key: string]: string;
-                };
-                startupTimeoutMs?: number;
-                toolTimeoutMs?: number;
-                transport: 'http';
-                url: string;
-            } | {
-                auth?: 'oauth';
-                bearerTokenEnvVar?: string;
-                disabledTools?: Array<string>;
-                enabled?: boolean;
-                enabledTools?: Array<string>;
-                headerKeys?: Array<string>;
-                headers?: {
-                    [key: string]: string;
-                };
-                startupTimeoutMs?: number;
-                toolTimeoutMs?: number;
-                transport: 'sse';
-                url: string;
-            };
-            mutable: boolean;
-            name: string;
-            origin: string;
-            plugin?: {
-                id: string;
-                name: string;
-            };
-            source: 'global' | 'plugin' | 'caller';
-        };
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40408;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type GetApiV2McpServersByNameResponse = GetApiV2McpServersByNameResponses[keyof GetApiV2McpServersByNameResponses];
-
-export type PutApiV2McpServersByNameData = {
-    body: {
-        args?: Array<string>;
-        command: string;
-        cwd?: string;
-        disabledTools?: Array<string>;
-        enabled?: boolean;
-        enabledTools?: Array<string>;
-        env?: {
-            [key: string]: string;
-        };
-        executor?: 'local' | 'kaos';
-        runtime_id?: string;
-        startupTimeoutMs?: number;
-        toolTimeoutMs?: number;
-        transport: 'stdio';
-    } | {
-        auth?: 'oauth';
-        bearerTokenEnvVar?: string;
-        disabledTools?: Array<string>;
-        enabled?: boolean;
-        enabledTools?: Array<string>;
-        headers?: {
-            [key: string]: string;
-        };
-        startupTimeoutMs?: number;
-        toolTimeoutMs?: number;
-        transport: 'http';
-        url: string;
-    } | {
-        auth?: 'oauth';
-        bearerTokenEnvVar?: string;
-        disabledTools?: Array<string>;
-        enabled?: boolean;
-        enabledTools?: Array<string>;
-        headers?: {
-            [key: string]: string;
-        };
-        startupTimeoutMs?: number;
-        toolTimeoutMs?: number;
-        transport: 'sse';
-        url: string;
-    };
-    path: {
-        name: string;
-    };
-    query?: {
-        cwd?: string;
-    };
-    url: '/api/v2/mcp/servers/{name}';
-};
-
-export type PutApiV2McpServersByNameResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: Array<{
-            config: {
-                args?: Array<string>;
-                command: string;
-                cwd?: string;
-                disabledTools?: Array<string>;
-                enabled?: boolean;
-                enabledTools?: Array<string>;
-                env?: {
-                    [key: string]: string;
-                };
-                envKeys?: Array<string>;
-                executor?: 'local' | 'kaos';
-                runtime_id?: string;
-                startupTimeoutMs?: number;
-                toolTimeoutMs?: number;
-                transport: 'stdio';
-            } | {
-                auth?: 'oauth';
-                bearerTokenEnvVar?: string;
-                disabledTools?: Array<string>;
-                enabled?: boolean;
-                enabledTools?: Array<string>;
-                headerKeys?: Array<string>;
-                headers?: {
-                    [key: string]: string;
-                };
-                startupTimeoutMs?: number;
-                toolTimeoutMs?: number;
-                transport: 'http';
-                url: string;
-            } | {
-                auth?: 'oauth';
-                bearerTokenEnvVar?: string;
-                disabledTools?: Array<string>;
-                enabled?: boolean;
-                enabledTools?: Array<string>;
-                headerKeys?: Array<string>;
-                headers?: {
-                    [key: string]: string;
-                };
-                startupTimeoutMs?: number;
-                toolTimeoutMs?: number;
-                transport: 'sse';
-                url: string;
-            };
-            mutable: boolean;
-            name: string;
-            origin: string;
-            plugin?: {
-                id: string;
-                name: string;
-            };
-            source: 'global' | 'plugin' | 'caller';
-        }>;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40408;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
-    };
-};
-
-export type PutApiV2McpServersByNameResponse = PutApiV2McpServersByNameResponses[keyof PutApiV2McpServersByNameResponses];
-
-export type GetApiV2SessionsData = {
-    body?: never;
-    path?: never;
-    query?: {
-        'workspace.id'?: string | Array<string>;
-        'activity.status'?: 'running' | 'approval' | 'question' | 'failed' | 'idle' | Array<'running' | 'approval' | 'question' | 'failed' | 'idle'>;
-        'meta.updated_after'?: number;
-        'meta.updated_before'?: number;
-        'meta.archived'?: 'true' | 'false' | 'all';
-        'meta.has_prompt'?: 'true' | 'false';
-        view?: 'flat' | 'by_workspace';
-        'group.page_size'?: number;
-        sort?: 'meta.updated_at_desc' | 'meta.updated_at_asc' | 'meta.created_at_desc';
-        include?: string;
-        fields?: string;
-        page_size?: number;
-        page?: number;
-        page_token?: string;
-    };
-    url: '/api/v2/sessions';
-};
-
-export type GetApiV2SessionsResponses = {
-    /**
-     * Default Response
-     */
-    200: {
-        code: 0;
-        data: {
-            has_more: boolean;
             items: Array<{
-                activity: {
-                    model: string | null;
-                    status: 'running' | 'approval' | 'question' | 'failed' | 'idle';
-                };
-                git?: {
-                    branch: string | null;
-                    pull_request: {
-                        number: number;
-                        state: 'open' | 'closed' | 'merged';
-                        url: string;
-                    } | null;
-                };
-                id: string;
-                meta: {
-                    archived: boolean;
-                    archived_at: number | null;
-                    created_at: number;
-                    last_prompt: string | null;
-                    title: string | null;
-                    updated_at: number;
-                };
-                workspace: {
-                    cwd: string | null;
-                    id: string;
-                };
-            } | {
-                archived: boolean;
-                id: string;
+                branch?: string;
+                name: string;
+                origin: 'product' | 'external';
+                path: string;
+                repo_root: string;
+                sessions: GetWorktreesResponseItemSessions;
+                size_bytes?: number;
+                workspace_id?: string;
+                workspace_name?: string;
             }>;
-            next_page_token: string | null;
-            total: number;
-        } | {
-            groups: Array<{
-                sessions: Array<{
-                    activity: {
-                        model: string | null;
-                        status: 'running' | 'approval' | 'question' | 'failed' | 'idle';
-                    };
-                    git?: {
-                        branch: string | null;
-                        pull_request: {
-                            number: number;
-                            state: 'open' | 'closed' | 'merged';
-                            url: string;
-                        } | null;
-                    };
-                    id: string;
-                    meta: {
-                        archived: boolean;
-                        archived_at: number | null;
-                        created_at: number;
-                        last_prompt: string | null;
-                        title: string | null;
-                        updated_at: number;
-                    };
-                    workspace: {
-                        cwd: string | null;
-                        id: string;
-                    };
-                } | {
-                    archived: boolean;
-                    id: string;
-                }>;
-                total: number;
-                workspace: {
-                    cwd: string | null;
-                    id: string;
-                };
-            }>;
-            has_more: boolean;
-            next_page_token: string | null;
-            total: number;
+            total_size_bytes?: number;
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    } | {
-        code: 40922;
-        data: null;
-        details?: unknown;
-        msg: string;
-        request_id: string;
     };
 };
 
-export type GetApiV2SessionsResponse = GetApiV2SessionsResponses[keyof GetApiV2SessionsResponses];
+export type GetApiV1WorktreesResponse = GetApiV1WorktreesResponses[keyof GetApiV1WorktreesResponses];
 
-export type PostApiV2SessionsArchiveData = {
+export type PostApiV1WorktreesInspectData = {
     body: {
-        ids: Array<string>;
+        paths: Array<string>;
     };
     path?: never;
     query?: never;
-    url: '/api/v2/sessions:archive';
+    url: '/api/v1/worktrees:inspect';
 };
 
-export type PostApiV2SessionsArchiveResponses = {
+export type PostApiV1WorktreesInspectResponses = {
     /**
      * Default Response
      */
     200: {
         code: 0;
         data: {
-            failed: number;
-            results: Array<{
-                error?: {
-                    code: number;
-                    message: string;
-                };
-                id: string;
-                ok: boolean;
+            errors: PostWorktreesInspectResponseOkErrors;
+            items: Array<{
+                branch?: string;
+                path: string;
+                sessions: GetWorktreesResponseItemSessions;
+                uncommitted_files: number;
+                unpushed_commits: number;
             }>;
-            succeeded: number;
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
-        data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
-        msg: string;
-        request_id: string;
-    };
+    } | ErrorValidationFailed;
 };
 
-export type PostApiV2SessionsArchiveResponse = PostApiV2SessionsArchiveResponses[keyof PostApiV2SessionsArchiveResponses];
+export type PostApiV1WorktreesInspectResponse = PostApiV1WorktreesInspectResponses[keyof PostApiV1WorktreesInspectResponses];
 
-export type PostApiV2SessionsRestoreData = {
-    body: {
-        ids: Array<string>;
-    };
+export type PostApiV1WorktreesLookupData = {
+    body: PostWorktreesLookupRequest;
     path?: never;
     query?: never;
-    url: '/api/v2/sessions:restore';
+    url: '/api/v1/worktrees:lookup';
 };
 
-export type PostApiV2SessionsRestoreResponses = {
+export type PostApiV1WorktreesLookupResponses = {
     /**
      * Default Response
      */
     200: {
         code: 0;
         data: {
-            failed: number;
-            results: Array<{
-                error?: {
-                    code: number;
-                    message: string;
-                };
-                id: string;
-                ok: boolean;
-            }>;
-            succeeded: number;
+            enclosing_repo_root: string | null;
+            worktree: {
+                branch?: string;
+                repo_root: string;
+                session_count: number;
+                workspace?: PostWorktreesLookupResponseOkWorktreeWorkspace;
+            } | null;
         };
         details?: unknown;
         msg: string;
         request_id: string;
-    } | {
-        code: 40001;
+    } | ErrorValidationFailed;
+};
+
+export type PostApiV1WorktreesLookupResponse = PostApiV1WorktreesLookupResponses[keyof PostApiV1WorktreesLookupResponses];
+
+export type PostApiV1WorktreesRemoveData = {
+    body: {
+        batch_count?: number;
+        delete_branch?: boolean;
+        path: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/worktrees:remove';
+};
+
+export type PostApiV1WorktreesRemoveResponses = {
+    /**
+     * Default Response
+     */
+    200: {
+        code: 0;
+        data: {
+            branch_deleted: boolean;
+            removed: true;
+        };
+        details?: unknown;
+        msg: string;
+        request_id: string;
+    } | ErrorValidationFailed | ErrorWorktreeNotFound | {
+        code: 40937;
         data: null;
-        details?: Array<{
-            message: string;
-            path: string;
-        }> | null;
+        details?: {
+            output: string;
+            reason: 'in_use' | 'session_busy' | 'unknown';
+        } | null;
         msg: string;
         request_id: string;
     };
 };
 
-export type PostApiV2SessionsRestoreResponse = PostApiV2SessionsRestoreResponses[keyof PostApiV2SessionsRestoreResponses];
+export type PostApiV1WorktreesRemoveResponse = PostApiV1WorktreesRemoveResponses[keyof PostApiV1WorktreesRemoveResponses];
 
 export type GetAsyncapiJsonData = {
     body?: never;
