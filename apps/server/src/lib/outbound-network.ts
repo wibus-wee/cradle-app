@@ -3,7 +3,7 @@ import { promisify } from 'node:util'
 
 import type { Static } from 'elysia'
 import type { Dispatcher } from 'undici'
-import { EnvHttpProxyAgent, ProxyAgent, Socks5ProxyAgent } from 'undici'
+import { EnvHttpProxyAgent, fetch as undiciFetch, ProxyAgent, Socks5ProxyAgent } from 'undici'
 
 import type { PreferencesModel } from '../modules/preferences/model'
 import { getNetworkPreferencesSync } from '../modules/preferences/service'
@@ -49,7 +49,17 @@ export async function outboundFetch(input: RequestInfo | URL, init?: RequestInit
     headers,
     dispatcher,
   }
-  return fetch(input, requestInit)
+  // Dispatchers are constructed from the npm undici dependency, but Node's
+  // built-in fetch asserts against its own embedded undici handler protocol.
+  // Where the versions drift apart (Electron's Node 24 vs undici 8), the
+  // global fetch rejects the agent with "invalid onRequestStart method"
+  // before any packet leaves the machine. Routing proxied requests through
+  // undici's own fetch keeps the dispatcher and client in the same version
+  // family; the response is a spec-compliant Response either way.
+  return await undiciFetch(
+    input as string | URL | import('undici').Request,
+    requestInit as unknown as import('undici').RequestInit,
+  ) as unknown as Response
 }
 
 export async function getOutboundNetworkStatus(): Promise<NetworkProxyStatus> {
