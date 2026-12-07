@@ -337,13 +337,16 @@ async function main(): Promise<void> {
 
   try {
     let appPath: string
+    let appFingerprint = 'external'
+    const forceInstall = process.env.CRADLE_E2E_IOS_FORCE_INSTALL === '1'
     if (providedAppPath) {
       skippedPhase('pod-install')
       skippedPhase('build-app')
       appPath = providedAppPath
     }
     else {
-      const fingerprint = await phase('fingerprint-app-inputs', async () => computeAppFingerprint())
+      appFingerprint = await phase('fingerprint-app-inputs', async () => computeAppFingerprint())
+      const fingerprint = appFingerprint
       const cachedAppDir = join(CACHE_DIR, 'apps', fingerprint)
       const cachedApp = join(cachedAppDir, 'Cradle.app')
       const forceRebuild = process.env.CRADLE_E2E_IOS_FORCE_BUILD === '1'
@@ -400,9 +403,10 @@ async function main(): Promise<void> {
         rmSync(cachedAppDir, { recursive: true, force: true })
         mkdirSync(cachedAppDir, { recursive: true })
         cpSync(appPath, cachedApp, { recursive: true })
-        // Keep only the most recent artifacts; older fingerprints are dead weight.
+        // Keep only the most recent artifacts and their install markers;
+        // older fingerprints are dead weight.
         for (const entry of readdirSync(join(CACHE_DIR, 'apps'))) {
-          if (entry !== fingerprint) {
+          if (entry !== fingerprint && !entry.startsWith(`${fingerprint}-installed-`)) {
             rmSync(join(CACHE_DIR, 'apps', entry), { recursive: true, force: true })
           }
         }
@@ -412,10 +416,31 @@ async function main(): Promise<void> {
     const udid = await simulatorPromise
     const maestroPath = await maestroPromise
 
-    await phase('install-app', async () => {
-      tryRun('xcrun', ['simctl', 'uninstall', udid, APP_ID])
-      await run('xcrun', ['simctl', 'install', udid, appPath])
-    })
+    // A fingerprint-identical bundle needs no reinstall: the bits on disk are
+    // exactly what the device already has. The marker is validated against
+    // the device itself so a manual uninstall still triggers a fresh install.
+    // Externally provided app paths opt out because their contents can change
+    // without the fingerprint moving.
+    const installedMarker = join(CACHE_DIR, 'apps', `${appFingerprint}-installed-${udid}`)
+    let alreadyInstalled = false
+    if (!forceInstall && !providedAppPath && existsSync(installedMarker)) {
+      const container = spawnSync('xcrun', ['simctl', 'get_app_container', udid, APP_ID], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      })
+      alreadyInstalled = container.status === 0
+    }
+    if (alreadyInstalled) {
+      skippedPhase('install-app')
+    }
+    else {
+      await phase('install-app', async () => {
+        tryRun('xcrun', ['simctl', 'uninstall', udid, APP_ID])
+        await run('xcrun', ['simctl', 'install', udid, appPath])
+        mkdirSync(join(CACHE_DIR, 'apps'), { recursive: true })
+        writeFileSync(installedMarker, appFingerprint)
+      })
+    }
 
     await phase('fabric-mobile-journey', () => run(process.execPath, [
       '--import',
@@ -439,15 +464,16 @@ async function main(): Promise<void> {
   }
   finally {
     const udid = simulatorUdid
-    if (udid && ownsSimulator) {
+    if (udid && ownsSimulator && deleteSimulatorAtEnd) {
       tryRun('xcrun', ['simctl', 'shutdown', udid])
-      if (deleteSimulatorAtEnd) {
-        tryRun('xcrun', ['simctl', 'delete', udid])
-      }
+      tryRun('xcrun', ['simctl', 'delete', udid])
     }
-    else if (udid) {
+    else if (udid && !ownsSimulator) {
       tryRun('xcrun', ['simctl', 'terminate', udid, APP_ID])
     }
+    // A reused Simulator stays booted on purpose: an idle simulator is nearly
+    // free, while the next run's cold boot is the largest remaining fixed
+    // cost of the iteration loop.
     writeFileSync(join(runArtifacts, 'phases.json'), JSON.stringify(phases, null, 2))
     const totalMs = phases.reduce((sum, record) => sum + record.durationMs, 0)
     console.log(`[phase] total: ${(totalMs / 1000).toFixed(1)}s (report: ${join(runArtifacts, 'phases.json')})`)
