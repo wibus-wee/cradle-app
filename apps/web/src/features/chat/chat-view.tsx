@@ -43,7 +43,7 @@ import type {
   ComposerReviewSlotActions,
   ComposerUsageSlotActions,
 } from './composer/composer-slot-states'
-import type { ComposerDraft } from './composer/draft/composer-draft-store'
+import type { ComposerDraft } from './composer/draft/composer-draft'
 import type { ChatComposerRuntime } from './composer/use-chat-composer-runtime'
 import { useChatComposerRuntime } from './composer/use-chat-composer-runtime'
 import { useComposerAppshotCapture } from './composer/use-composer-appshot-capture'

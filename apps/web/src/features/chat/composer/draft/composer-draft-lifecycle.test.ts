@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { ComposerDraftServerState } from './composer-draft-server'
-import type { ComposerDraft } from './composer-draft-store'
+import type { ComposerDraft } from './composer-draft'
 
 const serverMocks = vi.hoisted(() => ({
   deleteServerComposerDraft: vi.fn(),
@@ -18,6 +17,12 @@ const DRAFT: ComposerDraft = {
   files: [],
   pastedTexts: [],
 }
+const EMPTY_DRAFT: ComposerDraft = {
+  text: '',
+  contextParts: [],
+  files: [],
+  pastedTexts: [],
+}
 
 function serverState(draft: ComposerDraft | null = DRAFT) {
   return {
@@ -29,25 +34,18 @@ function serverState(draft: ComposerDraft | null = DRAFT) {
   }
 }
 
-async function importDraftModules() {
+async function importLifecycle() {
   vi.resetModules()
-  const lifecycle = await import('./composer-draft-lifecycle')
-  const store = await import('./composer-draft-store')
-  return { lifecycle, store }
+  return await import('./composer-draft-lifecycle')
 }
 
-type Lifecycle = Awaited<ReturnType<typeof importDraftModules>>['lifecycle']
-type Store = Awaited<ReturnType<typeof importDraftModules>>['store']
+type Lifecycle = Awaited<ReturnType<typeof importLifecycle>>
 
-function activateWithPersistedDraft(
-  lifecycle: Lifecycle,
-  store: Store,
-  draft: ComposerDraft | null = DRAFT,
-) {
-  if (draft) {
-    store.useComposerDraftStore.getState().setDraft(SURFACE_ID, draft)
-  }
-  lifecycle.activateComposerDraftSurface(SURFACE_ID, draft)
+function seedDraft(lifecycle: Lifecycle, draft: ComposerDraft = DRAFT): void {
+  const editVersion = lifecycle.activateComposerDraftSurface(SURFACE_ID)
+  expect(editVersion).toBe(0)
+  lifecycle.changeComposerDraft(SURFACE_ID, draft)
+  lifecycle.flushComposerDraft(SURFACE_ID)
 }
 
 describe('composer draft lifecycle', () => {
@@ -61,8 +59,8 @@ describe('composer draft lifecycle', () => {
 
   it('debounces non-empty writes and tombstones empty drafts', async () => {
     vi.useFakeTimers()
-    const { lifecycle, store } = await importDraftModules()
-    activateWithPersistedDraft(lifecycle, store, null)
+    const lifecycle = await importLifecycle()
+    lifecycle.activateComposerDraftSurface(SURFACE_ID)
 
     lifecycle.changeComposerDraft(SURFACE_ID, { ...DRAFT, text: 'Hello' })
     expect(serverMocks.writeServerComposerDraft).not.toHaveBeenCalled()
@@ -75,18 +73,37 @@ describe('composer draft lifecycle', () => {
       files: [],
       pastedTexts: [],
     })
-    expect(store.useComposerDraftStore.getState().getDraft(SURFACE_ID)?.text).toBe('Hello')
 
-    lifecycle.changeComposerDraft(SURFACE_ID, { text: '', contextParts: [], files: [], pastedTexts: [] })
+    lifecycle.changeComposerDraft(SURFACE_ID, EMPTY_DRAFT)
     await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
     expect(serverMocks.deleteServerComposerDraft).toHaveBeenCalledTimes(1)
     expect(serverMocks.deleteServerComposerDraft).toHaveBeenCalledWith(SURFACE_ID)
-    expect(store.useComposerDraftStore.getState().getDraft(SURFACE_ID)).toBeNull()
+  })
+
+  it('persists attachments as part of the draft payload', async () => {
+    const lifecycle = await importLifecycle()
+    lifecycle.activateComposerDraftSurface(SURFACE_ID)
+
+    const filesDraft: ComposerDraft = {
+      text: '',
+      contextParts: [],
+      files: [{ type: 'file', mediaType: 'image/png', url: 'data:image/png;base64,AAA', filename: 'a.png' }],
+      pastedTexts: [],
+    }
+    lifecycle.changeComposerDraft(SURFACE_ID, filesDraft)
+    lifecycle.flushComposerDraft(SURFACE_ID)
+    await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
+
+    expect(serverMocks.writeServerComposerDraft).toHaveBeenCalledWith(SURFACE_ID, filesDraft)
+    expect(serverMocks.deleteServerComposerDraft).not.toHaveBeenCalled()
+    expect(lifecycle.peekComposerDraft(SURFACE_ID)?.files).toHaveLength(1)
   })
 
   it('serializes server operations and dedupes repeated intents', async () => {
-    const { lifecycle, store } = await importDraftModules()
-    activateWithPersistedDraft(lifecycle, store)
+    const lifecycle = await importLifecycle()
+    seedDraft(lifecycle)
+    await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
+    serverMocks.writeServerComposerDraft.mockClear()
 
     // Two identical tombstones in a row collapse to one delete call.
     lifecycle.clearComposerDraft(SURFACE_ID)
@@ -94,135 +111,96 @@ describe('composer draft lifecycle', () => {
     await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
     expect(serverMocks.deleteServerComposerDraft).toHaveBeenCalledTimes(1)
 
-    // Identical rewrite after a queued write is skipped.
+    // Rewriting the cleared draft produces exactly one write; repeating the
+    // same content is an echo and enqueues nothing.
     lifecycle.changeComposerDraft(SURFACE_ID, DRAFT)
     lifecycle.flushComposerDraft(SURFACE_ID)
     await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
     expect(serverMocks.writeServerComposerDraft).toHaveBeenCalledTimes(1)
-    lifecycle.changeComposerDraft(SURFACE_ID, DRAFT)
+    lifecycle.changeComposerDraft(SURFACE_ID, { ...DRAFT })
     lifecycle.flushComposerDraft(SURFACE_ID)
     await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
     expect(serverMocks.writeServerComposerDraft).toHaveBeenCalledTimes(1)
   })
 
-  it('discards in fixed order: drop pending writes, delete local, one tombstone', async () => {
+  it('drops echo publications that repeat the current mirror', async () => {
+    const lifecycle = await importLifecycle()
+    seedDraft(lifecycle)
+    await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
+
+    lifecycle.changeComposerDraft(SURFACE_ID, { ...DRAFT })
+    lifecycle.flushComposerDraft(SURFACE_ID)
+    await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
+
+    expect(serverMocks.writeServerComposerDraft).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the draft when the surface unmounts and deactivates', async () => {
     vi.useFakeTimers()
-    const { lifecycle, store } = await importDraftModules()
-    activateWithPersistedDraft(lifecycle, store)
+    const lifecycle = await importLifecycle()
+    lifecycle.activateComposerDraftSurface(SURFACE_ID)
 
-    lifecycle.changeComposerDraft(SURFACE_ID, { ...DRAFT, text: 'Pending write' })
-    lifecycle.discardComposerDraftSurface(SURFACE_ID)
-    lifecycle.discardComposerDraftSurface(SURFACE_ID)
-
-    await vi.advanceTimersByTimeAsync(1000)
-    lifecycle.flushComposerDraft(SURFACE_ID)
-    await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
-
-    expect(serverMocks.writeServerComposerDraft).not.toHaveBeenCalled()
-    expect(serverMocks.deleteServerComposerDraft).toHaveBeenCalledTimes(1)
-    expect(store.useComposerDraftStore.getState().getDraft(SURFACE_ID)).toBeNull()
-  })
-
-  it('drops a queued write that was in flight behind the discard tombstone', async () => {
-    const { lifecycle, store } = await importDraftModules()
-    activateWithPersistedDraft(lifecycle, store)
-
-    let releaseWrite: () => void = () => {}
-    serverMocks.writeServerComposerDraft.mockImplementationOnce(
-      () => new Promise<ComposerDraftServerState>((resolve) => {
-        releaseWrite = () => resolve(serverState())
-      }),
-    )
-
-    lifecycle.changeComposerDraft(SURFACE_ID, DRAFT)
-    lifecycle.flushComposerDraft(SURFACE_ID)
-    // Let the serialized write actually start before the surface is discarded.
-    await vi.waitFor(() => expect(serverMocks.writeServerComposerDraft).toHaveBeenCalledTimes(1))
-    lifecycle.discardComposerDraftSurface(SURFACE_ID)
-
-    releaseWrite()
+    lifecycle.changeComposerDraft(SURFACE_ID, { ...DRAFT, text: 'Unsent draft' })
+    lifecycle.deactivateComposerDraftSurface(SURFACE_ID)
     await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
 
     expect(serverMocks.writeServerComposerDraft).toHaveBeenCalledTimes(1)
-    expect(serverMocks.deleteServerComposerDraft).toHaveBeenCalledTimes(1)
-    expect(store.useComposerDraftStore.getState().getDraft(SURFACE_ID)).toBeNull()
+    expect(serverMocks.deleteServerComposerDraft).not.toHaveBeenCalled()
+    expect(lifecycle.peekComposerDraft(SURFACE_ID)?.text).toBe('Unsent draft')
   })
 
-  it('accepts writes again only after an explicit activate', async () => {
-    const { lifecycle, store } = await importDraftModules()
-    activateWithPersistedDraft(lifecycle, store)
+  it('restores the mirror on remount after deactivation', async () => {
+    const lifecycle = await importLifecycle()
+    seedDraft(lifecycle, { ...DRAFT, text: 'Survives tab close' })
+    lifecycle.deactivateComposerDraftSurface(SURFACE_ID)
 
-    lifecycle.discardComposerDraftSurface(SURFACE_ID)
-    lifecycle.changeComposerDraft(SURFACE_ID, { ...DRAFT, text: 'While closed' })
-    lifecycle.flushComposerDraft(SURFACE_ID)
-    await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
-    expect(serverMocks.writeServerComposerDraft).not.toHaveBeenCalled()
-
-    lifecycle.activateComposerDraftSurface(SURFACE_ID, null)
-    lifecycle.changeComposerDraft(SURFACE_ID, { ...DRAFT, text: 'Reopened draft' })
+    lifecycle.changeComposerDraft(SURFACE_ID, { ...DRAFT, text: 'While unmounted' })
     lifecycle.flushComposerDraft(SURFACE_ID)
     await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
 
-    expect(serverMocks.writeServerComposerDraft).toHaveBeenCalledWith(SURFACE_ID, {
-      text: 'Reopened draft',
-      contextParts: [],
-      files: [],
-      pastedTexts: [],
-    })
-    expect(store.useComposerDraftStore.getState().getDraft(SURFACE_ID)?.text).toBe('Reopened draft')
-  })
-
-  it('flushes a pending debounced draft on unmount when not discarded', async () => {
-    const { lifecycle } = await importDraftModules()
-    lifecycle.activateComposerDraftSurface(SURFACE_ID, null)
-
-    lifecycle.changeComposerDraft(SURFACE_ID, DRAFT)
-    lifecycle.flushComposerDraft(SURFACE_ID)
-    await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
-
+    expect(lifecycle.peekComposerDraft(SURFACE_ID)?.text).toBe('Survives tab close')
     expect(serverMocks.writeServerComposerDraft).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the persisted draft while a submission is pending', async () => {
-    const { lifecycle, store } = await importDraftModules()
-    activateWithPersistedDraft(lifecycle, store)
+    const lifecycle = await importLifecycle()
+    seedDraft(lifecycle)
     await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
 
     const token = lifecycle.beginComposerDraftSubmit(SURFACE_ID)
-    lifecycle.changeComposerDraft(SURFACE_ID, { text: '', contextParts: [], files: [], pastedTexts: [] })
+    lifecycle.changeComposerDraft(SURFACE_ID, EMPTY_DRAFT)
 
     expect(serverMocks.deleteServerComposerDraft).not.toHaveBeenCalled()
-    expect(store.useComposerDraftStore.getState().getDraft(SURFACE_ID)).toEqual(DRAFT)
+    expect(lifecycle.peekComposerDraft(SURFACE_ID)).toEqual(DRAFT)
 
     lifecycle.settleComposerDraftSubmit(SURFACE_ID, token, false)
     expect(serverMocks.deleteServerComposerDraft).not.toHaveBeenCalled()
-    expect(store.useComposerDraftStore.getState().getDraft(SURFACE_ID)).toEqual(DRAFT)
   })
 
   it('commits exactly one tombstone when an accepted submission settles', async () => {
-    const { lifecycle, store } = await importDraftModules()
-    activateWithPersistedDraft(lifecycle, store)
+    const lifecycle = await importLifecycle()
+    seedDraft(lifecycle)
     await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
 
     const token = lifecycle.beginComposerDraftSubmit(SURFACE_ID)
-    lifecycle.changeComposerDraft(SURFACE_ID, { text: '', contextParts: [], files: [], pastedTexts: [] })
+    lifecycle.changeComposerDraft(SURFACE_ID, EMPTY_DRAFT)
     lifecycle.settleComposerDraftSubmit(SURFACE_ID, token, true)
 
     // The trailing editor empty-change after settlement must not tombstone again.
-    lifecycle.changeComposerDraft(SURFACE_ID, { text: '', contextParts: [], files: [], pastedTexts: [] })
+    lifecycle.changeComposerDraft(SURFACE_ID, EMPTY_DRAFT)
     await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
 
     expect(serverMocks.deleteServerComposerDraft).toHaveBeenCalledTimes(1)
     expect(serverMocks.deleteServerComposerDraft).toHaveBeenCalledWith(SURFACE_ID)
-    expect(store.useComposerDraftStore.getState().getDraft(SURFACE_ID)).toBeNull()
+    expect(lifecycle.peekComposerDraft(SURFACE_ID)).toBeNull()
   })
 
   it('does not tombstone a newer draft when a stale submission settles accepted', async () => {
-    const { lifecycle, store } = await importDraftModules()
-    activateWithPersistedDraft(lifecycle, store)
+    const lifecycle = await importLifecycle()
+    seedDraft(lifecycle)
 
     const token = lifecycle.beginComposerDraftSubmit(SURFACE_ID)
-    lifecycle.changeComposerDraft(SURFACE_ID, { text: '', contextParts: [], files: [], pastedTexts: [] })
+    lifecycle.changeComposerDraft(SURFACE_ID, EMPTY_DRAFT)
     lifecycle.changeComposerDraft(SURFACE_ID, { ...DRAFT, text: 'Newer draft' })
     lifecycle.settleComposerDraftSubmit(SURFACE_ID, token, true)
 
@@ -236,27 +214,12 @@ describe('composer draft lifecycle', () => {
       files: [],
       pastedTexts: [],
     })
-    expect(store.useComposerDraftStore.getState().getDraft(SURFACE_ID)?.text).toBe('Newer draft')
-  })
-
-  it('tombstones when the user drafted then cleared during a pending submission', async () => {
-    const { lifecycle, store } = await importDraftModules()
-    activateWithPersistedDraft(lifecycle, store)
-
-    const token = lifecycle.beginComposerDraftSubmit(SURFACE_ID)
-    lifecycle.changeComposerDraft(SURFACE_ID, { text: '', contextParts: [], files: [], pastedTexts: [] })
-    lifecycle.changeComposerDraft(SURFACE_ID, { ...DRAFT, text: 'Typed then deleted' })
-    lifecycle.changeComposerDraft(SURFACE_ID, { text: '', contextParts: [], files: [], pastedTexts: [] })
-    lifecycle.settleComposerDraftSubmit(SURFACE_ID, token, true)
-    await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
-
-    expect(serverMocks.deleteServerComposerDraft).toHaveBeenCalledTimes(1)
-    expect(serverMocks.writeServerComposerDraft).not.toHaveBeenCalled()
+    expect(lifecycle.peekComposerDraft(SURFACE_ID)?.text).toBe('Newer draft')
   })
 
   it('ignores superseded or unknown submit tokens', async () => {
-    const { lifecycle, store } = await importDraftModules()
-    activateWithPersistedDraft(lifecycle, store)
+    const lifecycle = await importLifecycle()
+    seedDraft(lifecycle)
 
     const first = lifecycle.beginComposerDraftSubmit(SURFACE_ID)
     const second = lifecycle.beginComposerDraftSubmit(SURFACE_ID)
@@ -269,48 +232,100 @@ describe('composer draft lifecycle', () => {
     expect(serverMocks.deleteServerComposerDraft).toHaveBeenCalledTimes(1)
 
     lifecycle.settleComposerDraftSubmit(SURFACE_ID, null, true)
-    expect(store.useComposerDraftStore.getState().getDraft(SURFACE_ID)).toBeNull()
+    expect(lifecycle.peekComposerDraft(SURFACE_ID)).toBeNull()
   })
 
-  it('strips attachments from the server payload while keeping them in memory', async () => {
-    const { lifecycle, store } = await importDraftModules()
-    lifecycle.activateComposerDraftSurface(SURFACE_ID, null)
+  describe('server reconciliation', () => {
+    it('applies a server draft when the user has not edited during the read', async () => {
+      const lifecycle = await importLifecycle()
+      const activationEditVersion = lifecycle.activateComposerDraftSurface(SURFACE_ID)
 
-    const filesDraft: ComposerDraft = {
-      text: 'Has attachment',
-      contextParts: [],
-      files: [{ type: 'file', mediaType: 'image/png', url: 'data:image/png;base64,AAA', filename: 'a.png' }],
-      pastedTexts: [],
-    }
-    lifecycle.changeComposerDraft(SURFACE_ID, filesDraft)
-    lifecycle.flushComposerDraft(SURFACE_ID)
-    await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
+      const serverDraft = { ...DRAFT, text: 'From server' }
+      const decision = lifecycle.reconcileComposerDraftServerRead(
+        SURFACE_ID,
+        { draft: serverDraft, revision: 3 },
+        activationEditVersion,
+      )
 
-    expect(store.useComposerDraftStore.getState().getDraft(SURFACE_ID)?.files).toHaveLength(1)
-    expect(serverMocks.writeServerComposerDraft).toHaveBeenCalledWith(SURFACE_ID, {
-      text: 'Has attachment',
-      contextParts: [],
-      files: [],
-      pastedTexts: [],
+      expect(decision).toEqual({ kind: 'apply', draft: serverDraft })
+      expect(lifecycle.peekComposerDraft(SURFACE_ID)?.text).toBe('From server')
+
+      // Echoing the applied draft back must not produce a write.
+      lifecycle.changeComposerDraft(SURFACE_ID, serverDraft)
+      lifecycle.flushComposerDraft(SURFACE_ID)
+      await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
+      expect(serverMocks.writeServerComposerDraft).not.toHaveBeenCalled()
     })
-  })
 
-  it('treats an attachment-only draft as an empty persisted payload', async () => {
-    const { lifecycle, store } = await importDraftModules()
-    activateWithPersistedDraft(lifecycle, store)
+    it('keeps local edits newer than the server read', async () => {
+      const lifecycle = await importLifecycle()
+      const activationEditVersion = lifecycle.activateComposerDraftSurface(SURFACE_ID)
 
-    lifecycle.changeComposerDraft(SURFACE_ID, {
-      text: '',
-      contextParts: [],
-      files: [{ type: 'file', mediaType: 'image/png', url: 'data:image/png;base64,AAA' }],
-      pastedTexts: [],
+      lifecycle.changeComposerDraft(SURFACE_ID, { ...DRAFT, text: 'Typed during read' })
+      const decision = lifecycle.reconcileComposerDraftServerRead(
+        SURFACE_ID,
+        { draft: { ...DRAFT, text: 'Stale server draft' }, revision: 3 },
+        activationEditVersion,
+      )
+
+      expect(decision).toEqual({ kind: 'none' })
+      expect(lifecycle.peekComposerDraft(SURFACE_ID)?.text).toBe('Typed during read')
+      lifecycle.flushComposerDraft(SURFACE_ID)
+      await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
+      expect(serverMocks.writeServerComposerDraft).toHaveBeenCalledWith(
+        SURFACE_ID,
+        expect.objectContaining({ text: 'Typed during read' }),
+      )
     })
-    lifecycle.flushComposerDraft(SURFACE_ID)
-    await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
 
-    expect(serverMocks.writeServerComposerDraft).not.toHaveBeenCalled()
-    expect(serverMocks.deleteServerComposerDraft).toHaveBeenCalledTimes(1)
-    // The in-memory cache still mirrors the visible draft for same-session remounts.
-    expect(store.useComposerDraftStore.getState().getDraft(SURFACE_ID)?.files).toHaveLength(1)
+    it('applies a server tombstone over the mirror when nothing was edited', async () => {
+      const lifecycle = await importLifecycle()
+      seedDraft(lifecycle)
+      await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
+      lifecycle.deactivateComposerDraftSurface(SURFACE_ID)
+
+      const activationEditVersion = lifecycle.activateComposerDraftSurface(SURFACE_ID)
+      const decision = lifecycle.reconcileComposerDraftServerRead(
+        SURFACE_ID,
+        { draft: null, revision: 4 },
+        activationEditVersion,
+      )
+
+      expect(decision).toEqual({ kind: 'apply', draft: EMPTY_DRAFT })
+      expect(lifecycle.peekComposerDraft(SURFACE_ID)).toBeNull()
+    })
+
+    it('uploads the mirror when the server has never seen the surface', async () => {
+      const lifecycle = await importLifecycle()
+      seedDraft(lifecycle)
+      await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
+      serverMocks.writeServerComposerDraft.mockClear()
+      lifecycle.deactivateComposerDraftSurface(SURFACE_ID)
+
+      const activationEditVersion = lifecycle.activateComposerDraftSurface(SURFACE_ID)
+      const decision = lifecycle.reconcileComposerDraftServerRead(
+        SURFACE_ID,
+        { draft: null, revision: 0 },
+        activationEditVersion,
+      )
+
+      expect(decision).toEqual({ kind: 'none' })
+      await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
+      expect(serverMocks.writeServerComposerDraft).toHaveBeenCalledWith(SURFACE_ID, DRAFT)
+    })
+
+    it('does nothing when the surface unmounted before the read resolved', async () => {
+      const lifecycle = await importLifecycle()
+      const activationEditVersion = lifecycle.activateComposerDraftSurface(SURFACE_ID)
+      lifecycle.deactivateComposerDraftSurface(SURFACE_ID)
+
+      const decision = lifecycle.reconcileComposerDraftServerRead(
+        SURFACE_ID,
+        { draft: DRAFT, revision: 2 },
+        activationEditVersion,
+      )
+
+      expect(decision).toEqual({ kind: 'none' })
+    })
   })
 })

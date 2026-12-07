@@ -77,7 +77,7 @@ import {
   reportComposerSubmitError,
   submitAndClearDraft,
 } from '../composer-submit'
-import type { ComposerDraft } from '../draft/composer-draft-store'
+import type { ComposerDraft } from '../draft/composer-draft'
 import { useComposerDraftSync } from '../draft/use-composer-draft-sync'
 import type {
   PromptEditorController,
@@ -1019,9 +1019,18 @@ export function ComposerView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contextIngress?.key])
 
+  const initialPublicationPendingRef = useRef(true)
   useEffect(() => {
     onDraftChange?.(state.inputValue)
     onDraftPartsChange?.(state.inputValue, state.contextParts)
+    // The mount-time publication only repeats the composer's initial state,
+    // which the draft lifecycle already mirrors — publishing it would be
+    // indistinguishable from a user clear. Genuine edits publish from the
+    // second run onwards.
+    if (initialPublicationPendingRef.current) {
+      initialPublicationPendingRef.current = false
+      return
+    }
     if (!suspendDraftPersistence) {
       handleDraftPartsChange(state.inputValue, state.contextParts, composerAttachments, pastedTexts)
     }

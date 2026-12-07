@@ -1,22 +1,22 @@
 // Per-surface composer draft lifecycle owner.
 //
-// One record per surface coordinates the local draft cache, the debounce timer,
-// the serialized server write queue, tombstone ordering, the discarded flag,
-// and submission settlement. Callers never compose store + transport calls
-// themselves: the Composer goes through `useComposerDraftSync`, and Navigation
-// only calls `discardComposerDraftSurface` when a surface closes.
+// Drafts belong to the conversation, not to the surface instance: closing a
+// surface never deletes a draft. The server LWW row is the only durable copy;
+// each surface lifecycle keeps an in-memory mirror for synchronous remount
+// restore, the debounce timer, a serialized server write queue, echo
+// suppression, and submission settlement. React never composes those pieces
+// itself — the Composer goes through `useComposerDraftSync`, and genuine user
+// edits enter exclusively through `changeComposerDraft` / `clearComposerDraft`.
+import type { ComposerDraft } from './composer-draft'
+import {
+  composerDraftFingerprint,
+  EMPTY_COMPOSER_DRAFT,
+  hasComposerDraftContent,
+} from './composer-draft'
 import {
   deleteServerComposerDraft,
   writeServerComposerDraft,
 } from './composer-draft-server'
-import type { ComposerDraft } from './composer-draft-store'
-import {
-  EMPTY_COMPOSER_DRAFT,
-  hasComposerDraftContent,
-  hasPersistedComposerDraftContent,
-  toPersistedComposerDraft,
-  useComposerDraftStore,
-} from './composer-draft-store'
 
 const DEBOUNCE_MS = 300
 
@@ -25,22 +25,28 @@ export interface ComposerDraftSubmitToken {
   readonly version: number
 }
 
+export interface ComposerDraftServerSnapshot {
+  draft: ComposerDraft | null
+  revision: number
+}
+
+export type ComposerDraftReconcileDecision
+  = | { kind: 'apply', draft: ComposerDraft }
+    | { kind: 'none' }
+
 interface DraftSurfaceLifecycle {
-  /**
-   * Set when the surface was closed. Blocks every write path until an explicit
-   * `activateComposerDraftSurface` reopens the surface.
-   */
-  discarded: boolean
-  /** Bumped by every visible draft change that is allowed to persist. */
+  /** Only a mounted composer may open new edit/write paths. */
+  mounted: boolean
+  /** Bumped by every genuine user edit accepted for persistence. */
   editVersion: number
-  /** Latest declared visible draft, including submit-suppressed clears. */
+  /** The machine's belief of what the composer currently shows. */
   latestDraft: ComposerDraft
   debounceTimer: ReturnType<typeof setTimeout> | null
   /** Non-empty draft scheduled by the debounce but not yet persisted. */
   pendingDraft: ComposerDraft | null
   /**
-   * Fingerprint of the last enqueued persisted intent. `null` means the
-   * persisted state is a known tombstone/empty; `undefined` means unknown.
+   * Fingerprint of the last enqueued server intent. `null` means the server
+   * state is a known tombstone/empty; `undefined` means not yet reconciled.
    */
   persistedFingerprint: string | null | undefined
   /** Per-surface serialized server operations (writes and tombstones). */
@@ -57,8 +63,7 @@ function getLifecycle(surfaceId: string, create = false): DraftSurfaceLifecycle 
   let lifecycle = lifecycles.get(surfaceId)
   if (!lifecycle && create) {
     lifecycle = {
-      // New records start discarded: only an explicit activate opens writes.
-      discarded: true,
+      mounted: false,
       editVersion: 0,
       latestDraft: EMPTY_COMPOSER_DRAFT,
       debounceTimer: null,
@@ -84,28 +89,25 @@ function enqueueServerOperation(
   lifecycle: DraftSurfaceLifecycle,
   operation: () => Promise<void>,
 ): void {
-  const next = lifecycle.serverQueue
+  lifecycle.serverQueue = lifecycle.serverQueue
     .catch(() => undefined)
     .then(operation)
     .catch(() => undefined)
-  lifecycle.serverQueue = next
 }
 
-function enqueueDraftWrite(lifecycle: DraftSurfaceLifecycle, surfaceId: string, draft: ComposerDraft): void {
-  if (lifecycle.discarded) {
-    return
-  }
-  const persisted = toPersistedComposerDraft(draft)
-  const fingerprint = JSON.stringify(persisted)
-  if (lifecycle.persistedFingerprint === fingerprint) {
+function enqueueDraftWrite(
+  lifecycle: DraftSurfaceLifecycle,
+  surfaceId: string,
+  draft: ComposerDraft,
+  options: { force?: boolean } = {},
+): void {
+  const fingerprint = composerDraftFingerprint(draft)
+  if (!options.force && lifecycle.persistedFingerprint === fingerprint) {
     return
   }
   lifecycle.persistedFingerprint = fingerprint
   enqueueServerOperation(lifecycle, async () => {
-    if (lifecycle.discarded) {
-      return
-    }
-    await writeServerComposerDraft(surfaceId, persisted)
+    await writeServerComposerDraft(surfaceId, draft)
   })
 }
 
@@ -114,28 +116,19 @@ function enqueueDraftDelete(lifecycle: DraftSurfaceLifecycle, surfaceId: string)
     return
   }
   lifecycle.persistedFingerprint = null
-  // Tombstones always enqueue — even after discard — so a discarded surface's
-  // pending write can never outlive its tombstone.
   enqueueServerOperation(lifecycle, async () => {
     await deleteServerComposerDraft(surfaceId)
   })
 }
 
-/** Mirrors the visible draft into the local cache and enqueues the persisted payload. */
+/** Records the authoritative draft and enqueues its server projection. */
 function persistDraftNow(
   lifecycle: DraftSurfaceLifecycle,
   surfaceId: string,
   draft: ComposerDraft,
 ): void {
-  const store = useComposerDraftStore.getState()
+  lifecycle.latestDraft = draft
   if (hasComposerDraftContent(draft)) {
-    store.setDraft(surfaceId, draft)
-  }
-  else {
-    store.deleteDraft(surfaceId)
-  }
-
-  if (hasPersistedComposerDraftContent(toPersistedComposerDraft(draft))) {
     enqueueDraftWrite(lifecycle, surfaceId, draft)
   }
   else {
@@ -143,75 +136,63 @@ function persistDraftNow(
   }
 }
 
-/**
- * Explicitly (re)activates a surface's draft lifecycle. Called by the sync hook
- * on mount; it is the only way a discarded surface accepts writes again.
- */
-export function activateComposerDraftSurface(
-  surfaceId: string,
-  restoredDraft: ComposerDraft | null,
-): void {
-  const lifecycle = getLifecycle(surfaceId, true)
-  lifecycle.discarded = false
-  lifecycle.latestDraft = restoredDraft ?? EMPTY_COMPOSER_DRAFT
-}
-
-/**
- * The single surface-close operation consumed by Navigation. Fixed order:
- * mark discarded → cancel debounce / block future writes → delete the local
- * draft → enqueue the server tombstone. Repeated calls are idempotent.
- */
-export function discardComposerDraftSurface(surfaceId: string): void {
-  const lifecycle = getLifecycle(surfaceId, true)
-  lifecycle.discarded = true
-  lifecycle.submit = null
-  cancelPendingWrite(lifecycle)
-  lifecycle.latestDraft = EMPTY_COMPOSER_DRAFT
-  useComposerDraftStore.getState().deleteDraft(surfaceId)
-  enqueueDraftDelete(lifecycle, surfaceId)
-}
-
-/**
- * Records that the hook applied an authoritative draft to the visible composer
- * (local restore or server reconcile). Not a user edit: it realigns the
- * lifecycle's view of the draft and, for server-sourced values, the persisted
- * fingerprint so an identical echo does not rewrite the row.
- */
-export function noteComposerDraftRestore(
-  surfaceId: string,
-  draft: ComposerDraft,
-  options: { persistedOnServer: boolean },
-): void {
+/** Pure read of the mirrored draft, for synchronous first-render restore. */
+export function peekComposerDraft(surfaceId: string): ComposerDraft | null {
   const lifecycle = getLifecycle(surfaceId, false)
-  if (!lifecycle || lifecycle.discarded) {
+  if (!lifecycle || !hasComposerDraftContent(lifecycle.latestDraft)) {
+    return null
+  }
+  return lifecycle.latestDraft
+}
+
+/**
+ * Marks the surface mounted and reopens edit paths. Does not reset the mirror:
+ * a remount must see exactly the draft the previous instance left behind.
+ * Returns the activation edit version — the LWW fence for the server read
+ * started alongside activation.
+ */
+export function activateComposerDraftSurface(surfaceId: string): number {
+  const lifecycle = getLifecycle(surfaceId, true)
+  lifecycle.mounted = true
+  return lifecycle.editVersion
+}
+
+/**
+ * Unmount transition: flushes any pending debounced write immediately, then
+ * closes edit paths. Persistence is unaffected — an unmounted surface's draft
+ * stays alive in memory and on the server until a genuine clear or an accepted
+ * submission removes it.
+ */
+export function deactivateComposerDraftSurface(surfaceId: string): void {
+  flushComposerDraft(surfaceId)
+  const lifecycle = getLifecycle(surfaceId, false)
+  if (!lifecycle) {
     return
   }
-  lifecycle.latestDraft = draft
-  if (options.persistedOnServer) {
-    lifecycle.persistedFingerprint = hasPersistedComposerDraftContent(
-      toPersistedComposerDraft(draft),
-    )
-      ? JSON.stringify(toPersistedComposerDraft(draft))
-      : null
-  }
+  lifecycle.mounted = false
 }
 
 /**
- * The debounced change path driven by the composer's draft-parts publications.
- * While a submission is pending, empty publications are attributed to the
- * optimistic submit clear and never reach persistence — settlement decides.
+ * The debounced change path driven by genuine composer draft publications.
+ * Publications identical to the current mirror are echoes of a programmatic
+ * restore/settlement and are dropped. While a submission is pending, empty
+ * publications are attributed to the optimistic submit clear and never reach
+ * persistence — settlement decides.
  */
 export function changeComposerDraft(surfaceId: string, draft: ComposerDraft): void {
   const lifecycle = getLifecycle(surfaceId, false)
-  if (!lifecycle || lifecycle.discarded) {
+  if (!lifecycle || !lifecycle.mounted) {
+    return
+  }
+
+  if (composerDraftFingerprint(draft) === composerDraftFingerprint(lifecycle.latestDraft)) {
     return
   }
 
   if (lifecycle.submit && !hasComposerDraftContent(draft)) {
-    // Empty publications while a submission is pending are attributed to the
-    // optimistic submit clear (or an explicit user clear): they must not reach
-    // persistence, and any write scheduled mid-pending is now stale.
-    lifecycle.latestDraft = draft
+    // The optimistic submit clear is transient editor state, not a draft
+    // change: the mirror keeps the pre-submit draft so a rejected settlement
+    // never loses it. Settlement decides the persisted end state.
     cancelPendingWrite(lifecycle)
     return
   }
@@ -229,9 +210,6 @@ export function changeComposerDraft(surfaceId: string, draft: ComposerDraft): vo
   lifecycle.debounceTimer = setTimeout(() => {
     lifecycle.debounceTimer = null
     lifecycle.pendingDraft = null
-    if (lifecycle.discarded) {
-      return
-    }
     persistDraftNow(lifecycle, surfaceId, draft)
   }, DEBOUNCE_MS)
 }
@@ -239,20 +217,17 @@ export function changeComposerDraft(surfaceId: string, draft: ComposerDraft): vo
 /** Immediate clear for explicit draft-clear signals (not a submit path). */
 export function clearComposerDraft(surfaceId: string): void {
   const lifecycle = getLifecycle(surfaceId, false)
-  if (!lifecycle || lifecycle.discarded) {
+  if (!lifecycle || !lifecycle.mounted) {
     return
   }
   lifecycle.editVersion += 1
-  lifecycle.latestDraft = EMPTY_COMPOSER_DRAFT
   cancelPendingWrite(lifecycle)
-  useComposerDraftStore.getState().deleteDraft(surfaceId)
-  enqueueDraftDelete(lifecycle, surfaceId)
+  persistDraftNow(lifecycle, surfaceId, EMPTY_COMPOSER_DRAFT)
 }
 
 /**
- * Unmount flush: persists a pending debounced draft immediately. After discard
- * (or with nothing pending) it writes nothing, so a closed surface's draft can
- * never be resurrected by a late unmount.
+ * Flushes a pending debounced draft immediately. Used by unmount and by tests;
+ * unconditional because a pending write is never destructive on its own.
  */
 export function flushComposerDraft(surfaceId: string): void {
   const lifecycle = getLifecycle(surfaceId, false)
@@ -261,10 +236,70 @@ export function flushComposerDraft(surfaceId: string): void {
   }
   const pending = lifecycle.pendingDraft
   cancelPendingWrite(lifecycle)
-  if (lifecycle.discarded || pending === null) {
-    return
+  if (pending !== null) {
+    persistDraftNow(lifecycle, surfaceId, pending)
   }
-  persistDraftNow(lifecycle, surfaceId, pending)
+}
+
+/**
+ * Applies the server read result to the surface lifecycle.
+ *
+ * - A server draft wins only when the user has not edited since activation —
+ *   genuine edits are LWW-newer than any value read before they happened.
+ * - A server tombstone clears the mirror under the same guard.
+ * - When the server holds nothing newer, the local mirror is uploaded so
+ *   cross-device drafts converge onto the server row.
+ *
+ * Returns the draft the composer must display, or `none` when the local state
+ * already reflects the newest content.
+ */
+export function reconcileComposerDraftServerRead(
+  surfaceId: string,
+  snapshot: ComposerDraftServerSnapshot,
+  activationEditVersion: number,
+): ComposerDraftReconcileDecision {
+  const lifecycle = getLifecycle(surfaceId, false)
+  if (!lifecycle || !lifecycle.mounted) {
+    return { kind: 'none' }
+  }
+
+  const userEditedDuringRead = lifecycle.editVersion !== activationEditVersion
+    || lifecycle.pendingDraft !== null
+
+  if (userEditedDuringRead) {
+    flushComposerDraft(surfaceId)
+    if (hasComposerDraftContent(lifecycle.latestDraft)) {
+      enqueueDraftWrite(lifecycle, surfaceId, lifecycle.latestDraft)
+    }
+    return { kind: 'none' }
+  }
+
+  if (snapshot.draft && hasComposerDraftContent(snapshot.draft)) {
+    cancelPendingWrite(lifecycle)
+    lifecycle.latestDraft = snapshot.draft
+    lifecycle.persistedFingerprint = composerDraftFingerprint(snapshot.draft)
+    return { kind: 'apply', draft: snapshot.draft }
+  }
+
+  if (snapshot.revision > 0) {
+    // The server holds an authoritative tombstone: the draft was cleared or
+    // submitted elsewhere, so the mirror must not resurrect it.
+    cancelPendingWrite(lifecycle)
+    lifecycle.latestDraft = EMPTY_COMPOSER_DRAFT
+    lifecycle.persistedFingerprint = null
+    return { kind: 'apply', draft: EMPTY_COMPOSER_DRAFT }
+  }
+
+  // The server has never seen this surface: converge local drafts upwards.
+  // Forced, because the local fingerprint only tracks intent — a previously
+  // failed write must not silently suppress the upload.
+  if (hasComposerDraftContent(lifecycle.latestDraft)) {
+    enqueueDraftWrite(lifecycle, surfaceId, lifecycle.latestDraft, { force: true })
+  }
+  else {
+    lifecycle.persistedFingerprint = null
+  }
+  return { kind: 'none' }
 }
 
 /**
@@ -274,7 +309,7 @@ export function flushComposerDraft(surfaceId: string): void {
  */
 export function beginComposerDraftSubmit(surfaceId: string): ComposerDraftSubmitToken | null {
   const lifecycle = getLifecycle(surfaceId, false)
-  if (!lifecycle || lifecycle.discarded) {
+  if (!lifecycle || !lifecycle.mounted) {
     return null
   }
   // The persisted end state is decided at settlement; a pre-submit debounce
@@ -291,9 +326,8 @@ export function beginComposerDraftSubmit(surfaceId: string): ComposerDraftSubmit
  * - Accepted: commits exactly one tombstone, unless the user produced a newer
  *   non-empty draft while the submission was pending — a stale settlement never
  *   clears that draft; its own debounce/queue already governs persistence.
- * - Rejected (`accepted: false`): persisted state keeps the pre-submit draft,
- *   unless the user explicitly cleared the composer while pending — then the
- *   persisted state converges to empty as well.
+ * - Rejected (`accepted: false`): persisted state keeps the pre-submit draft;
+ *   the restored editor content republishes and repersists on its own.
  *
  * Tokens that are null, unknown, or superseded by a later submission are no-ops.
  */
@@ -307,9 +341,6 @@ export function settleComposerDraftSubmit(
     return
   }
   lifecycle.submit = null
-  if (lifecycle.discarded) {
-    return
-  }
   const draftChangedWhilePending = lifecycle.editVersion !== token.version
   const latestHasContent = hasComposerDraftContent(lifecycle.latestDraft)
   if (accepted) {
@@ -317,23 +348,7 @@ export function settleComposerDraftSubmit(
       return
     }
     persistDraftNow(lifecycle, surfaceId, EMPTY_COMPOSER_DRAFT)
-    return
   }
-  if (draftChangedWhilePending && !latestHasContent) {
-    persistDraftNow(lifecycle, surfaceId, EMPTY_COMPOSER_DRAFT)
-  }
-}
-
-/**
- * Uploads a draft through the serialized queue (used by reconciliation when the
- * server has no draft row but local state exists). Discard-aware like any write.
- */
-export function queueComposerDraftServerWrite(surfaceId: string, draft: ComposerDraft): void {
-  const lifecycle = getLifecycle(surfaceId, false)
-  if (!lifecycle || lifecycle.discarded) {
-    return
-  }
-  enqueueDraftWrite(lifecycle, surfaceId, draft)
 }
 
 /** Test/observability seam: resolves when the surface's server queue drains. */

@@ -3,8 +3,8 @@ import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { useEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { ComposerDraft } from './composer-draft'
 import type { ComposerDraftServerState } from './composer-draft-server'
-import type { ComposerDraft } from './composer-draft-store'
 
 const serverMocks = vi.hoisted(() => ({
   deleteServerComposerDraft: vi.fn(),
@@ -29,9 +29,7 @@ const EMPTY_DRAFT: ComposerDraft = {
 }
 
 let useComposerDraftSync: (typeof import('./use-composer-draft-sync'))['useComposerDraftSync']
-let useComposerDraftStore: (typeof import('./composer-draft-store'))['useComposerDraftStore']
-let discardComposerDraftSurface: (typeof import('./composer-draft-lifecycle'))['discardComposerDraftSurface']
-let flushComposerDraftServerQueue: (typeof import('./composer-draft-lifecycle'))['flushComposerDraftServerQueue']
+let lifecycle: typeof import('./composer-draft-lifecycle')
 
 type DraftSync = ReturnType<typeof useComposerDraftSync>
 
@@ -72,11 +70,7 @@ describe('useComposerDraftSync', () => {
     latestSync = null
     vi.resetModules()
     ;({ useComposerDraftSync } = await import('./use-composer-draft-sync'))
-    ;({ useComposerDraftStore } = await import('./composer-draft-store'))
-    ;({ discardComposerDraftSurface, flushComposerDraftServerQueue } = await import(
-      './composer-draft-lifecycle',
-    ))
-    useComposerDraftStore.setState({ drafts: {} })
+    lifecycle = await import('./composer-draft-lifecycle')
     serverMocks.readServerComposerDraft.mockResolvedValue(serverDraftState())
     serverMocks.writeServerComposerDraft.mockResolvedValue(serverDraftState({ revision: 1 }))
     serverMocks.deleteServerComposerDraft.mockResolvedValue(
@@ -89,23 +83,27 @@ describe('useComposerDraftSync', () => {
     vi.useRealTimers()
   })
 
-  it('does not delete a restored local draft when the composer publishes its initial empty state', () => {
-    useComposerDraftStore.getState().setDraft(SURFACE_ID, LOCAL_DRAFT)
+  async function seedMirrorAndUnmount(draft: ComposerDraft): Promise<void> {
+    const view = render(<Probe onSync={captureLatestSync} surfaceId={SURFACE_ID} />)
+    act(() => {
+      latestSync?.handleDraftPartsChange(draft.text, draft.contextParts, draft.files, draft.pastedTexts)
+      lifecycle.flushComposerDraft(SURFACE_ID)
+    })
+    view.unmount()
+    await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
+    serverMocks.writeServerComposerDraft.mockClear()
+  }
+
+  it('restores the mirrored draft synchronously on remount', async () => {
+    await seedMirrorAndUnmount(LOCAL_DRAFT)
 
     render(<Probe onSync={captureLatestSync} surfaceId={SURFACE_ID} />)
 
     expect(latestSync?.replaceDraft).toEqual(LOCAL_DRAFT)
-
-    act(() => {
-      latestSync?.handleDraftPartsChange('', [], [], [])
-    })
-
-    expect(useComposerDraftStore.getState().getDraft(SURFACE_ID)).toEqual(LOCAL_DRAFT)
-    expect(serverMocks.deleteServerComposerDraft).not.toHaveBeenCalled()
   })
 
-  it('uploads a local draft when the server has no draft row', async () => {
-    useComposerDraftStore.getState().setDraft(SURFACE_ID, LOCAL_DRAFT)
+  it('uploads the mirrored draft when the server has no draft row', async () => {
+    await seedMirrorAndUnmount(LOCAL_DRAFT)
 
     render(<Probe onSync={captureLatestSync} surfaceId={SURFACE_ID} />)
 
@@ -114,8 +112,75 @@ describe('useComposerDraftSync', () => {
     })
   })
 
-  it('applies a server tombstone over a local draft', async () => {
-    useComposerDraftStore.getState().setDraft(SURFACE_ID, LOCAL_DRAFT)
+  it('applies a server draft even when the mirror is empty', async () => {
+    const serverDraft = { ...LOCAL_DRAFT, text: 'Server draft' }
+    serverMocks.readServerComposerDraft.mockResolvedValue(serverDraftState({
+      draft: serverDraft,
+      revision: 2,
+    }))
+
+    render(<Probe onSync={captureLatestSync} surfaceId={SURFACE_ID} />)
+
+    await waitFor(() => {
+      expect(latestSync?.replaceDraft).toEqual(serverDraft)
+    })
+    expect(lifecycle.peekComposerDraft(SURFACE_ID)?.text).toBe('Server draft')
+  })
+
+  it('does not rewrite the server when the composer echoes an applied server draft', async () => {
+    const serverDraft = { ...LOCAL_DRAFT, text: 'Server draft' }
+    serverMocks.readServerComposerDraft.mockResolvedValue(serverDraftState({
+      draft: serverDraft,
+      revision: 2,
+    }))
+
+    render(<Probe onSync={captureLatestSync} surfaceId={SURFACE_ID} />)
+    await waitFor(() => {
+      expect(latestSync?.replaceDraft).toEqual(serverDraft)
+    })
+
+    act(() => {
+      latestSync?.handleDraftPartsChange(
+        serverDraft.text,
+        serverDraft.contextParts,
+        serverDraft.files,
+        serverDraft.pastedTexts,
+      )
+      lifecycle.flushComposerDraft(SURFACE_ID)
+    })
+    await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
+
+    expect(serverMocks.writeServerComposerDraft).not.toHaveBeenCalled()
+  })
+
+  it('keeps local edits newer than the server read', async () => {
+    let resolveRead: (state: ComposerDraftServerState) => void = () => {}
+    serverMocks.readServerComposerDraft.mockImplementation(
+      () => new Promise<ComposerDraftServerState>((resolve) => {
+        resolveRead = resolve
+      }),
+    )
+
+    render(<Probe onSync={captureLatestSync} surfaceId={SURFACE_ID} />)
+    await waitFor(() => {
+      expect(serverMocks.readServerComposerDraft).toHaveBeenCalled()
+    })
+
+    act(() => {
+      latestSync?.handleDraftPartsChange('Typed during read', [], [], [])
+    })
+
+    await act(async () => {
+      resolveRead(serverDraftState({ draft: { ...LOCAL_DRAFT, text: 'Stale server' }, revision: 3 }))
+      await Promise.resolve()
+    })
+
+    expect(latestSync?.replaceDraft?.text).not.toBe('Stale server')
+    expect(lifecycle.peekComposerDraft(SURFACE_ID)?.text).toBe('Typed during read')
+  })
+
+  it('applies a server tombstone over the mirror', async () => {
+    await seedMirrorAndUnmount(LOCAL_DRAFT)
     serverMocks.readServerComposerDraft.mockResolvedValue(serverDraftState({
       revision: 2,
       deletedAt: 123,
@@ -124,10 +189,9 @@ describe('useComposerDraftSync', () => {
     render(<Probe onSync={captureLatestSync} surfaceId={SURFACE_ID} />)
 
     await waitFor(() => {
-      expect(useComposerDraftStore.getState().getDraft(SURFACE_ID)).toBeNull()
+      expect(lifecycle.peekComposerDraft(SURFACE_ID)).toBeNull()
     })
     expect(latestSync?.replaceDraft).toEqual(EMPTY_DRAFT)
-    expect(serverMocks.writeServerComposerDraft).not.toHaveBeenCalled()
   })
 
   it('debounces non-empty writes and tombstones empty drafts', async () => {
@@ -138,7 +202,6 @@ describe('useComposerDraftSync', () => {
       latestSync?.handleDraftPartsChange('Hello', [], [], [])
     })
 
-    expect(useComposerDraftStore.getState().getDraft(SURFACE_ID)).toBeNull()
     expect(serverMocks.writeServerComposerDraft).not.toHaveBeenCalled()
 
     await act(async () => {
@@ -146,21 +209,20 @@ describe('useComposerDraftSync', () => {
     })
 
     const draft = { text: 'Hello', contextParts: [], files: [], pastedTexts: [] }
-    expect(useComposerDraftStore.getState().getDraft(SURFACE_ID)).toEqual(draft)
     expect(serverMocks.writeServerComposerDraft).toHaveBeenCalledWith(SURFACE_ID, draft)
 
     act(() => {
       latestSync?.handleDraftPartsChange('', [], [], [])
     })
     await act(async () => {
-      await flushComposerDraftServerQueue(SURFACE_ID)
+      await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
     })
 
-    expect(useComposerDraftStore.getState().getDraft(SURFACE_ID)).toBeNull()
     expect(serverMocks.deleteServerComposerDraft).toHaveBeenCalledWith(SURFACE_ID)
+    expect(lifecycle.peekComposerDraft(SURFACE_ID)).toBeNull()
   })
 
-  it('does not resurrect a discarded surface draft when unmounting with a pending debounce', async () => {
+  it('keeps the draft when the composer unmounts with a pending debounce', async () => {
     vi.useFakeTimers()
     const view = render(<Probe onSync={captureLatestSync} surfaceId={SURFACE_ID} />)
 
@@ -168,20 +230,12 @@ describe('useComposerDraftSync', () => {
       latestSync?.handleDraftPartsChange('Unsent draft', [], [], [])
     })
 
-    // Navigation closes the surface while the debounce is still pending.
-    act(() => {
-      discardComposerDraftSurface(SURFACE_ID)
-    })
-
     view.unmount()
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1000)
-    })
-    await flushComposerDraftServerQueue(SURFACE_ID)
+    await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
 
-    expect(useComposerDraftStore.getState().getDraft(SURFACE_ID)).toBeNull()
-    expect(serverMocks.writeServerComposerDraft).not.toHaveBeenCalled()
-    expect(serverMocks.deleteServerComposerDraft).toHaveBeenCalledTimes(1)
+    expect(serverMocks.writeServerComposerDraft).toHaveBeenCalledTimes(1)
+    expect(serverMocks.deleteServerComposerDraft).not.toHaveBeenCalled()
+    expect(lifecycle.peekComposerDraft(SURFACE_ID)?.text).toBe('Unsent draft')
   })
 
   it('defers the tombstone until a pending submission is accepted', async () => {
@@ -201,12 +255,12 @@ describe('useComposerDraftSync', () => {
       latestSync?.handleDraftPartsChange('', [], [], [])
     })
     expect(serverMocks.deleteServerComposerDraft).not.toHaveBeenCalled()
-    expect(useComposerDraftStore.getState().getDraft(SURFACE_ID)?.text).toBe('Send me')
+    expect(lifecycle.peekComposerDraft(SURFACE_ID)?.text).toBe('Send me')
 
     act(() => {
       latestSync?.settleDraftSubmit(token, true)
     })
-    await flushComposerDraftServerQueue(SURFACE_ID)
+    await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
     expect(serverMocks.deleteServerComposerDraft).toHaveBeenCalledTimes(1)
   })
 
@@ -228,9 +282,9 @@ describe('useComposerDraftSync', () => {
     act(() => {
       latestSync?.settleDraftSubmit(token, false)
     })
-    await flushComposerDraftServerQueue(SURFACE_ID)
+    await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
 
     expect(serverMocks.deleteServerComposerDraft).not.toHaveBeenCalled()
-    expect(useComposerDraftStore.getState().getDraft(SURFACE_ID)?.text).toBe('Send me')
+    expect(lifecycle.peekComposerDraft(SURFACE_ID)?.text).toBe('Send me')
   })
 })

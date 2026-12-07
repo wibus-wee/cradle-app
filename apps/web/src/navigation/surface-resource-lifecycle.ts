@@ -1,4 +1,3 @@
-import { discardComposerDraftSurface } from '~/features/chat/composer/draft/composer-draft-lifecycle'
 import { getTerminalLifetimeController } from '~/features/tui/terminal-lifetime-controller'
 import { stopTerminalPanelOwners } from '~/features/tui/terminal-panel-cleanup'
 import { useBrowserPanelStore } from '~/store/browser-panel'
@@ -134,18 +133,6 @@ function stopShellPtyIds(ptyIds: Iterable<string>): void {
   }
 }
 
-function cleanupClosedComposerDrafts(
-  previousSurfaces: readonly Pick<AppSurface, 'id'>[],
-  nextSurfaces: readonly Pick<AppSurface, 'id'>[],
-): void {
-  const nextIds = new Set(nextSurfaces.map(surface => surface.id))
-  for (const surface of previousSurfaces) {
-    if (!nextIds.has(surface.id)) {
-      discardComposerDraftSurface(surface.id)
-    }
-  }
-}
-
 export function releaseSurfaceResources(
   previousSurfaces: readonly AppSurface[],
   nextSurfaces: readonly AppSurface[],
@@ -167,8 +154,6 @@ export function releaseSurfaceResources(
   if (closedChatSessionIds.length > 0) {
     releaseTuiSessions(closedChatSessionIds)
   }
-
-  cleanupClosedComposerDrafts(previousSurfaces, nextSurfaces)
 }
 
 export function installSurfaceResourceLifecycle(): () => void {

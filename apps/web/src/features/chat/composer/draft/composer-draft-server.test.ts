@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { ComposerDraft } from './composer-draft-store'
+import type { ComposerDraft } from './composer-draft'
 
 const sdkMocks = vi.hoisted(() => ({
   deleteChatComposerDraftsBySurfaceId: vi.fn(),
@@ -56,7 +56,7 @@ describe('composer draft server adapter', () => {
     })
   })
 
-  it('never sends attachments in the draft write payload', async () => {
+  it('sends attachments as part of the draft write payload', async () => {
     const server = await readServerModule()
     const draftWithAttachment: ComposerDraft = {
       ...DRAFT,
@@ -74,14 +74,7 @@ describe('composer draft server adapter', () => {
 
     expect(sdkMocks.putChatComposerDraftsBySurfaceId).toHaveBeenCalledWith({
       path: { surfaceId: SURFACE_ID },
-      body: {
-        draft: {
-          text: 'Queued draft',
-          contextParts: [],
-          files: [],
-          pastedTexts: [],
-        },
-      },
+      body: { draft: draftWithAttachment },
       throwOnError: true,
     })
   })

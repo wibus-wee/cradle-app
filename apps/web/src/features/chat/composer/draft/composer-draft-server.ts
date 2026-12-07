@@ -11,8 +11,7 @@ import type {
 } from '~/api-gen/types.gen'
 import type { ChatContextPart } from '~/features/chat/context/chat-context-parts'
 
-import type { ComposerDraft } from './composer-draft-store'
-import { toPersistedComposerDraft } from './composer-draft-store'
+import type { ComposerDraft } from './composer-draft'
 
 export interface ComposerDraftServerState {
   surfaceId: string
@@ -46,9 +45,7 @@ export async function writeServerComposerDraft(
 ): Promise<ComposerDraftServerState> {
   const { data } = await putChatComposerDraftsBySurfaceId({
     path: { surfaceId },
-    // Attachments never enter the server draft JSON; the wire schema keeps the
-    // field but the payload stays text + context parts + pasted texts.
-    body: { draft: toPersistedComposerDraft(draft) },
+    body: { draft },
     throwOnError: true,
   })
 

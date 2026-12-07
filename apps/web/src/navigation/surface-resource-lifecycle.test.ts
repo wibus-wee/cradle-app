@@ -6,12 +6,6 @@ import {
   selectClosedChatSessionIds,
 } from './surface-resource-lifecycle'
 
-const draftLifecycleMocks = vi.hoisted(() => ({
-  discardComposerDraftSurface: vi.fn(),
-}))
-
-vi.mock('~/features/chat/composer/draft/composer-draft-lifecycle', () => draftLifecycleMocks)
-
 function chatSurface(sessionId: string, order: number): AppSurface {
   return {
     id: `chat:${sessionId}`,
@@ -47,18 +41,5 @@ describe('surface resource lifecycle', () => {
     )
 
     expect(releaseTuiSessions).toHaveBeenCalledWith(['one'])
-  })
-
-  it('routes closed surfaces through the single draft discard operation', () => {
-    releaseSurfaceResources(
-      [chatSurface('one', 0), chatSurface('two', 1)],
-      [chatSurface('two', 0)],
-      vi.fn(),
-      vi.fn(),
-      vi.fn(),
-    )
-
-    expect(draftLifecycleMocks.discardComposerDraftSurface).toHaveBeenCalledTimes(1)
-    expect(draftLifecycleMocks.discardComposerDraftSurface).toHaveBeenCalledWith('chat:one')
   })
 })

@@ -1,26 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import type { ChatContextPart } from '~/features/chat/context/chat-context-parts'
 import type { ComposerPastedText } from '~/features/chat/pasted-text/pasted-text'
 
+import type { ComposerDraft } from './composer-draft'
+import { EMPTY_COMPOSER_DRAFT } from './composer-draft'
 import type { ComposerDraftSubmitToken } from './composer-draft-lifecycle'
 import {
   activateComposerDraftSurface,
   beginComposerDraftSubmit,
   changeComposerDraft,
   clearComposerDraft,
-  flushComposerDraft,
-  noteComposerDraftRestore,
-  queueComposerDraftServerWrite,
+  deactivateComposerDraftSurface,
+  peekComposerDraft,
+  reconcileComposerDraftServerRead,
   settleComposerDraftSubmit,
 } from './composer-draft-lifecycle'
 import { readServerComposerDraft } from './composer-draft-server'
-import type { ComposerDraft } from './composer-draft-store'
-import {
-  EMPTY_COMPOSER_DRAFT,
-  hasComposerDraftContent,
-  useComposerDraftStore,
-} from './composer-draft-store'
 
 interface ReplaceDraftState {
   draft: ComposerDraft | undefined
@@ -28,120 +24,74 @@ interface ReplaceDraftState {
 }
 
 /**
- * Syncs a Composer's draft text + context parts with localStorage and the server LWW draft row.
+ * Syncs a Composer's draft with the per-surface lifecycle owner.
  *
- * On mount: activates the surface lifecycle, reads the local draft
- * synchronously, then reconciles the server draft. On change: routes through
- * the per-surface lifecycle owner, which owns the debounce, serialized server
- * writes, discard suppression, and submit tombstone settlement.
+ * On mount the mirror is restored synchronously, then the server LWW row is
+ * reconciled through the lifecycle: server drafts apply only when no genuine
+ * edit happened during the read, and empty servers adopt the local mirror.
+ * The hook owns no persistence logic of its own — every mutation routes into
+ * `composer-draft-lifecycle`.
  *
  * When surfaceId is empty, all returned handlers are no-ops.
  */
 export function useComposerDraftSync(surfaceId: string) {
   const enabled = surfaceId !== ''
-  const getDraft = useComposerDraftStore(s => s.getDraft)
-  const setDraft = useComposerDraftStore(s => s.setDraft)
-  const deleteDraft = useComposerDraftStore(s => s.deleteDraft)
 
   const [replaceDraftState, setReplaceDraftState] = useState<ReplaceDraftState>(() => {
-    const localDraft = enabled ? getDraft(surfaceId) : null
+    const mirrored = enabled ? peekComposerDraft(surfaceId) : null
     return {
-      draft: localDraft ?? undefined,
-      key: localDraft ? 1 : 0,
+      draft: mirrored ?? undefined,
+      key: mirrored ? 1 : 0,
     }
   })
 
-  const activeSurfaceIdRef = useRef<string | null>(enabled ? surfaceId : null)
-  const localEditVersionRef = useRef(0)
-  const draftRef = useRef<ComposerDraft>(replaceDraftState.draft ?? EMPTY_COMPOSER_DRAFT)
-  const skipNextEmptyDraftChangeRef = useRef(
-    Boolean(replaceDraftState.draft && hasComposerDraftContent(replaceDraftState.draft)),
-  )
-
   useEffect(() => {
-    const activeSurfaceId = enabled ? surfaceId : null
-    const surfaceChanged = activeSurfaceIdRef.current !== activeSurfaceId
-    activeSurfaceIdRef.current = activeSurfaceId
-    localEditVersionRef.current = 0
-
     if (!enabled) {
-      draftRef.current = EMPTY_COMPOSER_DRAFT
-      if (surfaceChanged) {
-        setReplaceDraftState(state => ({
-          draft: EMPTY_COMPOSER_DRAFT,
-          key: state.key + 1,
-        }))
-      }
+      setReplaceDraftState(state => ({
+        draft: EMPTY_COMPOSER_DRAFT,
+        key: state.key + 1,
+      }))
       return
     }
 
-    const localDraft = getDraft(surfaceId)
-    activateComposerDraftSurface(surfaceId, localDraft)
-    draftRef.current = localDraft ?? EMPTY_COMPOSER_DRAFT
-    if (surfaceChanged) {
-      skipNextEmptyDraftChangeRef.current = Boolean(
-        localDraft && hasComposerDraftContent(localDraft),
-      )
-      setReplaceDraftState(state => ({
-        draft: localDraft ?? EMPTY_COMPOSER_DRAFT,
-        key: state.key + 1,
-      }))
-    }
+    const activationEditVersion = activateComposerDraftSurface(surfaceId)
 
-    const readVersion = localEditVersionRef.current
+    // A remount may find a newer mirror than the first render saw (e.g. the
+    // previous instance flushed its debounce during unmount).
+    const mirrored = peekComposerDraft(surfaceId) ?? EMPTY_COMPOSER_DRAFT
+    setReplaceDraftState(state => ({
+      draft: mirrored,
+      key: state.key + 1,
+    }))
+
     const controller = new AbortController()
-
     void (async () => {
       try {
         const serverDraft = await readServerComposerDraft(surfaceId, controller.signal)
-        if (controller.signal.aborted || readVersion !== localEditVersionRef.current) {
+        if (controller.signal.aborted) {
           return
         }
-
-        if (serverDraft.draft) {
-          setDraft(surfaceId, serverDraft.draft)
-          noteComposerDraftRestore(surfaceId, serverDraft.draft, { persistedOnServer: true })
-          draftRef.current = serverDraft.draft
-          skipNextEmptyDraftChangeRef.current = hasComposerDraftContent(serverDraft.draft)
-          setReplaceDraftState(state => ({
-            draft: serverDraft.draft ?? EMPTY_COMPOSER_DRAFT,
-            key: state.key + 1,
-          }))
+        const decision = reconcileComposerDraftServerRead(
+          surfaceId,
+          { draft: serverDraft.draft, revision: serverDraft.revision },
+          activationEditVersion,
+        )
+        if (decision.kind !== 'apply' || controller.signal.aborted) {
           return
         }
-
-        if (serverDraft.revision > 0) {
-          deleteDraft(surfaceId)
-          noteComposerDraftRestore(surfaceId, EMPTY_COMPOSER_DRAFT, { persistedOnServer: true })
-          draftRef.current = EMPTY_COMPOSER_DRAFT
-          setReplaceDraftState(state => ({
-            draft: EMPTY_COMPOSER_DRAFT,
-            key: state.key + 1,
-          }))
-          return
-        }
-
-        if (localDraft && hasComposerDraftContent(localDraft)) {
-          queueComposerDraftServerWrite(surfaceId, localDraft)
-        }
+        setReplaceDraftState(state => ({
+          draft: decision.draft,
+          key: state.key + 1,
+        }))
       }
- catch {
-        // Keep local draft behavior when the server is temporarily unavailable.
+      catch {
+        // Keep the mirrored draft when the server is temporarily unavailable.
       }
     })()
 
     return () => {
       controller.abort()
-    }
-  }, [enabled, surfaceId, getDraft, setDraft, deleteDraft])
-
-  // Flush pending save on unmount — a no-op once the surface is discarded.
-  useEffect(() => {
-    if (!enabled) {
-      return
-    }
-    return () => {
-      flushComposerDraft(surfaceId)
+      deactivateComposerDraftSurface(surfaceId)
     }
   }, [enabled, surfaceId])
 
@@ -149,11 +99,6 @@ export function useComposerDraftSync(surfaceId: string) {
     if (!enabled) {
       return
     }
-
-    localEditVersionRef.current += 1
-    draftRef.current = EMPTY_COMPOSER_DRAFT
-    skipNextEmptyDraftChangeRef.current = false
-
     clearComposerDraft(surfaceId)
   }, [enabled, surfaceId])
 
@@ -167,23 +112,7 @@ export function useComposerDraftSync(surfaceId: string) {
       if (!enabled) {
         return
       }
-
-      const draft = { text, contextParts, files, pastedTexts }
-      const draftHasContent = hasComposerDraftContent(draft)
-      if (
-        !draftHasContent
-        && skipNextEmptyDraftChangeRef.current
-        && hasComposerDraftContent(draftRef.current)
-      ) {
-        skipNextEmptyDraftChangeRef.current = false
-        return
-      }
-
-      skipNextEmptyDraftChangeRef.current = false
-      localEditVersionRef.current += 1
-      draftRef.current = draft
-
-      changeComposerDraft(surfaceId, draft)
+      changeComposerDraft(surfaceId, { text, contextParts, files, pastedTexts })
     },
     [enabled, surfaceId],
   )
@@ -210,9 +139,9 @@ export function useComposerDraftSync(surfaceId: string) {
     replaceDraft: replaceDraftState.draft,
     /** Pass into Composer's externalSignals.replaceDraftKey */
     replaceDraftKey: replaceDraftState.key,
-    /** Clears the local draft cache and writes a server tombstone. */
+    /** Clears the draft and writes a server tombstone. */
     clearDraft,
-    /** Wire into Composer's view.onDraftPartsChange */
+    /** Wire into Composer's genuine draft publications. */
     handleDraftPartsChange,
     /**
      * Marks a submission start so the optimistic clear does not delete the
