@@ -1,0 +1,21 @@
+{
+  "name": "@cradle/processes",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./managed-process": "./src/managed-process.ts",
+    "./process-supervisor": "./src/process-supervisor.ts",
+    "./managed-process-runner": "./src/managed-process-runner.mjs"
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.1",
+    "typescript": "^6.0.3"
+  }
+}

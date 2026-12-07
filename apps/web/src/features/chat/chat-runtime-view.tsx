@@ -9,6 +9,7 @@ import {
   useRuntimeCatalog,
 } from '~/features/agent-runtime/use-runtime-catalog'
 import type { MentionItem } from '~/features/chat'
+import type { ThinkingEffort } from '~/features/composer-toolbar'
 import { ComposerToolbar, useComposerState } from '~/features/composer-toolbar'
 import type { SkillInventoryEntry } from '~/features/skills/types'
 import { searchWorkspaceFiles } from '~/features/workspace/use-workspace-files'
@@ -205,7 +206,7 @@ export function ChatRuntimeView({
         ? persistSessionProviderModel({ providerTargetId: resolvedProfileId, modelId: id })
         : persistSessionProviderModel({ modelId: id }))
     },
-    setThinkingEffort: (effort) => {
+    setThinkingEffort: (effort: ThinkingEffort) => {
       composerState.setThinkingEffort(effort)
       if (runtimeKind === 'codex') {
         void updateRuntimeTurnSettings({

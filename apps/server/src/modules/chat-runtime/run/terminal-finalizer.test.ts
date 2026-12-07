@@ -6,6 +6,7 @@ import { sessions } from '@cradle/db'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { db, shutdownInfra } from '../../../infra'
+import type { ChatSessionEvent } from '../es/events'
 import type { ActiveRun } from '../run-registry'
 import { createRunChunkSequencer } from '../stream/run-chunk-sequencer'
 import { createFinalMessageProjectionState } from './final-message-projection'
@@ -104,7 +105,7 @@ describe('terminal finalizer durability barrier', () => {
     commitPreparedSessionEventsWithProjection.mockImplementationOnce(
       async (_sessionId, prepare) => db().transaction((tx) => {
         const prepared = prepare(tx)
-        const completed = prepared.events.find(event => event.type === 'AssistantMessageCompleted')
+        const completed = prepared.events.find((event: ChatSessionEvent) => event.type === 'AssistantMessageCompleted')
         const payload = completed?.payload as { message?: { messageJson?: string } } | undefined
         messageJson = payload?.message?.messageJson ?? ''
         return prepared.result

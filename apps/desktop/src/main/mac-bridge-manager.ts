@@ -5,6 +5,9 @@ import { existsSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 
+import type { ManagedChildProcess } from '@cradle/processes'
+import { spawnManagedProcess } from '@cradle/processes'
+
 import type { MacAppshotCaptureFrontmostWindowRequest, MacAppshotCaptureFrontmostWindowResult, MacAppshotFrontmostContext, MacAppshotProbeTransitionRequest, MacAppshotProbeTransitionResult, MacBridgeRuntimeStatus, MacBridgeStatus, MacCaptureFrontmostWindowRequest, MacCaptureFrontmostWindowResult, MacDisplayRecordingFinishRequest, MacDisplayRecordingFinishResult, MacDisplayRecordingStartRequest, MacDisplayRecordingStartResult, MacHotkeyTriggeredEvent, MacInputConfigureRequest, MacInputConfigureResult, MacInputSyntheticBareModifierRequest, MacInputSyntheticBareModifierResult, MacInputSyntheticBothCommandRequest, MacInputSyntheticBothCommandResult, MacPermissionSettingsRequest, MacPermissionSettingsResult, MacPermissionsRequest, MacPermissionsRequestResult, MacPermissionsStatus, MacScreenCaptureKitDiagnostics, MacWindowRecordingStartRequest } from './mac-bridge-protocol'
 import {
   MacAppshotCaptureFrontmostWindowResultSchema,
@@ -31,8 +34,6 @@ import {
   MacScreenCaptureKitDiagnosticsSchema,
   MacWindowRecordingStartRequestSchema,
 } from './mac-bridge-protocol'
-import type { ManagedChildProcess } from './managed-process'
-import { spawnManagedProcess } from './managed-process'
 
 const DEFAULT_REQUEST_TIMEOUT_MS = 10_000
 const MAC_BRIDGE_RESOURCE_DIR = 'mac-bridge'

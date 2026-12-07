@@ -128,7 +128,7 @@ WebSocket ticket；custom-scheme 模式的 image/PDF/plugin module 直接走 sch
 交付顺序改为独立 replan → M0 fixture + packaged CI gate → Main transport/scheme → Main/Web
 migration + bearer removal → ratchet/stress；M0 前不得接入生产 routing。
 
-2026-08-13 在 PR #163 head `2b372814` 上补充 Plan 075，作为 Plan 063
+2026-08-13 在 PR #163 head `2b372814` 上补充 Plan 083，作为 Plan 063
 `FAILED / ARCHITECTURE STOP` 之后的独立 successor：不绑本地 TLS，不复活 custom scheme，
 也不自研 socket transport。生成 OpenAPI Client 继续使用标准 Fetch 接口，但 Desktop owned
 mode 的 `cradleFetch` 经 Electron IPC 交给 Main，由可配置 Undici pool 请求现有 localhost
@@ -191,7 +191,7 @@ overflow policy `'drop-oldest'/'close'`、负 desiredSize 停滞 watchdog），c
 2026-08-29 在 commit `cf1fdb87` 上补充 Plan 078（P0）：约 50 小时运行后，Server
 当前 93 个 active request 全部是 `WriteWrap`，174,028,273 B pending write 可解释
 约 85% 的 ArrayBuffer；Electron Main 对一个 Renderer 仍保留 69 个请求（66 SSE、
-3 finite），同一消息快照被遗弃三份共 100,294,033 B。首个已证实断点是 Plan 075
+3 finite），同一消息快照被遗弃三份共 100,294,033 B。首个已证实断点是 Plan 083
 broker 只按 `WebContents.destroyed` 清理，reload/navigation 后旧 document 已消失但
 请求 ownership 仍存活，receiver credit 归零只暂停读取而不取消 upstream。Plan 078
 以 Main main-frame document lifecycle 为权威，加 no-credit body lease、payload-free
@@ -253,7 +253,6 @@ Ordered by leverage (security/correctness first, structural refactors last).
 | 027  | Persisted, live-reloadable external plugin sources        | P1       | L      | 026        | DONE                                                                                   |
 | 028  | Mirror dynamic plugin sources into the desktop layer      | P2       | M      | 027        | DONE                                                                                   |
 | 029  | Redesign Plugins Settings for C-end                      | P1       | M      | 027        | DONE (intent absorbed by Plans 030/031: source parser + trust-consent dialog landed in `apps/web/src/features/plugins/`; old settings files removed) |
-| 029b | Review Guide UX overhaul (`029-review-guide-ux-overhaul`) | P2       | M      | —          | TODO (filename collision with plugin 029 — execute by path)                            |
 | 030  | Plugin install foundation: preview endpoint + shared wizard + trust consent | P1 | L | 027, 029 | DONE (`POST /plugins/sources/preview` in `modules/plugins`; `install-wizard.tsx` + paste/review/done views with stories) |
 | 031  | Plugin Center: marketplace + installed + import surfaces (consumes 030) | P1 | XL | 027, 030 | DONE (`routes/plugins/index.tsx` marketplace/installed/import tabs; `modules/plugin-marketplace/`) |
 | 032  | Transparent remote-host Upstream Gateway; delete RemoteCradleClient | P1 | L | —     | DONE                                                                                   |
@@ -284,7 +283,6 @@ Ordered by leverage (security/correctness first, structural refactors last).
 | 059  | Programmable JavaScript Session Awaits via worker-thread cells | P1       | L      | —         | DONE (`cc7c1e9`; reviewed in `tmp/worktree-plan-059`)                                 |
 | 060  | Rename agent tool to `manage_pull_request` + pre-PR branch rename | P2  | M      | branch `feat/enhance-work` | DONE (`dfe2fb88`..`a7aa8e93` on `feat/enhance-work`; advisor-reviewed)   |
 | 061  | Unify Chat turn lifecycle authority and eliminate synthetic run storms | P0 | XL | 024, 041, 054 | DONE (all-origin single-active-run invariant + partial unique index `backend_runs_one_streaming_per_session_unique`; synthetic-turn identity inbox; unified completion owner in `run/turn-completion.ts`; boot recovery barrier; bounded history hydration) |
-| 062  | Cradle Recall — agent cognition stack + CodeAct retrieval contract | P1 | XL     | 024, 041   | IN PROGRESS (Phase B/C/D core landed: `modules/recall` with `recall_query`/`recall_attune`, `recall_*` Drizzle schema, search facade; verified 2026-11-25. Remaining: `.agents/skills/recall` skill install, T3/T5 lazy helpers — needs owner acceptance pass) |
 | 062  | Claude native session projection (SDK owns queue; Cradle projects UI Runs) | P0 | XL | 061 (compose) | DONE |
 | 063  | Eliminate Desktop Tearoff HTTP/1.1 pool starvation via custom-scheme + undici proxy | P0 | M–L | 038, 040, 054, 071 | REJECTED (M0 Architecture STOP: packaged renderer 64→128 MiB RSS slope exceeded locked 16 MiB bound on Linux/Windows; production migration not started) |
 | 064  | Connect GitHub through the Cradle App and attribute PR actions to the user | P1 | L | current PR Console work reconciled | DONE (real GitHub App acceptance completed by maintainer 2026-09-17) |
@@ -296,16 +294,18 @@ Ordered by leverage (security/correctness first, structural refactors last).
 | 070  | Test the Claude Agent provider against the real wire via a shared model-api-simulator harness | P1 | L | 065, 066 | DONE |
 | 071  | Eliminate active-run replay retention and recover from snapshots | P0 | M | — (supersedes Plan 054 replay retention only) | DONE |
 | 072  | Move chat message bytes into a content-addressed blob store, losslessly | P0 | XL | — | DONE (`blobs` + `chat_message_payloads`/`chat_message_blob_refs` with restrict-on-delete GC; `cradle-blob://` resolution; `toDurableMessagePayload` seam; `chat-blob-backfill-v1` maintenance task sweeping existing rows) |
-| 073  | Cradle Platform Constitution — Jarvis as Agent Kind | P0 | — | 061, 062 (conceptual) | FINAL — awaiting human accept / amend / reject (direction only; not an implementation plan) |
 | 073  | Provider first-class identity + dual-endpoint platform (no Kimi OAuth) | P1 | XL | — | DONE (`a02e9ffb`: `providerId` column + migration 0054; dual-endpoint presets for DeepSeek/Moonshot; contribution-driven auth methods; explicit `POST /profiles/:id/bind-provider`; import never writes providerId) |
 | 074  | Bound Codex runtime state, native Context Usage, and shared-host pressure | P0 | XL | 052 | DONE (scoped implementation/tests pass; repository typechecks remain red on unrelated plugin-SDK drift) |
-| 075  | Route Desktop Server fetch through Electron Main | P0 | L | 063 STOP; existing Desktop Server lifecycle | DONE (macOS smoke PASS + maintainer acceptance 2026-09-17; Windows step in verify-windows-desktop-package.yml + Xvfb Linux workflow wired as repeatable lanes) |
 | 075  | Add per-Provider extensions and make CPA the first protocol converter | P1 | XL | — (coordinate with 073 if active) | DONE (API-key extension verified; Codex OAuth two-phase lease accepted by maintainer against pinned `7.2.130` real refresh, 2026-09-17) |
 | 076  | Replace point-to-point Remote Hosts with the Cradle Fabric | P0 | XL | 032, 033, 034 | DONE (CRADLE-FABRIC-001 two-Node e2e green 2026-09-17: UI pairing, remote Work + tool approval, relayd/node restart recovery, re-enrollment; covers the manual smoke gate) |
 | 077  | Bound every server stream producer behind one backpressure seam | P0 | M–L | — (composes with 054/071 recovery) | DONE (bounded primitive + watchdog + close-policy chat streams; HWM-0 deadlock fixed; ratchet in typecheck; codex app-server bridge also bounded (close policy + truncation error frame)) |
-| 078  | Fence Desktop Server fetches to renderer document lifetimes | P0 | M | 075 broker baseline | DONE (isolated runtime acceptance 2026-09-17: 10 reloads → baseline restored, flat external/ArrayBuffer, real kill+respawn re-arms generation fence; respawn wiring gap found & fixed) |
+| 078  | Fence Desktop Server fetches to renderer document lifetimes | P0 | M | 083 broker baseline | DONE (isolated runtime acceptance 2026-09-17: 10 reloads → baseline restored, flat external/ArrayBuffer, real kill+respawn re-arms generation fence; respawn wiring gap found & fixed) |
 | 079  | Ship provider runtimes + OCR model as managed downloads, not bundled | P1 | XL | 047, 056, 057 | DONE (.app 1.0 GB → 471 MB measured; codex/claude/OCR all managed) |
 | 080  | Desktop startup performance + memory diet | P1 | XL | — | IN PROGRESS (started 2026-11-25; server empty-boot RSS baseline 370 MB, target <150 MB) |
+| 081  | Cradle Recall — agent cognition stack + CodeAct retrieval contract | P1 | XL     | 024, 041   | IN PROGRESS (Phase B/C/D core landed: `modules/recall` with `recall_query`/`recall_attune`, `recall_*` Drizzle schema, search facade; verified 2026-11-25. Remaining: `.agents/skills/recall` skill install, T3/T5 lazy helpers — needs owner acceptance pass) |
+| 082  | Cradle Platform Constitution — Jarvis as Agent Kind | P0 | — | 081, 062 (conceptual) | FINAL — awaiting human accept / amend / reject (direction only; not an implementation plan) |
+| 083  | Route Desktop Server fetch through Electron Main | P0 | L | 063 STOP; existing Desktop Server lifecycle | DONE (macOS smoke PASS + maintainer acceptance 2026-09-17; Windows step in verify-windows-desktop-package.yml + Xvfb Linux workflow wired as repeatable lanes) |
+| 084  | Review Guide UX overhaul | P2       | M      | —          | TODO                                                                                   |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (one-line reason) | REJECTED (one-line rationale).
 
@@ -318,7 +318,7 @@ Status values: TODO | IN PROGRESS | DONE | BLOCKED (one-line reason) | REJECTED 
   provider-host lease + thread 多路复用）、061（五里程碑全部落地：唯一活跃 run 不变量 + 部分唯一
   索引、synthetic-turn inbox、统一 completion owner、boot 恢复屏障、有界 history hydration）、
   072（blob store/GC/cradle-blob:// 解析/回填任务均已运行）、073 Provider identity（`a02e9ffb`
-  一次落地）。075 Desktop fetch、075 CPA、076 Fabric、078 fetch 生命周期围栏均已验收 DONE。
+  一次落地）。083 Desktop fetch、075 CPA、076 Fabric、078 fetch 生命周期围栏均已验收 DONE。
   043、045、049、050、051 均已落地（#246–#249、#251）。
 
 - 2026-07-15，Plan 055 完成：Codex `thread/tokenUsage/updated` 在 root filtering 前投影为

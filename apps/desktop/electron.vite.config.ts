@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { builtinModules } from 'node:module'
+import { builtinModules, createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -10,6 +10,7 @@ import viteReact from '@vitejs/plugin-react'
 import { defineConfig } from 'electron-vite'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
+const require = createRequire(import.meta.url)
 const webRoot = resolve(__dirname, '../web')
 const packageJson: { version: string } = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8'))
 const desktopUpdateUrl = process.env.CRADLE_DESKTOP_UPDATE_URL ?? ''
@@ -72,7 +73,7 @@ export default defineConfig({
         external: nodeRuntimeExternals,
         input: {
           'index': resolve(__dirname, 'src/main/index.ts'),
-          'managed-process-runner': resolve(__dirname, 'src/main/managed-process-runner.ts'),
+          'managed-process-runner': require.resolve('@cradle/processes/managed-process-runner'),
         },
         output: {
           entryFileNames: '[name].js',

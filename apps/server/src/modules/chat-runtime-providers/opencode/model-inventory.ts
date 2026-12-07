@@ -1,11 +1,11 @@
+import type { ManagedChildProcess } from '@cradle/processes'
+import { spawnManagedProcess } from '@cradle/processes'
 import type {
   Agent as OpenCodeAgent,
   Config,
   ProviderListResponse,
 } from '@opencode-ai/sdk'
 
-import type { ManagedChildProcess } from '../../../infra/managed-process'
-import { spawnManagedProcess } from '../../../infra/managed-process'
 import type {
   RuntimeKind,
   RuntimeModelCapabilities,

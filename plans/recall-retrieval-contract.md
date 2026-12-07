@@ -1,9 +1,9 @@
-# Plan 061 — Retrieval contract (agent-facing, pre-skill)
+# Retrieval contract (agent-facing, pre-skill)
 
 > **Status:** Design draft. **Not** an installed agent skill — skill ships in Phase B
 > when `recall_query` runtime exists.
 >
-> Parent: `plans/061-cradle-recall-agent-cognition-stack.md`
+> Parent: `plans/081-cradle-recall-agent-cognition-stack.md`
 
 Agent-facing rules for future `recall_query`. Mirrors Obelisk retrieval semantics,
 adapted for Cradle-native evidence.

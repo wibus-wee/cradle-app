@@ -407,9 +407,10 @@ export async function createKimiWebSocketClient(input: {
     async close() {
       closed = true
       if (!socket || socket.readyState === WebSocket.CLOSED) { return }
+      const activeSocket = socket
       await new Promise<void>((resolve) => {
-        socket.once('close', () => resolve())
-        socket.close()
+        activeSocket.once('close', () => resolve())
+        activeSocket.close()
       })
     },
     stopTask(sessionId, taskId) {

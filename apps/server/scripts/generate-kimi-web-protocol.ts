@@ -4,8 +4,9 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import type { ManagedChildProcess } from '../src/infra/managed-process'
-import { spawnManagedProcess } from '../src/infra/managed-process'
+import type { ManagedChildProcess } from '@cradle/processes'
+import { spawnManagedProcess } from '@cradle/processes'
+
 import type { KimiAsyncApiDocument, KimiOpenApiDocument } from '../src/modules/chat-runtime-providers/kimi/protocol/generator'
 import {
   createKimiProtocolManifest,

@@ -4,11 +4,10 @@ import { createConnection } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
+import type { ProcessSupervisor, ProcessSupervisorLaunch, ProcessSupervisorPolicy } from '@cradle/processes'
+import { createProcessSupervisor, spawnManagedProcess } from '@cradle/processes'
 import { z } from 'zod'
 
-import { spawnManagedProcess } from '../../infra/managed-process'
-import type { ProcessSupervisor, ProcessSupervisorLaunch, ProcessSupervisorPolicy } from '../../infra/process-supervisor'
-import { createProcessSupervisor } from '../../infra/process-supervisor'
 import { getLogger } from '../../logging/logger'
 
 /**

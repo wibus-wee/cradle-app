@@ -10,6 +10,7 @@ export default defineConfig(
       '**/components/ui/**',
       '**/routeTree.gen.ts',
       '**/api-gen/**',
+      'apps/mobile/expo-env.d.ts',
       'apps/server/src/modules/chat-runtime-providers/codex/app-server-protocol/**',
       'apps/server/src/modules/chat-runtime-providers/kimi/protocol/rest/**',
       'apps/server/src/modules/chat-runtime-providers/codex/app-server-capabilities.ts',

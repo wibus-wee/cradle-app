@@ -108,7 +108,7 @@ export function GitRefPicker({
       item.label.toLowerCase().includes(deferredSearch)
       || item.value.toLowerCase().includes(deferredSearch)
       || (item.description?.toLowerCase().includes(deferredSearch) ?? false))
-  }, [items, deferredSearch])
+  }, [items, deferredSearch, value])
 
   const groups = useMemo(() => {
     const order: Array<PickerItem['group']> = ['quick', 'local', 'remote', 'commits']

@@ -1,9 +1,9 @@
-# Plan 075: Route Desktop Server fetch through Electron Main
+# Plan 083: Route Desktop Server fetch through Electron Main
 
 This plan is a living document. Keep `Progress`, `Surprises & Discoveries`,
 `Decision Log`, and `Outcomes & Retrospective` current while executing it.
 
-Plan 075 succeeds the stopped custom-scheme design in Plan 063. Plan 063 remains
+Plan 083 succeeds the stopped custom-scheme design in Plan 063. Plan 063 remains
 the historical record of that experiment and its packaged-Electron failure; this
 plan does not reinterpret its result.
 

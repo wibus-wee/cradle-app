@@ -5,7 +5,7 @@ import * as React from "react";
 import { cn } from "~/lib/cn";
 
 
-export function Slider({
+export function Slider<Value extends number | readonly number[] = number | readonly number[]>({
   className,
   children,
   defaultValue,
@@ -13,7 +13,7 @@ export function Slider({
   min = 0,
   max = 100,
   ...props
-}: SliderPrimitive.Root.Props): React.ReactElement {
+}: SliderPrimitive.Root.Props<Value>): React.ReactElement {
   const _values = React.useMemo(() => {
     if (value !== undefined) {
       return Array.isArray(value) ? value : [value];

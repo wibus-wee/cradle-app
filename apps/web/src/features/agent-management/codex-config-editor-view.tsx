@@ -24,7 +24,7 @@ export function CodexConfigEditorView({
       validate: true,
       enableSchemaRequest: false,
       schemas: [
-        ...(defaults.diagnosticsOptions.schemas ?? []).filter(schema => schema.uri !== uri),
+        ...(defaults.diagnosticsOptions.schemas ?? []).filter((schema: { uri: string }) => schema.uri !== uri),
         { uri, fileMatch: ['*codex-provider-config.json'], schema: JSON.parse(schemaJson) },
       ],
     })

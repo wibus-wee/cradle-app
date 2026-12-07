@@ -20,8 +20,8 @@ Agents need a way to investigate prior work without silently receiving old conve
 
 ## Surprises & Discoveries
 
-- Observation: `plans/061-cradle-recall-agent-cognition-stack.md` says Phase A must merge before Phase B. It is already in the history at `22752ff3`; the capability spec still accurately marks runtime implementation as not started.
-  Evidence: `git log -- plans/061-recall-retrieval-contract.md` includes `22752ff3 docs(recall): Plan 061 — Cradle Recall agent cognition stack (Phase A) (#67)`.
+- Observation: `plans/081-cradle-recall-agent-cognition-stack.md` says Phase A must merge before Phase B. It is already in the history at `22752ff3`; the capability spec still accurately marks runtime implementation as not started.
+  Evidence: `git log --follow -- plans/recall-retrieval-contract.md` includes `22752ff3 docs(recall): Plan 061 — Cradle Recall agent cognition stack (Phase A) (#67)`.
 - Observation: the only installed generic agent MCP tool is `manage_pull_request`, and its process is registered once with only server URL/auth environment. It receives no per-turn session identity.
   Evidence: `apps/server/src/modules/agent-tools/runtime-registration.ts` passes only `CRADLE_SERVER_URL` and `CRADLE_AUTH_TOKEN`; `apps/server/src/modules/agent-tools/tools/index.ts` registers only the Work delivery tool.
 - Observation: arbitrary JavaScript evaluation is reliability-isolated but explicitly is not a security sandbox. It must never be used as the source of authorization.

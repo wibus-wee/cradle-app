@@ -7,9 +7,8 @@ import type {
   PluginProcessSpec,
   PluginProcessView,
 } from '@cradle/plugin-sdk/server'
-
-import type { ManagedChildProcess } from '../infra/managed-process'
-import { spawnManagedProcess } from '../infra/managed-process'
+import type { ManagedChildProcess } from '@cradle/processes'
+import { spawnManagedProcess } from '@cradle/processes'
 
 interface OwnedProcess {
   child: ManagedChildProcess

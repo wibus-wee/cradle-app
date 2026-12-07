@@ -16,6 +16,8 @@ import { homedir, networkInterfaces } from 'node:os'
 import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path'
 
 import type { AcpDevtoolEvent } from '@cradle/ipc'
+import type { ManagedChildProcess, ProcessSupervisor, ProcessSupervisorLaunch } from '@cradle/processes'
+import { createProcessSupervisor, spawnManagedProcess } from '@cradle/processes'
 import { app, dialog } from 'electron'
 import getPort from 'get-port'
 import { z } from 'zod'
@@ -28,16 +30,12 @@ import {
 } from '../shared/server-runtime'
 import { getDesktopDataDirectoryState } from './data-directory'
 import { getIpcDevtoolStore } from './ipc-devtool'
-import type { ManagedChildProcess } from './managed-process'
-import { spawnManagedProcess } from './managed-process'
 import { resolveDesktopInstalledPluginsDir } from './plugin-install-links'
 import { getPluginEnvVars } from './plugin-loader'
 import {
   resolveDesktopPrimaryPluginsDir,
   resolveDesktopPrimaryPluginsSourceKind,
 } from './plugin-paths'
-import type { ProcessSupervisor, ProcessSupervisorLaunch } from './process-supervisor'
-import { createProcessSupervisor } from './process-supervisor'
 
 let serverProcess: ManagedChildProcess | null = null
 let managedRelaySupervisor: ProcessSupervisor | null = null

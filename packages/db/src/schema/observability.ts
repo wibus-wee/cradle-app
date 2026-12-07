@@ -1,3 +1,4 @@
+import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { index, int, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 import { backendRuns } from './backend-control-plane'
@@ -22,7 +23,7 @@ export const observabilityEvents = sqliteTable('observability_events', {
   traceId: text('trace_id'),
   dedupeKey: text('dedupe_key'),
   parentEventId: text('parent_event_id')
-    .references(() => observabilityEvents.id, { onDelete: 'set null' }),
+    .references((): AnySQLiteColumn => observabilityEvents.id, { onDelete: 'set null' }),
   occurredAt: int('occurred_at').notNull(),
   recordedAt: int('recorded_at').notNull(),
 }, table => ({

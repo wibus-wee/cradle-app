@@ -36,8 +36,9 @@ export interface ManagedChildProcess extends ChildProcess {
 const localModuleDir = dirname(fileURLToPath(import.meta.url))
 
 function resolveRunnerPath(): string {
-  const candidates = localModuleDir.endsWith('/src/infra') || localModuleDir.endsWith('\\src\\infra')
-    ? [resolve(localModuleDir, 'managed-process-runner.ts')]
+  const isSourceLayout = localModuleDir.endsWith('/src') || localModuleDir.endsWith('\\src')
+  const candidates = isSourceLayout
+    ? [resolve(localModuleDir, 'managed-process-runner.mjs')]
     : [
         resolve(localModuleDir, 'managed-process-runner.js'),
         resolve(dirname(localModuleDir), 'managed-process-runner.js'),
@@ -49,21 +50,11 @@ function resolveRunnerPath(): string {
   return candidates[0]!
 }
 
-function resolveForkExecArgv(runnerPath: string): string[] {
-  const args = [...process.execArgv]
-  // Source-layout forks resolve the .ts runner; vitest/node may not already
-  // pass type stripping, so ensure the wrapper can boot.
-  if (runnerPath.endsWith('.ts') && !args.includes('--experimental-strip-types')) {
-    args.push('--experimental-strip-types', '--no-warnings')
-  }
-  return args
-}
-
 export function spawnManagedProcess(options: ManagedProcessOptions): ManagedChildProcess {
   let targetPid: number | null = null
   const runnerPath = resolveRunnerPath()
   const child = fork(runnerPath, [JSON.stringify(normalizeOptions(options))], {
-    execArgv: resolveForkExecArgv(runnerPath),
+    execArgv: process.execArgv,
     stdio: [
       options.kind === 'spawn' && options.stdin === 'pipe' ? 'pipe' : 'ignore',
       'pipe',

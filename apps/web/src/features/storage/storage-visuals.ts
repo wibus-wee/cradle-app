@@ -14,12 +14,12 @@ export const categoryVisuals = {
 } satisfies Record<StorageCategoryId, { bar: string, label: string }>
 
 export const sessionPartVisuals = [
-  { id: 'local', field: 'localBytes' as const, bar: categoryVisuals.database.bar },
-  { id: 'runtime', field: 'runtimeBytes' as const, bar: categoryVisuals.runtime.bar },
-  { id: 'attachments', field: 'attachmentBytes' as const, bar: categoryVisuals.attachments.bar },
-  { id: 'artifacts', field: 'artifactBytes' as const, bar: categoryVisuals.artifacts.bar },
-  { id: 'terminal', field: 'terminalBytes' as const, bar: categoryVisuals.terminal.bar },
-]
+  { id: 'local', field: 'localBytes', bar: categoryVisuals.database.bar },
+  { id: 'runtime', field: 'runtimeBytes', bar: categoryVisuals.runtime.bar },
+  { id: 'attachments', field: 'attachmentBytes', bar: categoryVisuals.attachments.bar },
+  { id: 'artifacts', field: 'artifactBytes', bar: categoryVisuals.artifacts.bar },
+  { id: 'terminal', field: 'terminalBytes', bar: categoryVisuals.terminal.bar },
+] as const
 
 export type StorageSessionBytesField = 'localBytes' | 'runtimeBytes' | 'attachmentBytes' | 'artifactBytes' | 'terminalBytes'
 

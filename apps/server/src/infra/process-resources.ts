@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 
-import type { ManagedChildProcess } from './managed-process'
+import type { ManagedChildProcess } from '@cradle/processes'
 
 export interface ProcessResources {
   rssMB: number

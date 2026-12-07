@@ -5,8 +5,8 @@ import type { ChildProcess } from 'node:child_process'
  * restart it a bounded number of times before declaring a persistent failure.
  *
  * The supervisor is transport- and runtime-agnostic. Callers supply how to
- * spawn (so the desktop can go through its managed-process wrapper and the
- * headless server through `infra/managed-process`), how to probe readiness,
+ * spawn (so hosts can go through the shared managed-process wrapper), how to
+ * probe readiness,
  * and receive lifecycle events. Nothing here imports Electron.
  */
 

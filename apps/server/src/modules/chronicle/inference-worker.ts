@@ -1,7 +1,6 @@
+import type { ManagedChildProcess } from '@cradle/processes'
+import { spawnManagedProcess } from '@cradle/processes'
 import { z } from 'zod'
-
-import type { ManagedChildProcess } from '../../infra/managed-process'
-import { spawnManagedProcess } from '../../infra/managed-process'
 
 const DEFAULT_TIMEOUT_MS = 120_000
 const DEFAULT_MAX_PENDING = 16

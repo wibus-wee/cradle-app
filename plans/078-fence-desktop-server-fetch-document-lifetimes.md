@@ -23,7 +23,7 @@
 > ```
 >
 > Reconcile any changed ownership or lifecycle behavior with live code before
-> editing. Stop if Plan 075's Main-owned broker or receiver-credit protocol has
+> editing. Stop if Plan 083's Main-owned broker or receiver-credit protocol has
 > been replaced; do not layer this fix over a different transport architecture.
 
 ## Status
@@ -35,8 +35,8 @@
 - **Effort**: M
 - **Risk**: HIGH
 - **Depends on**: the implemented Main broker and pull-credit baseline from
-  Plan 075. This plan blocks calling Plan 075 lifecycle-complete; it does not
-  depend on Plan 075's still-pending packaged multi-window CI result.
+  Plan 083. This plan blocks calling Plan 083 lifecycle-complete; it does not
+  depend on Plan 083's still-pending packaged multi-window CI result.
 - **Category**: correctness, performance, lifecycle, diagnostics, tests
 - **Planned at**: commit `cf1fdb87`, 2026-08-29
 
@@ -86,7 +86,7 @@ Server-side SSE producers.
 | [Server upstream proxy](../apps/server/src/http/upstream.ts) | Passes the inbound request signal and upstream response body through. | Characterize cancellation; change only if the test finds a broken edge. |
 | [Fabric controller transport](../apps/server/src/modules/relay-transport/controller-transport.ts) and [node connector](../apps/server/src/modules/relay-transport/node-connector.ts) | Propagate stream close and destroy their local sockets. | Characterize end-to-end close propagation; preserve the protocol when it passes. |
 
-[Plan 075](./075-eliminate-desktop-long-stream-pool-starvation.md) owns the
+[Plan 083](./083-eliminate-desktop-long-stream-pool-starvation.md) owns the
 Main transport architecture. [Plan 077](./077-bound-server-sse-backpressure.md)
 owns producer-side Server stream bounds. This plan owns the missing consumer
 document lifetime between them.
@@ -393,7 +393,7 @@ and exactly-once plugin watcher disposal.
 
 ### Step 5 - Prove repeated reloads return to baseline
 
-Extend or recreate the isolated Electron broker smoke described by Plan 075.
+Extend or recreate the isolated Electron broker smoke described by Plan 083.
 Use a fake Server with one multi-megabyte finite response and representative
 workspace/plugin/download SSE endpoints. Reload the same `BrowserWindow` ten
 times without destroying its `WebContents`.
@@ -487,7 +487,7 @@ this living plan with the actual command rather than using `|| true`.
   credentials, query values, private Node APIs, or high-cardinality metric labels.
 - The controlled runtime no longer shows reload-correlated step growth in Server
   external/ArrayBuffer.
-- Plan 075's lifecycle claims and status are reconciled with this result.
+- Plan 083's lifecycle claims and status are reconciled with this result.
 
 ## STOP Conditions
 
@@ -562,7 +562,7 @@ this living plan with the actual command rather than using `|| true`.
 
 ## Surprises & Discoveries
 
-- Plan 075's receiver-credit design is doing its intended backpressure job: it
+- Plan 083's receiver-credit design is doing its intended backpressure job: it
   stops Main from reading when Renderer stops. The missing complementary rule is
   that zero progress must eventually end ownership.
 - Plan 077 fixed unbounded queues inside Server stream producers. The current

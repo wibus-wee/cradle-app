@@ -3,11 +3,11 @@ import { existsSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
 
+import type { ManagedChildProcess } from '@cradle/processes'
+import { spawnManagedProcess } from '@cradle/processes'
 import { z } from 'zod'
 
 import { getServerConfig } from '../../infra'
-import type { ManagedChildProcess } from '../../infra/managed-process'
-import { spawnManagedProcess } from '../../infra/managed-process'
 import type { ChronicleEmbeddingBatch } from './inference-worker'
 import { SupervisedChronicleInferenceWorker } from './inference-worker'
 

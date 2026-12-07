@@ -3,10 +3,10 @@ import { existsSync } from 'node:fs'
 import { delimiter, isAbsolute, join } from 'node:path'
 import type { Readable, Writable } from 'node:stream'
 
+import type { ManagedChildProcess } from '@cradle/processes'
+import { spawnManagedProcess } from '@cradle/processes'
 import { jsonrepair } from 'jsonrepair'
 
-import type { ManagedChildProcess } from '../../../../infra/managed-process'
-import { spawnManagedProcess } from '../../../../infra/managed-process'
 import type { ClientInfo } from '../app-server-protocol/ClientInfo'
 import type { ThreadForkParams } from '../app-server-protocol/v2/ThreadForkParams'
 import { resolveCodexManagedAppServerPath } from '../runtime-installation'

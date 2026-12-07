@@ -1,10 +1,10 @@
 import { EventEmitter } from 'node:events'
 
+import type { ManagedChildProcess } from '@cradle/processes'
 import type { OpencodeClient } from '@opencode-ai/sdk'
 import type { OpencodeClient as OpencodeV2Client } from '@opencode-ai/sdk/v2'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { ManagedChildProcess } from '../../../infra/managed-process'
 import type { OpencodeManagedHost } from './runtime-context'
 import {
   createOpencodeServerProcessOptions,

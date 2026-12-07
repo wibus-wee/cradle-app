@@ -49,7 +49,7 @@ describe('fetch-backed SSE adapter', () => {
 
     const named = new Promise<MessageEvent<string>>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('timed out waiting for session event')), 3_000)
-      source.addEventListener('session', (event) => {
+      source.addEventListener('session', (event: Event) => {
         clearTimeout(timer)
         resolve(event as MessageEvent<string>)
       })

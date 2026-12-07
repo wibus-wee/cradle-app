@@ -6,8 +6,8 @@ import type {
   TerminalOutputResponse,
   WaitForTerminalExitResponse,
 } from '@agentclientprotocol/sdk'
+import { spawnManagedProcess } from '@cradle/processes'
 
-import { spawnManagedProcess } from '../../../infra/managed-process'
 import type { RuntimeBackgroundTerminal } from '../../chat-runtime/runtime-provider-types'
 
 interface TerminalEntry {

@@ -1,11 +1,11 @@
-# Plan 061: Cradle Recall — Agent Cognition Stack and CodeAct retrieval
+# Plan 081: Cradle Recall — Agent Cognition Stack and CodeAct retrieval
 
 > **Executor instructions**: This plan is **design-first**. Phase A (this document +
 > capability spec + skill contract) must land before any runtime implementation.
 > Follow milestones in order; honor STOP conditions. When Phase A is merged, update
 > the status row in `plans/README.md`.
 >
-> **Drift check (run first)**: `git diff --stat HEAD -- plans/061-cradle-recall-agent-cognition-stack.md plans/061-recall-retrieval-contract.md apps/server/specs/capabilities/recall.md`
+> **Drift check (run first)**: `git diff --stat HEAD -- plans/081-cradle-recall-agent-cognition-stack.md plans/recall-retrieval-contract.md apps/server/specs/capabilities/recall.md`
 > Mismatch between this plan and live docs is a STOP condition until reconciled.
 
 ## Status
@@ -375,8 +375,8 @@ same assumption as Obelisk.
 
 Deliverables:
 
-- [ ] This plan (`plans/061-cradle-recall-agent-cognition-stack.md`)
-- [ ] Retrieval contract draft (`plans/061-recall-retrieval-contract.md`) — **not** a skill yet
+- [ ] This plan (`plans/081-cradle-recall-agent-cognition-stack.md`)
+- [ ] Retrieval contract draft (`plans/recall-retrieval-contract.md`) — **not** a skill yet
 - [ ] Capability spec (`apps/server/specs/capabilities/recall.md`)
 - [ ] Row in `plans/README.md`
 
@@ -392,7 +392,7 @@ Deliverables:
 - Register **`recall_query` on all agent-capable runtimes**
 - **Reuse `javascript-eval`** managed-process sandbox; inject recall helpers
 - **`search`** module calls recall query core for human palette (facade only)
-- Promote `plans/061-recall-retrieval-contract.md` → `.agents/skills/recall/SKILL.md`
+- Promote `plans/recall-retrieval-contract.md` → `.agents/skills/recall/SKILL.md`
 - Add a provider-native, runtime-bound invocation bridge before registering the
   agent tool; the current shared agent-tools MCP process is intentionally
   insufficient because it has no calling session identity

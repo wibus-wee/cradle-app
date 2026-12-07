@@ -1,4 +1,4 @@
-# Plan 029 — Review Guide UX overhaul
+# Plan 084 — Review Guide UX overhaul
 
 > **Executor instructions**: Follow step by step; verify each. Honor STOP conditions. Update `plans/README.md` row when done.
 >

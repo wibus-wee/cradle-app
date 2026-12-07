@@ -101,8 +101,8 @@ export const useIpcDevtoolStore = create<IpcDevtoolState>((set, get) => ({
       console.error('[ipc-devtool] getSnapshot failed:', error)
     }
 
-    window.ipcDevtool.onEvent((event) => {
-      get().append(event as IpcObservedEvent)
+    window.ipcDevtool.onEvent((event: IpcObservedEvent) => {
+      get().append(event)
     })
   },
 

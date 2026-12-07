@@ -25,7 +25,7 @@ vi.mock('node:child_process', () => ({
   execFile: vi.fn(),
 }))
 
-vi.mock('../../../../infra/managed-process', () => ({
+vi.mock('@cradle/processes', () => ({
   spawnManagedProcess: managedProcessMock,
 }))
 

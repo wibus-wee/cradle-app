@@ -28,7 +28,7 @@ It does **not** replace:
 - **L5 Orchestration** (Work, Issue, Queue)
 - Human **Search** palette (may share query core later)
 
-See `plans/061-cradle-recall-agent-cognition-stack.md` for the full stack.
+See `plans/081-cradle-recall-agent-cognition-stack.md` for the full stack.
 
 ## Target Agent Interface (Tier 1)
 
@@ -111,6 +111,6 @@ Authority: L1 evidence > L2 memory for factual claims.
 
 ## Related Documents
 
-- Plan: `plans/061-cradle-recall-agent-cognition-stack.md`
-- Retrieval contract (draft, pre-skill): `plans/061-recall-retrieval-contract.md`
+- Plan: `plans/081-cradle-recall-agent-cognition-stack.md`
+- Retrieval contract (draft, pre-skill): `plans/recall-retrieval-contract.md`
 - Agent design: `.agents/skills/agent-design/SKILL.md`

@@ -1,7 +1,8 @@
 import { readFile, writeFile } from 'node:fs/promises'
 
-import type { ManagedChildProcess, ManagedSpawnOptions } from '../../../infra/managed-process'
-import { spawnManagedProcess } from '../../../infra/managed-process'
+import type { ManagedChildProcess, ManagedSpawnOptions } from '@cradle/processes'
+import { spawnManagedProcess } from '@cradle/processes'
+
 import type { RegisteredMcpServer } from '../../../plugins/mcp-registry'
 import type { KimiProviderConfig } from './config'
 import { renderKimiConfigToml, renderKimiMcpConfig } from './config'

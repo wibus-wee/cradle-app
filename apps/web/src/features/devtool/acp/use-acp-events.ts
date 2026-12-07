@@ -62,8 +62,8 @@ export const useAcpDevtoolStore = create<AcpDevtoolState>((set, get) => ({
       console.error('[devtool] getAcpSnapshot failed:', error)
     }
 
-    window.ipcDevtool.onAcpEvent((event) => {
-      get().append(event as AcpDevtoolEvent)
+    window.ipcDevtool.onAcpEvent((event: AcpDevtoolEvent) => {
+      get().append(event)
     })
   },
 

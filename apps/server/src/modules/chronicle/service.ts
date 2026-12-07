@@ -6230,7 +6230,7 @@ function mergeActivitySourceRefs(
     : ActivitySourceRefsSchema.parse({})
   const nextRefs = ActivitySourceRefsSchema.parse(next)
   const merged: Record<string, string[]> = {}
-  for (const key of ['snapshotIds', 'messageIds', 'audioTranscriptIds', 'audioRawSegmentIds', 'memoryIds', 'accessibilitySnapshotIds']) {
+  for (const key of Object.keys(current) as Array<keyof typeof current>) {
     merged[key] = uniqueStrings([
       ...current[key],
       ...nextRefs[key],

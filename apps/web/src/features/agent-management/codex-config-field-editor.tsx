@@ -33,7 +33,7 @@ export function CodexConfigFieldEditor({
       validate: true,
       enableSchemaRequest: false,
       schemas: [
-        ...(defaults.diagnosticsOptions.schemas ?? []).filter(schema => schema.uri !== uri),
+        ...(defaults.diagnosticsOptions.schemas ?? []).filter((schema: { uri: string }) => schema.uri !== uri),
         { uri, fileMatch: [`*codex-field-${fieldKey}.json`], schema: fragmentSchema },
       ],
     })

@@ -1266,6 +1266,17 @@ interface GraphQLReviewThread {
   }
 }
 
+interface GraphQLReviewThreadsResponse {
+  repository: {
+    pullRequest: {
+      reviewThreads: {
+        nodes: GraphQLReviewThread[]
+        pageInfo: { hasNextPage: boolean, endCursor: string | null }
+      }
+    } | null
+  } | null
+}
+
 export async function fetchPullRequestReviewThreads(
   owner: string,
   repo: string,
@@ -1275,16 +1286,7 @@ export async function fetchPullRequestReviewThreads(
   let after: string | null = null
 
   for (let page = 0; page < 10; page++) {
-    const data = await graphql<{
-      repository: {
-        pullRequest: {
-          reviewThreads: {
-            nodes: GraphQLReviewThread[]
-            pageInfo: { hasNextPage: boolean, endCursor: string | null }
-          }
-        } | null
-      } | null
-    }>(
+    const data: GraphQLReviewThreadsResponse = await graphql<GraphQLReviewThreadsResponse>(
       `query PullRequestReviewThreads($owner: String!, $repo: String!, $number: Int!, $after: String) {
         repository(owner: $owner, name: $repo) {
           pullRequest(number: $number) {

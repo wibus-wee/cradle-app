@@ -1,14 +1,14 @@
-# Plan 073: Cradle Platform Constitution — Jarvis as Agent Kind
+# Plan 082: Cradle Platform Constitution — Jarvis as Agent Kind
 
 > **Type:** Constitution / direction (not an implementation plan).  
-> **Executor instructions:** Do **not** implement from this document. Human decision first. Related: Plan 061 (cognition stack), Plan 062 (Claude projection / IRON LAW).
+> **Executor instructions:** Do **not** implement from this document. Human decision first. Related: Plan 081 (cognition stack), Plan 062 (Claude projection / IRON LAW).
 
 ## Plan status
 
 - **Priority:** P0 (direction)
 - **Effort:** — (decision artifact)
 - **Risk:** HIGH if ignored; LOW as prose alone
-- **Depends on:** Conceptual continuity with 061, 062; not blocked on implementation
+- **Depends on:** Conceptual continuity with 081, 062; not blocked on implementation
 - **Category:** direction, agent-design, platform-constitution
 - **Planned at:** 2026-08-02
 - **Status:** FINAL — awaiting human accept / amend / reject
@@ -194,7 +194,7 @@ Cradle is the floor of truth and bounds — not Kind’s subordinate nervous sys
 
 ## Constitutional laws — few, numbered, falsifiable in principle
 
-Numbered **Law 1…Law 14** to avoid collision with Plan 061’s cognition stack layers (Stack L1 Evidence … Stack L5 Orchestration). Never use bare “L5” for both.
+Numbered **Law 1…Law 14** to avoid collision with Plan 081’s cognition stack layers (Stack L1 Evidence … Stack L5 Orchestration). Never use bare “L5” for both.
 
 Each law is stated so a future auditor could, in principle, construct a falsifying scenario without needing a particular API.
 
@@ -275,7 +275,7 @@ Jarvis is a first-class Agent Kind — not a chat upgrade, not HiJarvis 2.0, not
 
 **Settled against mega-agent cheat:** Kind continuity is *role/stewardship continuity*. It must not be satisfied by one chat/session/persona, **or** by treating “many tools + one memory + one strategic will” as sufficient proof of Kind. Execution-mind cardinality stays open; identity collapse does not.
 
-**Rejected:** “Only organism allowed to sense/propose/act across the plane.” Dead — contradicts local competence, live orchestration-layer reality (Plan 061 Stack L5 is today mostly human/CLI-driven via Work/Issue/Queue/Automation/Session Await), and the user’s “not one agent” constraint.
+**Rejected:** “Only organism allowed to sense/propose/act across the plane.” Dead — contradicts local competence, live orchestration-layer reality (Plan 081 Stack L5 is today mostly human/CLI-driven via Work/Issue/Queue/Automation/Session Await), and the user’s “not one agent” constraint.
 
 **Rejected as present fact:** “Co-equal to Coding Kind.” Coding Kind does not exist as product reality. Platform Kind may later share *kind-status* with a real Coding Kind boundary; it must not claim a parallel that is currently a ghost. Anti-goal: no zoo of kinds before Platform Kind’s felt loop is real — Coding Kind boundary is future work, not a present precondition.
 
@@ -362,7 +362,7 @@ Conceptual ladder (not an API):
 | T10 | Steward demand at scale | Competitive evidence supports teammates *and* steward bets. Cradle’s slot assumes steward demand among sovereignty-seeking users — unproven. |
 | T11 | Legion mode eventual necessity | Maybe never. Not a year-one commitment. |
 | T12 | Provider-native crews vs Kind strategy | Strategy already can live inside provider threads (live bypass path). How much before Kind is spectator — needs evidence. |
-| T13 | Memory seam vs Chronicle / Recall / harness ownership | Kind continuity must not be snapshot-restoration theater, ambient sludge, harness push, Recall-by-default, or a second run fact log. Exact seam later — Plan 061 stack binds vocabulary; seam design stays open. |
+| T13 | Memory seam vs Chronicle / Recall / harness ownership | Kind continuity must not be snapshot-restoration theater, ambient sludge, harness push, Recall-by-default, or a second run fact log. Exact seam later — Plan 081 stack binds vocabulary; seam design stays open. |
 | T14 | Offline human + propose-default | Principle: never silently displaced; offline act only inside prior grants. Buffering vs time-bounded grants — mechanism open. |
 | T15 | Relationship to existing proto-stewards | Issue Agent, Automation, Thread Handoff, Session Await, HiJarvis — absorb / command / peer / replace? Existence named; relationship not frozen. |
 | T16 | HiJarvis ambient fate | Settled: ambient ≠ Kind. Open: view of Kind, sibling surface, or sunset. |
@@ -443,7 +443,7 @@ Ranked by whether a human can experience “Jarvis is a Kind” as true. Honest 
 
 **Settled after competitive critique (2026-08-02; chain K/L/M → N):** Full verdict: `plans/073-jarvis-kind-critique-chain/20260802-FINAL-competitive-verdict.md`.
 
-Plan 073 is a **refusal constitution**, not a conquest doctrine. It stops Cradle from becoming a worse clone. It does not make adjacent Operator-workplace, teammate work-graph, builder-orchestrator, meta-harness, thin-multiplexer, and single-agent-runtime products strategically irrelevant.
+Plan 082 is a **refusal constitution**, not a conquest doctrine. It stops Cradle from becoming a worse clone. It does not make adjacent Operator-workplace, teammate work-graph, builder-orchestrator, meta-harness, thin-multiplexer, and single-agent-runtime products strategically irrelevant.
 
 | Ambition | Status |
 |---|---|
@@ -470,7 +470,7 @@ Cradle does not conquer competitor categories. Cradle occupies the empty interse
 
 - This is a **coherent disciplined bet**, not a structural moat. Competitors can absorb partial clauses without “betraying blood oaths.”  
 - The bet is a **fragile intersection**: drop projection non-ownership, or durable receipts, or narrow Kind, and a competitor’s shorter sentence wins.  
-- Empty market space ≠ reserved throne. Steward rejection and competitor good-enough partials can kill a correct constitution. Niche win is the ceiling; field conquest is fantasy. Keeping both Plan 073’s ceilings and “打败/统治他们” rhetoric is lying about the game.  
+- Empty market space ≠ reserved throne. Steward rejection and competitor good-enough partials can kill a correct constitution. Niche win is the ceiling; field conquest is fantasy. Keeping both Plan 082’s ceilings and “打败/统治他们” rhetoric is lying about the game.
 - Local/sovereignty is table stakes among adjacent products — not the differentiator. The differentiator is Kind-on-honest-tower — currently unbuilt.  
 - Competitors will out-demo autonomy. Cradle must not race silent act; Cradle also must not wait forever to show *useful propose*.  
 - Scoreboard: revealed preference in the intersection segment. Not category share, not demo virality.
@@ -537,7 +537,7 @@ Treat as kill criteria **owned by product-owning humans**, who may declare a fal
 | Automatic retry/replacement on silence | **Banned** | Law 6 |
 | Default legion / meta-harness ownership of native turns | **Banned as default** | Choice D |
 | Absolute “nothing exists” gap language | **Corrected** | Proto-stewards and partial pictures named; absences precise |
-| Constitutional L1–L14 colliding with Plan 061 Stack L1–L5 | **Corrected** | Laws renumbered Law 1…Law 14 |
+| Constitutional L1–L14 colliding with Plan 081 Stack L1–L5 | **Corrected** | Laws renumbered Law 1…Law 14 |
 | Soft-open T19 alone as answer to “not one agent” | **Hardened** | Identity-collapse bans settled; only execution cardinality open |
 | Zoo-prevention depending on real Coding Kind | **Corrected** | Platform Kind felt loop first; Coding Kind future kind-status |
 | Binding falsifiers with zero owner | **Corrected** | Product-owning humans declare |
@@ -568,12 +568,12 @@ This is vocabulary continuity, not an implementation guide.
 | **Agent Kind / Kind** | No product `AgentKind` today; do not confuse with `runtimeKind`, provider kind, or catalog runtime ids | Kind is constitutional role-class; never synonymize with runtime catalog |
 | **Catalog `surfaces: chat \| jarvis`** | Placement for where a runtime may be offered | Placement ≠ Kind; must not inherit act authority (Law 10) |
 | **`jar-core` / System Agent / HiJarvis** | Ambient personal runtime + UI | Observe ≠ Kind; Jarvis-brand ≠ Kind |
-| **Law 1…Law 14** | Distinct from **Plan 061 Stack L1–L5** (Evidence → Chronicle → Recall → Harness → Orchestration; Execution = Chat Runtime) | Never use bare “L5” for both. Stack L5 today is mostly human/CLI-driven via Work/Issue/Queue/Automation/Session Await — not a Kind tier |
+| **Law 1…Law 14** | Distinct from **Plan 081 Stack L1–L5** (Evidence → Chronicle → Recall → Harness → Orchestration; Execution = Chat Runtime) | Never use bare “L5” for both. Stack L5 today is mostly human/CLI-driven via Work/Issue/Queue/Automation/Session Await — not a Kind tier |
 | **Projection** | Chat Runtime projects native events into runs/messages/queue/observability | Constitution means project native events — not “projector tables = Kind mind” |
 | **Law 2 forbidden pattern** | IRON LAW: empty/early result → clear user projection → system synthetic run for same native cognition | Distinct from legitimate goalContinuation / provider-synthetic / queue system runs |
 | **Situation surface / “control tower”** | Metaphor; not a live module name | Do not invent an owned noun by constitution prose |
 | **Mandate / receipt** | Receipt-like objects exist (Issue delegation, Await, Work PR finalize, Automation findings) without Kind vocabulary | Do not imply zero receipts; do not silently rename live owners |
-| **Memory / continuity (Kind)** | Plan 061 claims Chronicle (Stack L2), Recall (Stack L3), Harness push (Stack L4), ambient observations, session transcripts | Kind memory scope must not colonize those owners by slogan (T13) |
+| **Memory / continuity (Kind)** | Plan 081 claims Chronicle (Stack L2), Recall (Stack L3), Harness push (Stack L4), ambient observations, session transcripts | Kind memory scope must not colonize those owners by slogan (T13) |
 | **Coding workers** | Constitution class for runtimes/providers/delegates/Work primary agents | Not a catalog entity named “Coding Kind” |
 | **Queue** | Chat session durable queue ≠ Stack L5 “Queue” routing | Kind strategy talk must not treat chat queue drain as Kind orchestration |
 

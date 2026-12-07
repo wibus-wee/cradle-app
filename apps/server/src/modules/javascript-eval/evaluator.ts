@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { spawnManagedProcess } from '../../infra/managed-process'
+import { spawnManagedProcess } from '@cradle/processes'
+
 import { normalizeJavaScriptCellProgram } from './program'
 
 export const MAX_PROGRAM_BYTES = 64 * 1024

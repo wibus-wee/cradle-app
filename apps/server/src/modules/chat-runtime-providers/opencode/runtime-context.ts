@@ -9,13 +9,13 @@
 import { execFileSync } from 'node:child_process'
 import net from 'node:net'
 
+import type { ManagedChildProcess, ManagedSpawnOptions } from '@cradle/processes'
+import { spawnManagedProcess } from '@cradle/processes'
 import type { Config, OpencodeClient } from '@opencode-ai/sdk'
 import { createOpencodeClient } from '@opencode-ai/sdk'
 import type { OpencodeClient as OpencodeV2Client } from '@opencode-ai/sdk/v2'
 import { createOpencodeClient as createOpencodeV2Client } from '@opencode-ai/sdk/v2'
 
-import type { ManagedChildProcess, ManagedSpawnOptions } from '../../../infra/managed-process'
-import { spawnManagedProcess } from '../../../infra/managed-process'
 import type { RuntimeProcessResources } from '../../../infra/process-resources'
 import { createChildLogger } from '../../../logging/logger'
 import type { RuntimeLiveResourceLease } from '../../chat-runtime/runtime-provider-types'

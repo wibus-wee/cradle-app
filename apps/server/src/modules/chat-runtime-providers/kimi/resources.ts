@@ -1,4 +1,5 @@
-import type { ManagedChildProcess } from '../../../infra/managed-process'
+import type { ManagedChildProcess } from '@cradle/processes'
+
 import type { RuntimeProcessResource } from '../../../infra/process-resources'
 import {
   emptyRuntimeProcessResources,

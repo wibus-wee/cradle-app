@@ -2,9 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { Readable, Writable } from 'node:stream'
 
 import type { AcpDevtoolEvent } from '@cradle/ipc'
+import type { ManagedChildProcess } from '@cradle/processes'
+import { spawnManagedProcess } from '@cradle/processes'
 
-import type { ManagedChildProcess } from '../../../infra/managed-process'
-import { spawnManagedProcess } from '../../../infra/managed-process'
 import type { AcpLaunchDistributionType } from '../../acp/launch-config'
 import { resolveBinaryCommand } from '../../acp/launch-config'
 

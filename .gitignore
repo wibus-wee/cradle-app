@@ -23,10 +23,6 @@ apps/desktop/release
 apps/desktop/native/macos/window-drag/build/
 apps/desktop/resources/chronicle/**
 apps/desktop/resources/codex/**
-apps/desktop/resources/codex/**
-apps/desktop/resources/codex/**
-apps/desktop/resources/codex/**
-apps/desktop/resources/codex/**
 apps/desktop/resources/relayd/**/relayd
 apps/desktop/resources/relayd/**/relayd.exe
 apps/desktop/resources/relayd/**/relayd-runtime.json
