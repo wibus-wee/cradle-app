@@ -394,6 +394,7 @@ function AgentBatchProviderPanel({
 }
 
 export function AgentList() {
+  const { t } = useTranslation('agentManagement')
   const {
     agents,
     isLoading,
@@ -521,7 +522,7 @@ export function AgentList() {
       )
     }
  catch (error) {
-      setImportError(error instanceof Error ? error.message : 'Import preview failed')
+      setImportError(error instanceof Error ? error.message : t('list.import.previewFailed'))
     }
   }
 
@@ -556,15 +557,15 @@ export function AgentList() {
       }
 
       const parts = [
-        result.created > 0 ? `${result.created} imported` : null,
-        result.existing > 0 ? `${result.existing} already configured` : null,
-        result.skipped > 0 ? `${result.skipped} skipped` : null,
+        result.created > 0 ? t('list.import.created', { count: result.created }) : null,
+        result.existing > 0 ? t('list.import.existing', { count: result.existing }) : null,
+        result.skipped > 0 ? t('list.import.skipped', { count: result.skipped }) : null,
       ].filter(Boolean)
-      setImportMessage(parts.join(' · ') || 'No changes')
+      setImportMessage(parts.join(' · ') || t('list.import.noChanges'))
       setImportDialogOpen(false)
     }
  catch (error) {
-      setImportError(error instanceof Error ? error.message : 'Import failed')
+      setImportError(error instanceof Error ? error.message : t('list.import.failed'))
     }
   }
 
@@ -729,7 +730,7 @@ export function AgentList() {
         disabled={previewLocalConfigImport.isPending || importLocalConfig.isPending}
       >
         <DownloadIcon />
-        {previewLocalConfigImport.isPending ? 'Scanning' : 'Import'}
+        {previewLocalConfigImport.isPending ? t('list.action.importScanning') : t('list.action.import')}
       </Button>
       <Button
         data-testid="new-agent-btn"
@@ -738,7 +739,7 @@ export function AgentList() {
         disabled={isCreatingAgent}
       >
         <PlusIcon />
-        Add agent
+        {t('list.action.addAgent')}
       </Button>
     </div>
   )
@@ -760,18 +761,14 @@ export function AgentList() {
 : (
               <SquareIcon className="size-3.5" />
             )}
-            <span>
-{selectedIds.size}
-{' '}
-selected
-            </span>
+            <span>{t('list.selection.selected', { count: selectedIds.size })}</span>
           </button>
           <button
             type="button"
             onClick={clearSelection}
             className="text-muted-foreground/70 hover:text-foreground"
           >
-            Clear
+            {t('list.selection.clear')}
           </button>
         </div>
         <div className="flex items-center gap-2">
@@ -781,7 +778,7 @@ selected
             onClick={() => void handleBatchToggle(true)}
             disabled={batchBusy || selectedAgents.length === 0}
           >
-            Enable
+            {t('list.selection.enable')}
           </Button>
           <Button
             size="xs"
@@ -789,7 +786,7 @@ selected
             onClick={() => void handleBatchToggle(false)}
             disabled={batchBusy || selectedAgents.length === 0}
           >
-            Disable
+            {t('list.selection.disable')}
           </Button>
           <Button
             size="xs"
@@ -798,7 +795,7 @@ selected
             disabled={batchBusy || selectedAgents.length === 0}
           >
             <Trash2Icon className="size-3" />
-            Delete
+            {t('list.selection.delete')}
           </Button>
         </div>
       </div>
@@ -812,7 +809,7 @@ selected
         <Input
           value={filter}
           onChange={e => setFilter(e.target.value)}
-          placeholder="Search agents"
+          placeholder={t('list.search.placeholder')}
           className="h-8 pl-8 pr-2 text-[12.5px]"
         />
       </div>
@@ -821,17 +818,13 @@ selected
         <div className="flex flex-col gap-0.5 px-1">
           {visibleAgents.length > 0 && (
             <div className="mb-1 flex items-center justify-between gap-2 px-2 py-0.5 text-[10.5px] text-muted-foreground/60">
-              <span>
-{visibleAgents.length}
-{' '}
-visible
-              </span>
+              <span>{t('list.visible.count', { count: visibleAgents.length })}</span>
               <button
                 type="button"
                 onClick={toggleVisibleSelected}
                 className="text-muted-foreground/70 hover:text-foreground"
               >
-                {allVisibleSelected ? 'Unselect visible' : 'Select visible'}
+                {allVisibleSelected ? t('list.visible.unselect') : t('list.visible.select')}
               </button>
             </div>
           )}
@@ -853,7 +846,7 @@ visible
           {!isLoading && visibleAgents.length === 0 && (
             <div className="px-2 py-6 text-center" data-testid="agent-empty-state">
               <p className="text-[11.5px] text-muted-foreground/70">
-                {filter ? 'No matches' : 'No agents yet'}
+                {filter ? t('list.empty.noMatches') : t('list.empty.noAgents')}
               </p>
             </div>
           )}
@@ -862,15 +855,7 @@ visible
 
       {agents.length > 0 && (
         <div className="px-1 pb-1 pt-1 text-[10.5px] tabular-nums text-muted-foreground/60">
-          {agents.length}
-{' '}
-agent
-{agents.length === 1 ? '' : 's'}
-{' '}
-·
-{agents.filter(a => a.enabled).length}
-{' '}
-active
+          {t('list.summary', { totalCount: agents.length, activeCount: agents.filter(a => a.enabled).length })}
         </div>
       )}
     </div>
@@ -913,16 +898,13 @@ active
               <EmptyMedia variant="icon">
                 <BotIcon />
               </EmptyMedia>
-              <EmptyTitle>No agent selected</EmptyTitle>
-              <EmptyDescription>
-                Pick an agent on the left to view its configuration, or add a new one to get
-                started.
-              </EmptyDescription>
+              <EmptyTitle>{t('list.noSelection.title')}</EmptyTitle>
+              <EmptyDescription>{t('list.noSelection.description')}</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
               <Button size="sm" variant="outline" onClick={openCreateDraft}>
                 <PlusIcon />
-                Add agent
+                {t('list.noSelection.addAgent')}
               </Button>
             </EmptyContent>
           </Empty>
@@ -935,8 +917,8 @@ active
     <SettingsMasterDetail
       data-testid="agent-list"
       data-settings-agents-ready={settingsAgentsReady ? 'true' : 'false'}
-      title="Agents"
-      description="Create AI agents with unique identities, personas, and provider targets."
+      title={t('list.header.title')}
+      description={t('list.header.description')}
       action={headerActions}
       toolbar={toolbar}
       list={listPane}
