@@ -10,7 +10,7 @@ Kimi Web exposes `POST /api/v1/sessions/{session_id}:archive`, but no irreversib
 
 ## Background task control
 
-Kimi exposes typed task list, inspect, and cancel operations (`cancelTask`). Cradle projects task state into the `progress` UI slot, but has no session-scoped task-control contract or UI action owner. The provider therefore does not expose cancel as a terminal or turn cancellation surrogate.
+Kimi exposes typed task state and stop control (`task.stop` over the WebSocket). Cradle projects task state into the `progress` UI slot and uses stop for the background-terminal termination contract, but has no session-scoped task-control contract or UI action owner. The provider therefore does not expose cancel as a turn cancellation surrogate.
 
 ## Target-scoped model inventory
 
@@ -46,7 +46,7 @@ This is a discovery-contract change, not a Kimi transport rewrite. It should be 
 
 ## Terminal transcript streaming
 
-Kimi exposes terminal metadata and close operations, which Cradle supports through its background-terminal contract. It does not expose a typed terminal-output stream in the current Chat Runtime contract. Tool progress is streamed through the normal turn event mapper, but a standalone terminal transcript surface needs a new contract owner before it can be added.
+Kimi's task protocol exposes shell tasks with output watching (`task.watch`/`task.output`) and stop control, which Cradle projects into the background-terminal contract. It does not expose a typed terminal-output stream in the current Chat Runtime contract: Cradle does not subscribe to `task.output` for a standalone transcript surface. That surface needs a new contract owner before it can be added.
 
 ## Step timing diagnostics
 

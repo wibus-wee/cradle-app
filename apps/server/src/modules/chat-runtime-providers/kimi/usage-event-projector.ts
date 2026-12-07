@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto'
 
 import type { RuntimeUsageEvent, TokenUsage } from '../../chat-runtime/runtime-provider-types'
-import type { KimiNativeUsage, KimiSessionEvent } from './websocket/client'
+import type { KimiAgentUsage, KimiWebSocketEvent } from './websocket/client'
 
 export class KimiUsageEventProjector {
   private modelId: string | null
-  private turnId: string | null = null
+  private readonly projectedTurnIds = new Set<string>()
 
   constructor(
     private readonly providerSessionId: string,
@@ -14,33 +14,32 @@ export class KimiUsageEventProjector {
     this.modelId = fallbackModelId?.trim() || null
   }
 
-  project(event: KimiSessionEvent): RuntimeUsageEvent | null {
-    const payload = event.payload
-    if (payload.type !== 'agent.status.updated') {
+  project(event: KimiWebSocketEvent): RuntimeUsageEvent | null {
+    if (event.type === 'agent' && event.agent.model) {
+      this.modelId = event.agent.model.trim() || this.modelId
       return null
     }
-    this.modelId = payload.model?.trim() || this.modelId
-    if (payload.phase?.turnId !== undefined) {
-      this.turnId = String(payload.phase.turnId)
-    }
-    const usage = payload.usage?.currentTurn
-    const providerTotal = payload.usage?.total
-    if (!usage || !this.turnId || !this.modelId) {
+    if (event.type !== 'turn') {
       return null
     }
+    const usage = event.turn.usage
+    if (!usage || !this.modelId || this.projectedTurnIds.has(event.turn.turn_id)) {
+      return null
+    }
+    this.projectedTurnIds.add(event.turn.turn_id)
     const tokenUsage = toTokenUsage(usage)
     if (tokenUsage.totalTokens <= 0) {
       return null
     }
     const providerThreadId = event.agent_id?.trim() || this.providerSessionId
     return {
-      id: createKimiUsageEventId(providerThreadId, this.turnId),
+      id: createKimiUsageEventId(providerThreadId, event.turn.turn_id),
       providerThreadId,
-      providerTurnId: this.turnId,
+      providerTurnId: event.turn.turn_id,
       modelId: this.modelId,
-      occurredAt: parseKimiTimestamp(event.timestamp),
+      occurredAt: parseKimiTimestamp(event.turn.ended_at),
       usage: tokenUsage,
-      providerTotal: providerTotal ? toTokenUsage(providerTotal) : tokenUsage,
+      providerTotal: tokenUsage,
     }
   }
 }
@@ -51,18 +50,21 @@ export function createKimiUsageEventId(providerThreadId: string, providerTurnId:
     .digest('hex')
 }
 
-function toTokenUsage(usage: KimiNativeUsage): TokenUsage {
-  const promptTokens = usage.inputOther + usage.inputCacheRead + usage.inputCacheCreation
+function toTokenUsage(usage: KimiAgentUsage): TokenUsage {
+  const promptTokens = usage.input_other + usage.input_cache_read + usage.input_cache_creation
   return {
     promptTokens,
     completionTokens: usage.output,
     totalTokens: promptTokens + usage.output,
-    cachedInputTokens: usage.inputCacheRead,
-    cacheWriteInputTokens: usage.inputCacheCreation,
+    cachedInputTokens: usage.input_cache_read,
+    cacheWriteInputTokens: usage.input_cache_creation,
   }
 }
 
-function parseKimiTimestamp(timestamp: string): number {
+function parseKimiTimestamp(timestamp: unknown): number {
+  if (typeof timestamp !== 'string') {
+    return Math.floor(Date.now() / 1000)
+  }
   const occurredAt = Date.parse(timestamp)
   return Number.isFinite(occurredAt)
     ? Math.floor(occurredAt / 1000)

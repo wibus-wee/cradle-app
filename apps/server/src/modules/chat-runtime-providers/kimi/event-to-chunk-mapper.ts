@@ -3,76 +3,45 @@ import type { UIMessageChunk } from 'ai'
 import { providerChunk } from '../kit/chunk-mapper'
 import { buildKimiToolInput, buildKimiToolOutput } from './tools/mapper'
 import type { KimiTranscriptTurn } from './transcript-projector'
-import { readKimiTranscriptTurnSequence } from './transcript-projector'
-import type { KimiSessionEvent } from './websocket/client'
+import type { KimiTurnItem, KimiWebSocketEvent } from './websocket/client'
+
+interface TrackedItem {
+  type: KimiTurnItem['type']
+  name?: string
+  input?: unknown
+  inputText?: string
+  textBlockId?: string
+  completed: boolean
+  errored: boolean
+  emittedText: string
+  outputEmitted: boolean
+}
 
 export class KimiEventToChunkMapper {
-  private readonly textBlocks = new Map<number, string>()
-  private readonly thinkingBlocks = new Map<number, string>()
-  private readonly textBlockCounts = new Map<number, number>()
-  private readonly thinkingBlockCounts = new Map<number, number>()
-  private readonly toolNames = new Map<string, string>()
-  private readonly toolArgs = new Map<string, unknown>()
-  private readonly completedToolCalls = new Set<string>()
-  private readonly emittedTextByTurn = new Map<number, string>()
-  private readonly emittedThinkingByTurn = new Map<number, string>()
+  private readonly items = new Map<string, TrackedItem>()
+  private textBlockCount = 0
+  private thinkingBlockCount = 0
+  private readonly itemTurns = new Map<string, string>()
 
-  map(event: KimiSessionEvent): UIMessageChunk[] {
-    const payload = event.payload
-    switch (payload.type) {
-      case 'assistant.delta':
-        return this.mapText(payload.turnId, payload.delta)
-      case 'thinking.delta':
-        return this.mapThinking(payload.turnId, payload.delta)
-      case 'tool.call.started':
-        this.toolNames.set(payload.toolCallId, payload.name)
-        this.toolArgs.set(payload.toolCallId, payload.args)
-        return [
-          ...this.closeActiveBlocks(payload.turnId),
-          providerChunk.toolInputStart(payload.toolCallId, payload.name),
-          providerChunk.toolInputAvailable({ toolCallId: payload.toolCallId, toolName: payload.name, input: buildKimiToolInput(payload.name, payload.args) }),
-        ]
-      case 'tool.call.delta':
-        return payload.argumentsPart ? [providerChunk.toolInputDelta(payload.toolCallId, payload.argumentsPart)] : []
-      case 'tool.progress':
-        return [providerChunk.toolOutputAvailable({
-          toolCallId: payload.toolCallId,
-          output: buildKimiToolOutput(this.toolNames.get(payload.toolCallId) ?? 'unknown', this.toolArgs.get(payload.toolCallId), payload.update),
-          preliminary: true,
-        })]
-      case 'tool.result':
-        this.completedToolCalls.add(payload.toolCallId)
-        return payload.isError
-          ? [providerChunk.toolOutputError(payload.toolCallId, String(payload.output))]
-          : [providerChunk.toolOutputAvailable({ toolCallId: payload.toolCallId, output: buildKimiToolOutput(this.toolNames.get(payload.toolCallId) ?? 'unknown', this.toolArgs.get(payload.toolCallId), payload.output) })]
-      case 'turn.ended':
-        return this.finishTurn({
-          turnId: payload.turnId,
-          reason: payload.reason,
-          interruptReason: payload.interruptReason,
-          durationMs: payload.durationMs,
-          error: payload.error,
-        })
-      case 'event.config.warning':
-        return payload.warnings.map(warning => providerChunk.runtimeWarning({
-          message: warning.message,
-          additionalDetails: warning.domain ? `Kimi config domain: ${warning.domain}` : null,
-        }))
-      case 'event.model_catalog.changed':
-        return payload.failed.map(failure => providerChunk.runtimeWarning({
-          message: `Kimi could not refresh models for ${failure.provider}.`,
-          additionalDetails: failure.reason,
-        }))
-      case 'mcp.server.status':
-        if (payload.server.status !== 'failed' && payload.server.status !== 'needs-auth') {
-          return []
-        }
-        return [providerChunk.runtimeWarning({
-          message: payload.server.status === 'needs-auth'
-            ? `Kimi MCP server ${payload.server.name} needs authentication.`
-            : `Kimi MCP server ${payload.server.name} failed to connect.`,
-          additionalDetails: `Transport: ${payload.server.transport}; tools: ${payload.server.toolCount}`,
-        })]
+  map(event: KimiWebSocketEvent): UIMessageChunk[] {
+    switch (event.type) {
+      case 'item':
+        return this.mapItemFrame(event.turn_id, event.item)
+      case 'item_delta':
+        return this.mapItemDelta(event.item_id, event.field, event.delta)
+      case 'item_updated':
+        return this.mapItemUpdated(event.item_id, event.set)
+      case 'item_removed':
+        return this.removeItem(event.item_id)
+      case 'turn':
+        return event.turn.status === 'ended' ? this.finishTurnFromTurn(event.turn) : []
+      case 'notice':
+        return event.level === 'info'
+          ? []
+          : [providerChunk.runtimeWarning({
+            message: event.title,
+            additionalDetails: event.detail ?? event.code ?? null,
+          })]
       default:
         return []
     }
@@ -83,73 +52,146 @@ export class KimiEventToChunkMapper {
   }
 
   reconcileTranscriptTurn(turn: KimiTranscriptTurn): UIMessageChunk[] {
-    const turnId = readKimiTranscriptTurnSequence(turn.turnId)
-    if (turnId === null) {
-      return []
-    }
     const chunks: UIMessageChunk[] = []
-    let expectedText = ''
-    let expectedThinking = ''
-    for (const step of turn.steps) {
-      for (const frame of step.frames) {
-        switch (frame.kind) {
-          case 'text':
-            if (frame.role !== 'assistant') {
-              break
-            }
-            expectedText += frame.text
-            chunks.push(...this.reconcileText(turnId, expectedText))
-            break
-          case 'thinking':
-            expectedThinking += frame.text
-            chunks.push(...this.reconcileThinking(turnId, expectedThinking))
-            break
-          case 'tool':
-            chunks.push(...this.reconcileTool(turnId, frame))
-            break
-          case 'notice':
-            if (frame.level !== 'info') {
-              chunks.push(
-                ...this.closeActiveBlocks(turnId),
-                providerChunk.runtimeWarning({
-                  message: frame.message,
-                  additionalDetails: readKimiNoticeDetails(frame.detail),
-                }),
-              )
-            }
-            break
+    for (const item of turn.items) {
+      switch (item.type) {
+        case 'assistant_message':
+        case 'reasoning': {
+          const tracked = this.trackItem(item.item_id, item.type, turn.turn_id)
+          const missing = item.text.startsWith(tracked.emittedText)
+            ? item.text.slice(tracked.emittedText.length)
+            : item.text
+          if (missing.length > 0) {
+            chunks.push(...this.emitTextDelta(item.item_id, item.type, missing, turn.turn_id))
+          }
+          if (item.status === 'ended') {
+            chunks.push(...this.closeItemBlock(item.item_id))
+          }
+          break
         }
+        case 'tool_call': {
+          const tracked = this.trackToolItem(item.item_id, item.name, item.input ?? item.input_text, turn.turn_id)
+          chunks.push(...this.openToolCall(item.item_id, item.name, item.input ?? item.input_text, tracked, turn.turn_id))
+          if (item.status === 'ended' && !tracked.completed) {
+            chunks.push(...this.completeToolCall(item.item_id, item.outcome === 'failed' || !!item.error, item.error ?? null, item.output, item.input ?? item.input_text))
+          }
+          break
+        }
+        case 'notification':
+          if (item.status === 'ended' && !this.items.has(`${item.item_id}:notified`)) {
+            this.items.set(`${item.item_id}:notified`, this.emptyTracked('notification'))
+            chunks.push(providerChunk.runtimeWarning({ message: item.title, additionalDetails: item.body || null }))
+          }
+          break
       }
     }
     return chunks
   }
 
-  private mapText(turnId: number, delta: string): UIMessageChunk[] {
-    this.emittedTextByTurn.set(turnId, `${this.emittedTextByTurn.get(turnId) ?? ''}${delta}`)
-    const activeId = this.textBlocks.get(turnId)
-    if (activeId) {
-      return [providerChunk.textDelta(activeId, delta)]
+  private mapItemFrame(turnId: string, item: KimiTurnItem): UIMessageChunk[] {
+    switch (item.type) {
+      case 'assistant_message':
+      case 'reasoning': {
+        const tracked = this.trackItem(item.item_id, item.type, turnId)
+        if (item.text && tracked.emittedText.length === 0) {
+          return this.emitTextDelta(item.item_id, item.type, item.text, turnId)
+        }
+        return []
+      }
+      case 'tool_call': {
+        const tracked = this.trackToolItem(item.item_id, item.name, item.input ?? item.input_text, turnId)
+        return this.openToolCall(item.item_id, item.name, item.input ?? item.input_text, tracked, turnId)
+      }
+      case 'notification':
+        return item.severity === 'error' || item.severity === 'warning'
+          ? [providerChunk.runtimeWarning({ message: item.title, additionalDetails: item.body || null })]
+          : []
+      default:
+        return []
     }
-
-    const id = this.nextBlockId('kimi-text', turnId, this.textBlockCounts)
-    this.textBlocks.set(turnId, id)
-    return [providerChunk.textStart(id), providerChunk.textDelta(id, delta)]
   }
 
-  private mapThinking(turnId: number, delta: string): UIMessageChunk[] {
-    this.emittedThinkingByTurn.set(turnId, `${this.emittedThinkingByTurn.get(turnId) ?? ''}${delta}`)
-    const activeId = this.thinkingBlocks.get(turnId)
-    if (activeId) {
-      return [providerChunk.reasoningDelta(activeId, delta)]
+  private mapItemDelta(itemId: string, field: 'text' | 'input_text' | 'output', delta: string): UIMessageChunk[] {
+    const tracked = this.items.get(itemId)
+    if (!tracked) {
+      return []
     }
+    if (field === 'text') {
+      return this.emitTextDelta(itemId, tracked.type, delta, this.itemTurns.get(itemId) ?? '')
+    }
+    if (field === 'input_text') {
+      return [providerChunk.toolInputDelta(itemId, delta)]
+    }
+    return [providerChunk.toolOutputAvailable({
+      toolCallId: itemId,
+      output: buildKimiToolOutput(tracked.name ?? 'unknown', tracked.input ?? tracked.inputText, delta),
+      preliminary: true,
+    })]
+  }
 
-    const id = this.nextBlockId('kimi-thinking', turnId, this.thinkingBlockCounts)
-    this.thinkingBlocks.set(turnId, id)
-    return [providerChunk.reasoningStart(id), providerChunk.reasoningDelta(id, delta)]
+  private mapItemUpdated(itemId: string, set: Record<string, unknown>): UIMessageChunk[] {
+    const tracked = this.items.get(itemId)
+    if (!tracked) {
+      return []
+    }
+    const chunks: UIMessageChunk[] = []
+    if (tracked.type === 'tool_call') {
+      if (typeof set.output === 'string' && !tracked.outputEmitted && tracked.completed === false && set.status !== 'ended') {
+        chunks.push(providerChunk.toolOutputAvailable({
+          toolCallId: itemId,
+          output: buildKimiToolOutput(tracked.name ?? 'unknown', tracked.input ?? tracked.inputText, set.output),
+          preliminary: true,
+        }))
+      }
+      if (set.status === 'ended' && !tracked.completed) {
+        chunks.push(...this.completeToolCall(
+          itemId,
+          set.outcome === 'failed' || typeof set.error === 'string',
+          typeof set.error === 'string' ? set.error : null,
+          typeof set.output === 'string' ? set.output : undefined,
+          tracked.input ?? tracked.inputText,
+        ))
+      }
+      return chunks
+    }
+    if (set.status === 'ended') {
+      chunks.push(...this.closeItemBlock(itemId))
+    }
+    return chunks
+  }
+
+  private removeItem(itemId: string): UIMessageChunk[] {
+    const chunks = this.closeItemBlock(itemId)
+    this.items.delete(itemId)
+    this.itemTurns.delete(itemId)
+    return chunks
+  }
+
+  private finishTurnFromTurn(turn: {
+    turn_id: string
+    outcome?: 'completed' | 'interrupted' | 'failed'
+    end_reason?: 'user_cancelled' | 'aborted' | 'max_steps' | 'error' | 'filtered' | 'blocked'
+    duration_ms?: number
+    error?: { code: string, message: string, retryable?: boolean }
+  }): UIMessageChunk[] {
+    const reason = turn.outcome === 'completed'
+      ? 'completed'
+      : turn.end_reason === 'user_cancelled' || turn.end_reason === 'aborted'
+        ? 'cancelled'
+        : turn.end_reason === 'blocked'
+          ? 'blocked'
+          : 'failed'
+    return this.finishTurn({
+      turnId: turn.turn_id,
+      reason,
+      interruptReason: turn.end_reason,
+      durationMs: turn.duration_ms,
+      error: turn.error ? { code: turn.error.code, message: turn.error.message, retryable: turn.error.retryable ?? false } : undefined,
+    })
   }
 
   private finishTurn(input: {
-    turnId?: number
+    turnId?: string
     reason: 'completed' | 'cancelled' | 'failed' | 'blocked'
     interruptReason?: 'user_cancelled' | 'aborted' | 'max_steps' | 'error' | 'filtered' | 'blocked'
     durationMs?: number
@@ -164,7 +206,7 @@ export class KimiEventToChunkMapper {
       : 'stop'
 
     return [
-      ...this.closeActiveBlocks(),
+      ...this.closeAllBlocks(),
       {
         type: 'data-runtime-event',
         data: {
@@ -180,92 +222,115 @@ export class KimiEventToChunkMapper {
     ]
   }
 
-  private closeActiveBlocks(turnId?: number): UIMessageChunk[] {
-    const chunks: UIMessageChunk[] = []
-    for (const [id, textBlockId] of this.textBlocks) {
-      if (turnId !== undefined && id !== turnId) {
-        continue
-      }
-      this.textBlocks.delete(id)
-      chunks.push(providerChunk.textEnd(textBlockId))
+  private emptyTracked(type: KimiTurnItem['type']): TrackedItem {
+    return { type, completed: false, errored: false, emittedText: '', outputEmitted: false }
+  }
+
+  private trackItem(itemId: string, type: KimiTurnItem['type'], turnId: string): TrackedItem {
+    let tracked = this.items.get(itemId)
+    if (!tracked) {
+      tracked = this.emptyTracked(type)
+      this.items.set(itemId, tracked)
     }
-    for (const [id, thinkingBlockId] of this.thinkingBlocks) {
-      if (turnId !== undefined && id !== turnId) {
-        continue
+    if (!this.itemTurns.has(itemId)) {
+      this.itemTurns.set(itemId, turnId)
+    }
+    return tracked
+  }
+
+  private trackToolItem(itemId: string, name: string, input: unknown, turnId: string): TrackedItem {
+    const tracked = this.trackItem(itemId, 'tool_call', turnId)
+    tracked.name = name
+    if (input !== undefined) {
+      if (typeof input === 'string') {
+        tracked.inputText = input
       }
-      this.thinkingBlocks.delete(id)
-      chunks.push(providerChunk.reasoningEnd(thinkingBlockId))
+      else {
+        tracked.input = input
+      }
+    }
+    return tracked
+  }
+
+  private emitTextDelta(itemId: string, type: KimiTurnItem['type'], delta: string, turnId: string): UIMessageChunk[] {
+    if (!delta) {
+      return []
+    }
+    const tracked = this.items.get(itemId)
+    if (!tracked) {
+      return []
+    }
+    tracked.emittedText += delta
+    if (type === 'reasoning') {
+      if (tracked.textBlockId) {
+        return [providerChunk.reasoningDelta(tracked.textBlockId, delta)]
+      }
+      this.thinkingBlockCount += 1
+      const id = `kimi-thinking-${turnId}-${this.thinkingBlockCount}`
+      tracked.textBlockId = id
+      return [providerChunk.reasoningStart(id), providerChunk.reasoningDelta(id, delta)]
+    }
+    if (tracked.textBlockId) {
+      return [providerChunk.textDelta(tracked.textBlockId, delta)]
+    }
+    this.textBlockCount += 1
+    const id = `kimi-text-${turnId}-${this.textBlockCount}`
+    tracked.textBlockId = id
+    return [providerChunk.textStart(id), providerChunk.textDelta(id, delta)]
+  }
+
+  private openToolCall(itemId: string, name: string, input: unknown, tracked: TrackedItem, _turnId: string): UIMessageChunk[] {
+    if (tracked.completed || tracked.outputEmitted) {
+      return []
+    }
+    if (this.items.has(`${itemId}:opened`)) {
+      return []
+    }
+    this.items.set(`${itemId}:opened`, this.emptyTracked('tool_call'))
+    return [
+      providerChunk.toolInputStart(itemId, name),
+      providerChunk.toolInputAvailable({
+        toolCallId: itemId,
+        toolName: name,
+        input: buildKimiToolInput(name, input),
+      }),
+    ]
+  }
+
+  private completeToolCall(itemId: string, errored: boolean, error: string | null, output: unknown, input: unknown): UIMessageChunk[] {
+    const tracked = this.items.get(itemId)
+    if (!tracked || tracked.completed) {
+      return []
+    }
+    tracked.completed = true
+    tracked.errored = errored
+    if (errored) {
+      return [providerChunk.toolOutputError(itemId, error ?? 'Kimi tool call failed.')]
+    }
+    tracked.outputEmitted = true
+    return [providerChunk.toolOutputAvailable({
+      toolCallId: itemId,
+      output: buildKimiToolOutput(tracked.name ?? 'unknown', input ?? tracked.input ?? tracked.inputText, output),
+    })]
+  }
+
+  private closeItemBlock(itemId: string): UIMessageChunk[] {
+    const tracked = this.items.get(itemId)
+    if (!tracked?.textBlockId) {
+      return []
+    }
+    const blockId = tracked.textBlockId
+    tracked.textBlockId = undefined
+    return tracked.type === 'reasoning'
+      ? [providerChunk.reasoningEnd(blockId)]
+      : [providerChunk.textEnd(blockId)]
+  }
+
+  private closeAllBlocks(): UIMessageChunk[] {
+    const chunks: UIMessageChunk[] = []
+    for (const itemId of this.items.keys()) {
+      chunks.push(...this.closeItemBlock(itemId))
     }
     return chunks
   }
-
-  private nextBlockId(prefix: string, turnId: number, counts: Map<number, number>): string {
-    const count = counts.get(turnId) ?? 0
-    counts.set(turnId, count + 1)
-    return count === 0 ? `${prefix}-${turnId}` : `${prefix}-${turnId}-${count}`
-  }
-
-  private reconcileText(turnId: number, expected: string): UIMessageChunk[] {
-    const emitted = this.emittedTextByTurn.get(turnId) ?? ''
-    return expected.length > emitted.length && expected.startsWith(emitted)
-      ? this.mapText(turnId, expected.slice(emitted.length))
-      : []
-  }
-
-  private reconcileThinking(turnId: number, expected: string): UIMessageChunk[] {
-    const emitted = this.emittedThinkingByTurn.get(turnId) ?? ''
-    return expected.length > emitted.length && expected.startsWith(emitted)
-      ? this.mapThinking(turnId, expected.slice(emitted.length))
-      : []
-  }
-
-  private reconcileTool(
-    turnId: number,
-    frame: Extract<KimiTranscriptTurn['steps'][number]['frames'][number], { kind: 'tool' }>,
-  ): UIMessageChunk[] {
-    const chunks: UIMessageChunk[] = []
-    if (!this.toolNames.has(frame.toolCallId)) {
-      chunks.push(...this.closeActiveBlocks(turnId))
-      this.toolNames.set(frame.toolCallId, frame.name)
-      this.toolArgs.set(frame.toolCallId, frame.input ?? frame.inputText)
-      chunks.push(
-        providerChunk.toolInputStart(frame.toolCallId, frame.name),
-        providerChunk.toolInputAvailable({
-          toolCallId: frame.toolCallId,
-          toolName: frame.name,
-          input: buildKimiToolInput(frame.name, frame.input ?? frame.inputText),
-        }),
-      )
-    }
-    if (frame.state === 'running' || this.completedToolCalls.has(frame.toolCallId)) {
-      return chunks
-    }
-    this.completedToolCalls.add(frame.toolCallId)
-    if (frame.state === 'error') {
-      chunks.push(providerChunk.toolOutputError(
-        frame.toolCallId,
-        frame.error ?? 'Kimi tool call failed.',
-      ))
-      return chunks
-    }
-    chunks.push(providerChunk.toolOutputAvailable({
-      toolCallId: frame.toolCallId,
-      output: buildKimiToolOutput(
-        frame.name,
-        frame.input ?? frame.inputText,
-        frame.output ?? frame.progress,
-      ),
-    }))
-    return chunks
-  }
-}
-
-function readKimiNoticeDetails(detail: unknown): string | null {
-  if (detail === undefined || detail === null) {
-    return null
-  }
-  if (typeof detail === 'string') {
-    return detail
-  }
-  return JSON.stringify(detail) ?? null
 }

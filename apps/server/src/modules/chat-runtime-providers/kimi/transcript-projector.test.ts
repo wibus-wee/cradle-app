@@ -1,16 +1,86 @@
 import { describe, expect, it } from 'vitest'
 
-import type { KimiTranscriptData } from './transcript-projector'
+import type { KimiTurnsData } from './transcript-projector'
 import {
-  findKimiPhaseTranscriptTurn,
-  projectKimiTranscriptCrewState,
-  projectKimiTranscriptProgressItems,
+  projectKimiTaskCrewState,
+  projectKimiTaskProgressItems,
   projectKimiTranscriptTurns,
 } from './transcript-projector'
+import type { KimiTask } from './websocket/client'
+
+function turnsData(): KimiTurnsData {
+  return {
+    has_more: true,
+    turns: [{
+      turn_id: 't7',
+      turn_number: 7,
+      ordinal: 7,
+      status: 'ended',
+      outcome: 'completed',
+      duration_ms: 2_000,
+      started_at: '2026-07-29T00:00:00.000Z',
+      ended_at: '2026-07-29T00:00:02.000Z',
+      steps: [],
+      items: [
+        {
+          type: 'user_message',
+          item_id: 'user-1',
+          status: 'ended',
+          created_at: '2026-07-29T00:00:00.000Z',
+          text: 'Inspect the SDK changes.',
+          attachments: [],
+          prompt_ids: ['prompt-1'],
+          placement: 'opener',
+          origin: { kind: 'user' },
+          skills: [],
+        },
+        {
+          type: 'reasoning',
+          item_id: 'think-1',
+          status: 'ended',
+          created_at: '2026-07-29T00:00:00.500Z',
+          started_at: '2026-07-29T00:00:00.500Z',
+          text: 'I should delegate this.',
+        },
+        {
+          type: 'tool_call',
+          item_id: 'tool-1',
+          status: 'ended',
+          outcome: 'completed',
+          created_at: '2026-07-29T00:00:01.000Z',
+          started_at: '2026-07-29T00:00:01.000Z',
+          name: 'Agent',
+          input: { prompt: 'audit' },
+          output: 'done',
+        },
+        {
+          type: 'assistant_message',
+          item_id: 'assistant-1',
+          status: 'ended',
+          created_at: '2026-07-29T00:00:01.500Z',
+          text: 'The audit is complete.',
+        },
+      ],
+    }],
+  } as unknown as KimiTurnsData
+}
+
+function shellTask(overrides: Partial<KimiTask> = {}): KimiTask {
+  return {
+    task_id: 'task-1',
+    kind: 'subagent',
+    status: 'running',
+    detached: false,
+    description: 'Audit provider changes',
+    child_agent_id: 'sub-1',
+    started_at: '2026-07-29T00:00:00.000Z',
+    ...overrides,
+  }
+}
 
 describe('kimi transcript projector', () => {
-  it('projects native turns, structured frames, and the paging cursor', () => {
-    const result = projectKimiTranscriptTurns(transcript())
+  it('projects native turns, items, and the paging cursor', () => {
+    const result = projectKimiTranscriptTurns(turnsData())
 
     expect(result.turns).toEqual([expect.objectContaining({
       id: 't7',
@@ -41,20 +111,15 @@ describe('kimi transcript projector', () => {
         ],
       },
     ])
-    expect(result.nextCursor).toBe('t7')
-    expect(findKimiPhaseTranscriptTurn(transcript())?.turnId).toBe('t7')
+    expect(result.nextCursor).toBe('7')
   })
 
-  it('projects subagent lifecycle, retry metadata, and task progress', () => {
-    const data = transcript()
-    const agentMetadata = new Map([
-      ['sub-1', {
-        model: 'kimi-k2.5-fast',
-        thinkingEffort: 'high',
-      }],
+  it('projects subagent tasks into crew state', () => {
+    const metadata = new Map([
+      ['sub-1', { model: 'kimi-k2.5-fast', thinking: 'high' }],
     ])
 
-    expect(projectKimiTranscriptCrewState(data, 'session-1', 123, agentMetadata)).toMatchObject({
+    expect(projectKimiTaskCrewState([shellTask()], 'session-1', 123, metadata)).toMatchObject({
       slotId: 'kimi:crew',
       activeCount: 1,
       calls: [{
@@ -63,18 +128,13 @@ describe('kimi transcript projector', () => {
         receiverThreadIds: ['sub-1'],
         model: 'kimi-k2.5-fast',
         reasoningEffort: 'high',
-        retry: {
-          agentId: 'sub-1',
-          attempt: 1,
-          maxRetries: 2,
-          retryDelayMs: 4_000,
-          errorStatus: 529,
-          errorCategory: 'overloaded',
-        },
       }],
-      agents: [expect.objectContaining({ threadId: 'sub-1', status: 'retrying' })],
+      agents: [expect.objectContaining({ threadId: 'sub-1', status: 'running' })],
     })
-    expect(projectKimiTranscriptProgressItems(data)).toEqual([{
+  })
+
+  it('projects task progress items', () => {
+    expect(projectKimiTaskProgressItems([shellTask()])).toEqual([{
       id: 'task-1',
       label: 'Audit provider changes',
       status: 'inProgress',
@@ -83,103 +143,15 @@ describe('kimi transcript projector', () => {
     }])
   })
 
-  it('uses the oldest projected turn as the backwards paging cursor', () => {
-    const data = transcript()
-    data.items.unshift({
-      kind: 'turn',
-      turnId: 't8',
-      ordinal: 2,
-      origin: { kind: 'user' },
-      prompt: 'Newer turn',
-      state: 'completed',
-      steps: [],
+  it('marks ended failed tasks as failed crew calls', () => {
+    const tasks = [shellTask({ status: 'ended', outcome: 'failed', error: 'boom', child_agent_id: 'sub-1' })]
+    expect(projectKimiTaskCrewState(tasks, 'session-1', 123)).toMatchObject({
+      failedCount: 1,
+      calls: [{ status: 'failed' }],
     })
+  })
 
-    expect(projectKimiTranscriptTurns(data).nextCursor).toBe('t7')
+  it('omits crew state when no subagent tasks exist', () => {
+    expect(projectKimiTaskCrewState([shellTask({ kind: 'shell', child_agent_id: undefined })], 'session-1', 123)).toBeNull()
   })
 })
-
-function transcript(): KimiTranscriptData {
-  return {
-    agent_id: 'main',
-    agents: [
-      { agentId: 'main', type: 'main' },
-      { agentId: 'sub-1', type: 'sub', parentAgentId: 'main', label: 'Explore' },
-    ],
-    attachments: [],
-    has_more: true,
-    interactions: [],
-    items: [{
-      kind: 'turn',
-      turnId: 't7',
-      ordinal: 1,
-      origin: { kind: 'user' },
-      prompt: 'Inspect the SDK changes.',
-      startedAt: '2026-07-29T00:00:00.000Z',
-      endedAt: '2026-07-29T00:00:02.000Z',
-      durationMs: 2_000,
-      state: 'completed',
-      steps: [{
-        kind: 'step',
-        stepId: 'step-1',
-        turnId: 't7',
-        ordinal: 1,
-        state: 'completed',
-        retry: {
-          delayMs: 4_000,
-          errorMessage: 'Provider overloaded',
-          errorName: 'overloaded',
-          failedAttempt: 1,
-          nextAttempt: 2,
-          maxAttempts: 3,
-          statusCode: 529,
-        },
-        frames: [
-          { kind: 'thinking', frameId: 'frame-thinking', text: 'I should delegate this.' },
-          {
-            kind: 'tool',
-            frameId: 'frame-tool',
-            toolCallId: 'tool-1',
-            taskId: 'task-1',
-            name: 'Agent',
-            state: 'done',
-            input: { prompt: 'Audit provider changes' },
-            output: { summary: 'Done' },
-            agentRefs: [{ agentId: 'sub-1', role: 'child' }],
-          },
-          {
-            kind: 'text',
-            frameId: 'frame-text',
-            role: 'assistant',
-            text: 'The audit is complete.',
-          },
-        ],
-      }],
-    }],
-    meta: {
-      activity: 'turn',
-      agent: {
-        model: 'kimi-k2.5',
-        phase: { kind: 'ended', at: 1_785_283_202, reason: 'completed', turnId: 7 },
-      },
-    },
-    pending_interactions: [],
-    prompts: [{
-      promptId: 'prompt-1',
-      createdAt: '2026-07-29T00:00:00.000Z',
-      status: 'completed',
-    }],
-    seq: 7,
-    tasks: [{
-      taskId: 'task-1',
-      agentId: 'sub-1',
-      kind: 'subagent',
-      detached: false,
-      description: 'Audit provider changes',
-      outputTail: 'Retrying',
-      state: 'running',
-      startedAt: '2026-07-29T00:00:00.000Z',
-    }],
-    todos: [],
-  }
-}

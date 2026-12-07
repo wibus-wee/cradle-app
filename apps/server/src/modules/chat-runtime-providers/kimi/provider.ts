@@ -49,46 +49,42 @@ import { KIMI_RUNTIME_CAPABILITIES, KIMI_RUNTIME_KIND, KIMI_RUNTIME_METADATA } f
 import { createKimiRuntimePresentation } from './presentation'
 import { projectKimiPrompt } from './prompt-content'
 import {
-  closeTerminal,
   getApiV1McpServers,
   getApiV1Models,
   getApiV1OauthUsage,
   getApiV1Sessions,
   getApiV1SessionsBySessionId,
-  getApiV1SessionsBySessionIdApprovals,
-  getApiV1SessionsBySessionIdGoal,
-  getApiV1SessionsBySessionIdQuestions,
-  getApiV1SessionsBySessionIdStatus,
-  getApiV1SessionsBySessionIdTasks,
-  getApiV1SessionsBySessionIdTerminals,
-  getApiV1SessionsBySessionIdTranscript,
+  getApiV1SessionsBySessionIdAgentsByAgentIdTurns,
+  getApiV1SessionsBySessionIdContextSummary,
+  listSessionInteractions,
   listSkills,
   postApiV1Config,
   postApiV1Sessions,
-  postApiV1SessionsBySessionIdApprovalsByApprovalId,
+  postApiV1SessionsBySessionIdInteractionsByInteractionId,
   postApiV1SessionsBySessionIdProfile,
-  postApiV1SessionsBySessionIdQuestionsByTail,
   promptAction,
-  runTaskAction,
   steerPrompts,
   submitPrompt,
 } from './protocol/rest/sdk.gen'
-import type { GetApiV1SessionsBySessionIdQuestionsResponses } from './protocol/rest/types.gen'
+import type {
+  GetSessionsInteractionsResponseOkItems,
+  GetSessionsResponseOkItems,
+} from './protocol/rest/types.gen'
 import { getKimiEventAgentId, KimiProviderThreadEventProjector } from './provider-thread-event-projector'
 import { projectKimiRuntimeSettings } from './runtime-settings'
 import { deleteKimiSessionStorage } from './session-storage'
-import type { KimiTranscriptAgentMetadata, KimiTranscriptData, KimiTranscriptTurn } from './transcript-projector'
 import {
-  findKimiPhaseTranscriptTurn,
-  projectKimiTranscriptCrewState,
-  projectKimiTranscriptProgressItems,
+  projectKimiTaskCrewState,
+  projectKimiTaskProgressItems,
   projectKimiTranscriptTurns,
 } from './transcript-projector'
 import { KimiUsageEventProjector } from './usage-event-projector'
 import { projectKimiOauthUsageSlotState } from './usage-slot-projector'
-import { isKimiSessionEvent, requiresKimiTranscriptHydration } from './websocket/client'
+import type { KimiGoalState, KimiTask, KimiWebSocketEvent } from './websocket/client'
 
 const KIMI_COMMAND = process.env.KIMI_COMMAND || 'kimi'
+
+type KimiInteractionItem = GetSessionsInteractionsResponseOkItems[number]
 
 export function createKimiProvider(ctx: ProviderContext): ChatRuntime {
   return new KimiProvider(ctx)
@@ -144,6 +140,7 @@ class KimiProvider implements ChatRuntime {
         client: lease.resource.http.client,
         body: {
           metadata: { cwd: input.workspacePath, cradle_chat_session_id: input.chatSessionId },
+          environment_cwd: input.workspacePath,
           agent_config: model
             ? { model }
             : undefined,
@@ -160,7 +157,7 @@ class KimiProvider implements ChatRuntime {
         providerSessionId: created.id,
         providerRuntimeLease: lease,
         providerStateSnapshot: JSON.stringify({
-          models: { currentModelId: input.modelId ?? created.agent_config.model },
+          models: { currentModelId: input.modelId ?? providerConfig.defaultModel },
           kimi: { providerTargetId: profile.providerTargetId, workspacePath: input.workspacePath },
         }),
       }
@@ -224,25 +221,25 @@ class KimiProvider implements ChatRuntime {
     const profile = requireRuntimeProviderTargetProfile(input.profile, this.runtimeKind)
     const lease = await this.acquire(profile)
     try {
-      const status = await lease.resource.http.request(getApiV1SessionsBySessionIdStatus({
+      const summary = await lease.resource.http.request(getApiV1SessionsBySessionIdContextSummary({
         client: lease.resource.http.client,
         path: { session_id: providerSessionId },
       }))
-      if (!status || !('context_tokens' in status)) { return null }
-      const maxTokens = status.max_context_tokens ?? null
+      if (!summary || !('tokens' in summary)) { return null }
+      const maxTokens = summary.tokens.max ?? null
       return {
         runtimeKind: this.runtimeKind,
         providerSessionId,
-        source: 'kimi.session.status',
-        model: status.model ?? null,
-        totalTokens: status.context_tokens,
+        source: 'kimi.session.context-summary',
+        model: summary.model ?? null,
+        totalTokens: summary.tokens.used,
         maxTokens,
         rawMaxTokens: maxTokens,
-        percentage: maxTokens ? (status.context_usage ?? null) : null,
-        sections: [],
+        percentage: maxTokens ? summary.tokens.used / maxTokens * 100 : null,
+        sections: summary.groups.map(group => ({ kind: group.role, label: group.role, tokenCount: group.tokens, color: null, isDeferred: false, items: [] })),
         messageBreakdown: null,
         apiUsage: null,
-        raw: status,
+        raw: summary,
         updatedAt: Date.now(),
       }
     }
@@ -255,29 +252,16 @@ class KimiProvider implements ChatRuntime {
     const profile = requireRuntimeProviderTargetProfile(input.profile, this.runtimeKind)
     const lease = await this.acquire(profile)
     try {
-      const [status, goal, approvals, questions, tasks, terminals, mcp, skills, transcript, oauthUsage] = await Promise.all([
-        lease.resource.http.request(getApiV1SessionsBySessionIdStatus({ client: lease.resource.http.client, path: { session_id: providerSessionId } })),
-        lease.resource.http.request(getApiV1SessionsBySessionIdGoal({ client: lease.resource.http.client, path: { session_id: providerSessionId } })),
-        lease.resource.http.request(getApiV1SessionsBySessionIdApprovals({ client: lease.resource.http.client, path: { session_id: providerSessionId }, query: { status: 'pending' } })),
-        lease.resource.http.request(getApiV1SessionsBySessionIdQuestions({ client: lease.resource.http.client, path: { session_id: providerSessionId }, query: { status: 'pending' } })),
-        lease.resource.http.request(getApiV1SessionsBySessionIdTasks({ client: lease.resource.http.client, path: { session_id: providerSessionId } })),
-        lease.resource.http.request(getApiV1SessionsBySessionIdTerminals({ client: lease.resource.http.client, path: { session_id: providerSessionId } })),
-        lease.resource.http.request(getApiV1McpServers({ client: lease.resource.http.client })),
-        lease.resource.http.request(listSkills({ client: lease.resource.http.client, path: { session_id: providerSessionId } })),
-        lease.resource.http.request(getApiV1SessionsBySessionIdTranscript({
-          client: lease.resource.http.client,
-          path: { session_id: providerSessionId },
-          query: { agent_id: 'main', page_size: 50 },
-        })),
+      const [session, native, interactions, mcp, skills, oauthUsage] = await Promise.all([
+        lease.resource.http.request(getApiV1SessionsBySessionId({ client: lease.resource.http.client, path: { session_id: providerSessionId } })).catch(() => null),
+        this.readInitialSessionState(lease, providerSessionId).catch(() => null),
+        lease.resource.http.request(listSessionInteractions({ client: lease.resource.http.client, path: { session_id: providerSessionId } })).catch(() => null),
+        lease.resource.http.request(getApiV1McpServers({ client: lease.resource.http.client })).catch(() => null),
+        lease.resource.http.request(listSkills({ client: lease.resource.http.client, path: { session_id: providerSessionId } })).catch(() => null),
         lease.resource.http.request(getApiV1OauthUsage({ client: lease.resource.http.client })).catch(() => null),
       ])
       const updatedAt = Date.now()
       const states: RuntimeUiSlotState[] = []
-      const subagentMetadata = await readKimiSubagentMetadata({
-        client: lease.resource.http,
-        providerSessionId,
-        transcript,
-      })
       const usageState = projectKimiOauthUsageSlotState({
         threadId: providerSessionId,
         data: oauthUsage,
@@ -286,140 +270,146 @@ class KimiProvider implements ChatRuntime {
       if (usageState) {
         states.push(usageState)
       }
-      if (status && 'busy' in status) {
-        states.push({ kind: 'status', slotId: 'kimi:status', threadId: providerSessionId, status: status.busy ? 'active' : 'idle', activeFlags: [], updatedAt })
-        states.push({ kind: 'model', slotId: 'kimi:model', threadId: providerSessionId, modelId: status.model ?? null, modelLabel: status.model ?? null, modelProvider: null, serviceTier: null, serviceTiers: [], supportsImages: null, supportsWebSearch: null, supportsNamespaceTools: null, updatedAt })
-        states.push({ kind: 'config', slotId: 'kimi:config', threadId: providerSessionId, modelId: status.model ?? null, approvalPolicy: status.permission, sandboxMode: null, allowedApprovalPolicyCount: null, allowedSandboxModeCount: null, featureRequirementCount: null, webSearchModeCount: null, updatedAt })
-        if (status.plan_mode) {
+      if (session && 'activity' in session) {
+        const busy = session.activity !== 'idle'
+        states.push({ kind: 'status', slotId: 'kimi:status', threadId: providerSessionId, status: busy ? 'active' : 'idle', activeFlags: [], updatedAt })
+      }
+      if (native) {
+        states.push({ kind: 'model', slotId: 'kimi:model', threadId: providerSessionId, modelId: native?.agentModel ?? null, modelLabel: native?.agentModel ?? null, modelProvider: null, serviceTier: null, serviceTiers: [], supportsImages: null, supportsWebSearch: null, supportsNamespaceTools: null, updatedAt })
+        states.push({ kind: 'config', slotId: 'kimi:config', threadId: providerSessionId, modelId: native?.agentModel ?? null, approvalPolicy: native?.permissionMode ?? null, sandboxMode: null, allowedApprovalPolicyCount: null, allowedSandboxModeCount: null, featureRequirementCount: null, webSearchModeCount: null, updatedAt })
+        if (native?.planMode) {
           states.push({
             kind: 'plan',
-slotId: 'kimi:plan',
-threadId: providerSessionId,
-turnId: null,
+            slotId: 'kimi:plan',
+            threadId: providerSessionId,
+            turnId: null,
             explanation: null,
-content: 'Kimi plan mode is active.',
-steps: [],
-currentStep: null,
+            content: 'Kimi plan mode is active.',
+            steps: [],
+            currentStep: null,
             pendingCount: 0,
-inProgressCount: 0,
-completedCount: 0,
-updatedAt,
+            inProgressCount: 0,
+            completedCount: 0,
+            updatedAt,
           })
         }
       }
-      if (goal && 'goalId' in goal) {
-        states.push({ kind: 'goal', slotId: 'kimi:goal', threadId: providerSessionId, objective: goal.objective, status: goal.status === 'complete' ? 'complete' : goal.status, tokenBudget: goal.budget.tokenBudget, tokensUsed: goal.tokensUsed, timeUsedSeconds: Math.floor(goal.wallClockMs / 1000), createdAt: updatedAt, updatedAt })
+      if (native?.goal) {
+        states.push({
+          kind: 'goal',
+          slotId: 'kimi:goal',
+          threadId: providerSessionId,
+          objective: native.goal.objective,
+          status: native.goal.status,
+          tokenBudget: null,
+          tokensUsed: native.goal.tokens_used,
+          timeUsedSeconds: Math.floor(native.goal.wall_clock_ms / 1000),
+          createdAt: updatedAt,
+          updatedAt,
+        })
       }
+      const pendingInteractions = (interactions?.items ?? []).filter(item => !('outcome' in item && item.outcome))
+      const pendingApprovals = pendingInteractions.filter((item): item is Extract<KimiInteractionItem, { kind: 'approval' }> => item.kind === 'approval')
+      const pendingQuestions = pendingInteractions.filter((item): item is Extract<KimiInteractionItem, { kind: 'question' }> => item.kind === 'question')
       states.push({
         kind: 'approvals',
-slotId: 'kimi:approvals',
-threadId: providerSessionId,
-turnId: null,
-        pendingCount: approvals.items.length,
-approvedCount: 0,
-deniedCount: 0,
-        recentItems: approvals.items.map(approval => ({ id: approval.approval_id, targetItemId: approval.tool_call_id, status: 'pending', label: approval.action, riskLevel: null, rationale: approval.tool_name, startedAt: null, completedAt: null })),
+        slotId: 'kimi:approvals',
+        threadId: providerSessionId,
+        turnId: null,
+        pendingCount: pendingApprovals.length,
+        approvedCount: 0,
+        deniedCount: 0,
+        recentItems: pendingApprovals.map(approval => ({ id: approval.interaction_id, targetItemId: approval.tool_call_id ?? null, status: 'pending', label: approval.request.action, riskLevel: null, rationale: approval.request.tool_name, startedAt: null, completedAt: null })),
         updatedAt,
       })
-      for (const question of questions.items) {
+      for (const question of pendingQuestions) {
         states.push({
           kind: 'userInput',
-slotId: 'kimi:questions',
-threadId: providerSessionId,
-          runId: `kimi:${question.question_id}`,
-requestId: question.question_id,
+          slotId: 'kimi:questions',
+          threadId: providerSessionId,
+          runId: `kimi:${question.interaction_id}`,
+          requestId: question.interaction_id,
           providerMethod: 'session.question.resolve',
-toolCallId: question.tool_call_id ?? question.question_id,
-          questionCount: question.questions.length,
-          questions: question.questions.map(item => ({
+          toolCallId: question.tool_call_id ?? question.interaction_id,
+          questionCount: question.request.questions.length,
+          questions: question.request.questions.map(item => ({
             id: item.id,
-header: item.header ?? '',
-question: item.question,
+            header: item.header ?? '',
+            question: item.question,
             isOther: item.allow_other ?? false,
-isSecret: false,
-multiSelect: item.multi_select ?? false,
+            isSecret: false,
+            multiSelect: item.multi_select ?? false,
             options: item.options.map(option => ({ label: option.label, description: option.description ?? '' })),
           })),
           createdAt: updatedAt,
-updatedAt,
+          updatedAt,
         })
       }
-      const taskItemsById = new Map<string, RuntimeProgressItem>(tasks.items.map(task => [task.id, {
-        id: task.id,
-label: task.description,
-        status: task.status === 'running' ? 'inProgress' : task.status === 'completed' ? 'completed' : 'pending',
-        sourceStatus: task.status,
-        action: task.status === 'running' ? { id: 'cancel', label: 'Cancel task' } : null,
-      }]))
-      for (const task of projectKimiTranscriptProgressItems(transcript)) {
-        taskItemsById.set(task.id ?? `${task.sourceStatus}:${task.label}`, task)
-      }
-      const taskItems = [...taskItemsById.values()]
+      const tasks = native?.tasks ?? []
+      const taskItems: RuntimeProgressItem[] = projectKimiTaskProgressItems(tasks)
       states.push({
         kind: 'progress',
-slotId: 'kimi:tasks',
-threadId: providerSessionId,
-turnId: null,
-source: 'kimi.tasks',
-items: taskItems,
+        slotId: 'kimi:tasks',
+        threadId: providerSessionId,
+        turnId: null,
+        source: 'kimi.tasks',
+        items: taskItems,
         currentItem: taskItems.find(item => item.status === 'inProgress')?.label ?? null,
         pendingCount: taskItems.filter(item => item.status === 'pending').length,
         inProgressCount: taskItems.filter(item => item.status === 'inProgress').length,
         completedCount: taskItems.filter(item => item.status === 'completed').length,
         updatedAt,
       })
+      const shellTasks = tasks.filter(task => task.kind === 'shell')
       states.push({
         kind: 'terminal',
-slotId: 'kimi:terminal',
-threadId: providerSessionId,
-turnId: null,
-        activeCount: terminals.items.filter(terminal => terminal.status === 'running').length,
-        completedCount: terminals.items.filter(terminal => terminal.status === 'exited').length,
-        failedCount: terminals.items.filter(terminal => terminal.exit_code !== null && terminal.exit_code !== undefined && terminal.exit_code !== 0).length,
-        lastCommand: terminals.items.at(-1)?.shell ?? null,
-lastOutputPreview: null,
-        backgroundTerminals: terminals.items.filter(terminal => terminal.status === 'running').map(terminal => ({ itemId: terminal.id, processId: terminal.id, command: terminal.shell, cwd: terminal.cwd, osPid: null, cpuPercent: null, rssKb: null })),
-updatedAt,
-      })
-      const crewState = projectKimiTranscriptCrewState(
-        transcript,
-        providerSessionId,
+        slotId: 'kimi:terminal',
+        threadId: providerSessionId,
+        turnId: null,
+        activeCount: shellTasks.filter(task => task.status === 'running').length,
+        completedCount: shellTasks.filter(task => task.status === 'ended' && task.outcome === 'completed').length,
+        failedCount: shellTasks.filter(task => task.status === 'ended' && task.outcome !== 'completed').length,
+        lastCommand: shellTasks.at(-1)?.command ?? null,
+        lastOutputPreview: null,
+        backgroundTerminals: shellTasks.filter(task => task.status === 'running').map(task => ({ itemId: task.task_id, processId: task.task_id, command: task.command ?? '', cwd: '', osPid: null, cpuPercent: null, rssKb: null })),
         updatedAt,
-        subagentMetadata,
-      )
+      })
+      const crewState = projectKimiTaskCrewState(tasks, providerSessionId, updatedAt)
       if (crewState) {
         states.push(crewState)
       }
-      const mcpServers: RuntimeMcpServerSummary[] = mcp.servers.map(server => ({
+      const mcpServers: RuntimeMcpServerSummary[] = (Array.isArray(mcp) ? mcp : []).map(server => ({
         name: server.name,
-        status: server.status === 'connected' ? 'ready' : server.status === 'connecting' ? 'starting' : server.status === 'error' ? 'failed' : 'cancelled',
+        status: 'unknown' as const,
         authStatus: 'unknown' as const,
-toolCount: server.tool_count,
-resourceCount: 0,
-error: server.last_error ?? null,
+        toolCount: 0,
+        resourceCount: 0,
+        error: null,
       }))
       states.push({
         kind: 'mcp',
-slotId: 'kimi:mcp',
-threadId: providerSessionId,
-serverCount: mcpServers.length,
-        readyCount: mcpServers.filter(server => server.status === 'ready').length,
-        failedCount: mcpServers.filter(server => server.status === 'failed').length,
+        slotId: 'kimi:mcp',
+        threadId: providerSessionId,
+        serverCount: mcpServers.length,
+        readyCount: 0,
+        failedCount: 0,
         needsLoginCount: 0,
-recentProgress: null,
-servers: mcpServers,
-updatedAt,
+        recentProgress: null,
+        servers: mcpServers,
+        updatedAt,
       })
-      states.push({
-        kind: 'skills',
-slotId: 'kimi:skills',
-threadId: providerSessionId,
-enabledCount: skills.skills.length,
-        disabledCount: 0,
-errorCount: 0,
-roots: [...new Set(skills.skills.map(skill => skill.path))],
-updatedAt,
-      })
+      if (skills && 'skills' in skills) {
+        states.push({
+          kind: 'skills',
+          slotId: 'kimi:skills',
+          threadId: providerSessionId,
+          enabledCount: skills.skills.length,
+          disabledCount: 0,
+          errorCount: 0,
+          roots: [...new Set(skills.skills.map(skill => skill.path))],
+          updatedAt,
+        })
+      }
       return states
     }
     finally { lease.release() }
@@ -432,7 +422,7 @@ updatedAt,
     const lease = await this.acquire(profile)
     const mapper = new KimiEventToChunkMapper()
     const providerThreadProjector = new KimiProviderThreadEventProjector()
-    const queue: KimiStreamItem[] = []
+    const queue: Array<{ event: KimiWebSocketEvent }> = []
     const bridgedApprovalIds = new Set<string>()
     const bridgedQuestionIds = new Set<string>()
     let resolveNext: (() => void) | null = null
@@ -443,7 +433,6 @@ updatedAt,
     })
     try {
       const snapshot = readProviderStateSnapshot(input.runtimeSession.providerStateSnapshot)
-      const providerConfig = projectKimiProviderConfig(profile)
       const usageProjector = new KimiUsageEventProjector(
         sessionId,
         input.modelId ?? snapshot.models.currentModelId,
@@ -453,60 +442,37 @@ updatedAt,
       const prompt = await lease.resource.http.request(submitPrompt({
         client: lease.resource.http.client,
         path: { session_id: sessionId },
-        body: {
-          ...promptProjection,
-          model: resolveKimiModelReference(providerConfig, input.modelId ?? snapshot.models.currentModelId),
-        },
+        body: promptProjection,
       }))
       if (!prompt || !('prompt_id' in prompt)) { throw new ProviderRuntimeError(ProviderErrors.requestFailed(this.runtimeKind, 'prompt.submit', 'Kimi did not accept the prompt.')) }
+      let activeTurnId: string | null = null
       for (;;) {
         while (queue.length === 0) { await new Promise<void>((resolve) => { resolveNext = resolve }) }
         const item = queue.shift()!
-        if ('error' in item.event) {
+        if (item.event.type === 'disconnected') {
           throw new ProviderRuntimeError(ProviderErrors.requestFailed(this.runtimeKind, 'websocket.reconnect', item.event.error))
         }
-        if (requiresKimiTranscriptHydration(item.event, prompt.prompt_id)) {
-          const recovered = await this.hydrateAfterResync({
+        if (item.event.type === 'subscription.ready') {
+          await this.resolvePendingInteractions({
             lease,
             sessionId,
-            promptId: prompt.prompt_id,
             input,
+            profile,
             handledApprovalIds: bridgedApprovalIds,
             handledQuestionIds: bridgedQuestionIds,
           })
-          if (recovered.turn) {
-            for (const chunk of mapper.reconcileTranscriptTurn(recovered.turn)) {
-              yield chunk
-            }
-          }
-          if (recovered.reason) {
-            for (const chunk of mapper.finishFromRecovery(recovered.reason)) {
-              yield chunk
-            }
-            return
-          }
           continue
         }
-        if (item.event.type === 'transcript.ops' || item.event.type === 'transcript.reset') {
+        if (item.event.type === 'interaction') {
+          await this.resolvePendingInteractions({
+            lease,
+            sessionId,
+            input,
+            profile,
+            handledApprovalIds: bridgedApprovalIds,
+            handledQuestionIds: bridgedQuestionIds,
+          })
           continue
-        }
-        if (!isKimiSessionEvent(item.event)) {
-          continue
-        }
-        if (item.event.payload.type === 'mcp.server.status') {
-          for (const chunk of mapper.map(item.event)) {
-            yield chunk
-          }
-          continue
-        }
-        if (item.event.payload.type === 'agent.status.updated' && item.event.payload.phase?.kind === 'awaiting_approval') {
-          await this.resolvePendingApprovals({ lease, sessionId, runId: input.runId, profile, handledIds: bridgedApprovalIds })
-        }
-        if (
-          (item.event.payload.type === 'agent.status.updated' && item.event.payload.phase?.kind === 'awaiting_question')
-          || (item.event.payload.type === 'event.session.status_changed' && item.event.payload.status === 'awaiting_question')
-        ) {
-          await this.resolvePendingQuestions({ lease, sessionId, input, handledIds: bridgedQuestionIds })
         }
         const eventAgentId = getKimiEventAgentId(item.event)
         if (eventAgentId && eventAgentId !== 'main') {
@@ -521,13 +487,25 @@ updatedAt,
           }
           continue
         }
+        if (item.event.type === 'item'
+          && item.event.item.type === 'user_message'
+          && item.event.item.prompt_ids.includes(prompt.prompt_id)) {
+          activeTurnId = item.event.turn_id
+        }
+        if (activeTurnId && 'turn_id' in item.event && typeof item.event.turn_id === 'string' && item.event.turn_id !== activeTurnId) {
+          continue
+        }
         const usageEvent = usageProjector.project(item.event)
         if (usageEvent) {
           await input.onUsageEvent?.(usageEvent)
         }
         const chunks = mapper.map(item.event)
         for (const chunk of chunks) { yield chunk }
-        if (item.event.payload.type === 'turn.ended') { return }
+        if (item.event.type === 'turn' && item.event.turn.status === 'ended') {
+          if (!activeTurnId || item.event.turn.turn_id === activeTurnId) {
+            return
+          }
+        }
       }
     }
     finally {
@@ -559,16 +537,12 @@ updatedAt,
     if (!sessionId) { return { runtimeKind: this.runtimeKind, providerSessionId: null, terminals: [], nextCursor: null } }
     const lease = await this.acquire(profile)
     try {
-      const result = await lease.resource.http.request(getApiV1SessionsBySessionIdTerminals({
-        client: lease.resource.http.client,
-path: { session_id: sessionId },
-      }))
+      const native = await this.readInitialSessionState(lease, sessionId).catch(() => null)
+      const shellTasks = (native?.tasks ?? []).filter(task => task.kind === 'shell' && task.status === 'running')
       return {
         runtimeKind: this.runtimeKind,
         providerSessionId: sessionId,
-        terminals: result.items
-          .filter(terminal => terminal.status === 'running')
-          .map(terminal => ({ itemId: terminal.id, processId: terminal.id, command: terminal.shell, cwd: terminal.cwd, osPid: null, cpuPercent: null, rssKb: null })),
+        terminals: shellTasks.map(task => ({ itemId: task.task_id, processId: task.task_id, command: task.command ?? '', cwd: '', osPid: null, cpuPercent: null, rssKb: null })),
         nextCursor: null,
       }
     }
@@ -585,15 +559,17 @@ path: { session_id: sessionId },
           before_id: input.cursor ?? undefined,
           page_size: input.limit ?? 50,
           busy: false,
+          has_prompt: true,
           include_archive: input.archived ?? false,
           exclude_empty: false,
           archived_only: input.archived ?? false,
         },
       }))
+      const flatItems = readFlatKimiSessions(sessions)
       const search = input.searchTerm?.trim().toLocaleLowerCase()
       const items = search
-        ? sessions.items.filter(session => `${session.title}\n${session.last_prompt ?? ''}`.toLocaleLowerCase().includes(search))
-        : sessions.items
+        ? flatItems.filter(session => `${session.title}\n${session.last_prompt ?? ''}`.toLocaleLowerCase().includes(search))
+        : flatItems
       return {
         runtimeKind: this.runtimeKind,
         providerSessionId: input.runtimeSession.providerSessionId,
@@ -622,12 +598,11 @@ path: { session_id: sessionId },
     const profile = requireRuntimeProviderTargetProfile(input.profile, this.runtimeKind)
     const lease = await this.acquire(profile)
     try {
-      const result = await lease.resource.http.request(getApiV1SessionsBySessionIdTranscript({
+      const result = await lease.resource.http.request(getApiV1SessionsBySessionIdAgentsByAgentIdTurns({
         client: lease.resource.http.client,
-        path: { session_id: input.threadId },
+        path: { session_id: input.threadId, agent_id: 'main' },
         query: {
-          agent_id: 'main',
-          before_turn: input.cursor ?? undefined,
+          before_ordinal: input.cursor ? Number(input.cursor) : undefined,
           page_size: input.limit ?? 100,
         },
       }))
@@ -651,11 +626,8 @@ path: { session_id: sessionId },
     if (!sessionId) { return { runtimeKind: this.runtimeKind, providerSessionId: null, processId: input.processId, terminated: false } }
     const lease = await this.acquire(profile)
     try {
-      const result = await lease.resource.http.request(closeTerminal({
-        client: lease.resource.http.client,
-        path: { session_id: sessionId, tail: input.processId },
-      }))
-      return { runtimeKind: this.runtimeKind, providerSessionId: sessionId, processId: input.processId, terminated: result.closed }
+      const stopped = await this.stopTask(lease, sessionId, input.processId)
+      return { runtimeKind: this.runtimeKind, providerSessionId: sessionId, processId: input.processId, terminated: stopped }
     }
     finally { lease.release() }
   }
@@ -666,17 +638,17 @@ path: { session_id: sessionId },
     if (!sessionId) { throw new ProviderRuntimeError(ProviderErrors.sessionNotFound(this.runtimeKind, input.runtimeSession.chatSessionId)) }
     const lease = await this.acquire(profile)
     try {
-      const pending = await lease.resource.http.request(getApiV1SessionsBySessionIdQuestions({
+      const pending = await lease.resource.http.request(listSessionInteractions({
         client: lease.resource.http.client,
         path: { session_id: sessionId },
-        query: { status: 'pending' },
       }))
-      const question = pending.items.find(item => item.question_id === input.requestId)
+      const question = pending.items.find((item): item is Extract<KimiInteractionItem, { kind: 'question' }> =>
+        item.kind === 'question' && item.interaction_id === input.requestId)
       if (!question) { return null }
-      await lease.resource.http.request(postApiV1SessionsBySessionIdQuestionsByTail({
+      await lease.resource.http.request(postApiV1SessionsBySessionIdInteractionsByInteractionId({
         client: lease.resource.http.client,
-        path: { session_id: sessionId, tail: input.requestId },
-        body: { answers: projectKimiQuestionAnswers(question, input.answers) },
+        path: { session_id: sessionId, interaction_id: input.requestId },
+        body: { kind: 'question', answers: projectKimiInteractionAnswers(question, input.answers) },
       }))
       return { requestId: input.requestId, answers: input.answers }
     }
@@ -691,10 +663,7 @@ path: { session_id: sessionId },
     }
     const lease = await this.acquire(profile)
     try {
-      await lease.resource.http.request(runTaskAction({
-        client: lease.resource.http.client,
-        path: { session_id: sessionId, tail: `${input.taskId}:cancel` },
-      }))
+      await this.stopTask(lease, sessionId, input.taskId)
     }
     finally { lease.release() }
   }
@@ -780,176 +749,154 @@ path: { session_id: sessionId },
     }))
   }
 
-  private async resolvePendingApprovals(input: {
+  private readInitialSessionState(lease: KimiWebHostLease, sessionId: string): Promise<{
+    tasks: KimiTask[]
+    goal?: KimiGoalState
+    agentModel?: string
+    permissionMode?: string
+    planMode?: boolean
+  }> {
+    return new Promise((resolve, reject) => {
+      const state: {
+        tasks: KimiTask[]
+        goal?: KimiGoalState
+        agentModel?: string
+        permissionMode?: string
+        planMode?: boolean
+        sawAgent: boolean
+        sawTaskList: boolean
+      } = { tasks: [], sawAgent: false, sawTaskList: false }
+      const timer = setTimeout(() => {
+        unsubscribe()
+        resolve(state)
+      }, 3000)
+      const finishIfReady = () => {
+        if (state.sawAgent && state.sawTaskList) {
+          clearTimeout(timer)
+          unsubscribe()
+          resolve(state)
+        }
+      }
+      const unsubscribe = lease.resource.events.subscribe(sessionId, (event) => {
+        if (event.type === 'agent' && event.agent_id === 'main') {
+          state.sawAgent = true
+          state.agentModel = event.agent.model
+          state.permissionMode = event.agent.permission_mode
+          state.planMode = event.agent.plan_mode
+          finishIfReady()
+        }
+        if (event.type === 'task_list' && event.agent_id === 'main') {
+          state.sawTaskList = true
+          state.tasks = event.tasks
+          finishIfReady()
+        }
+        if (event.type === 'goal') {
+          state.goal = event.goal
+        }
+        if (event.type === 'disconnected') {
+          clearTimeout(timer)
+          unsubscribe()
+          reject(new Error(event.error))
+        }
+      })
+    })
+  }
+
+  private async stopTask(lease: KimiWebHostLease, sessionId: string, taskId: string): Promise<boolean> {
+    return await new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        unsubscribe()
+        resolve(false)
+      }, 3000)
+      const unsubscribe = lease.resource.events.subscribe(sessionId, (event) => {
+        if (event.type === 'task' && event.task.task_id === taskId && event.task.status === 'ended') {
+          clearTimeout(timer)
+          unsubscribe()
+          resolve(true)
+        }
+      })
+      lease.resource.events.stopTask?.(sessionId, taskId)
+    })
+  }
+
+  private async resolvePendingInteractions(input: {
     lease: KimiWebHostLease
     sessionId: string
-    runId: string
+    input: StreamTurnInput
     profile: NonNullable<StartChatSessionInput['profile']>
-    handledIds: Set<string>
-  }): Promise<void> {
-    const pending = await input.lease.resource.http.request(getApiV1SessionsBySessionIdApprovals({
-      client: input.lease.resource.http.client,
-      path: { session_id: input.sessionId },
-      query: { status: 'pending' },
-    }))
-    for (const approval of pending.items) {
-      if (input.handledIds.has(approval.approval_id)) { continue }
-      input.handledIds.add(approval.approval_id)
-      const resolution = await requestProviderToolApproval({
-        deps: this.deps,
-        sessionId: input.sessionId,
-        runId: input.runId,
-        providerRequestId: approval.approval_id,
-        providerKind: input.profile.providerKind ?? 'openai-compatible',
-        runtimeKind: this.runtimeKind,
-        providerMethod: 'session.approval.resolve',
-        toolCallId: approval.tool_call_id,
-        metadata: { action: approval.action, toolName: approval.tool_name, input: approval.tool_input_display },
-      })
-      await input.lease.resource.http.request(postApiV1SessionsBySessionIdApprovalsByApprovalId({
-        client: input.lease.resource.http.client,
-        path: { session_id: input.sessionId, approval_id: approval.approval_id },
-        body: { decision: resolution.approved ? 'approved' : 'rejected' },
-      }))
-    }
-  }
-
-  private async resolvePendingQuestions(input: {
-    lease: KimiWebHostLease
-    sessionId: string
-    input: StreamTurnInput
-    handledIds: Set<string>
-  }): Promise<void> {
-    if (!this.deps.requestUserInput) {
-      throw new ProviderRuntimeError(ProviderErrors.requestFailed(
-        this.runtimeKind,
-        'session.question.resolve',
-        'Chat Runtime does not expose pending user input handling for Kimi questions.',
-      ))
-    }
-    const pending = await input.lease.resource.http.request(getApiV1SessionsBySessionIdQuestions({
-      client: input.lease.resource.http.client,
-      path: { session_id: input.sessionId },
-      query: { status: 'pending' },
-    }))
-    for (const question of pending.items) {
-      if (input.handledIds.has(question.question_id)) { continue }
-      input.handledIds.add(question.question_id)
-      const resolution = await this.deps.requestUserInput({
-        sessionId: input.input.runtimeSession.chatSessionId,
-        runId: input.input.runId,
-        providerRequestId: question.question_id,
-        providerKind: input.input.profile?.providerKind ?? 'universal',
-        runtimeKind: this.runtimeKind,
-        providerMethod: 'session.question.resolve',
-        toolCallId: question.tool_call_id ?? question.question_id,
-        questions: question.questions.map(item => ({
-          id: item.id,
-          header: item.header ?? '',
-          question: item.question,
-          isOther: item.allow_other ?? false,
-          isSecret: false,
-          multiSelect: item.multi_select ?? false,
-          options: item.options.map(option => ({ label: option.label, description: option.description ?? '' })),
-        })),
-        metadata: { kimi: { sessionId: input.sessionId, questionId: question.question_id } },
-      })
-      await input.lease.resource.http.request(postApiV1SessionsBySessionIdQuestionsByTail({
-        client: input.lease.resource.http.client,
-        path: { session_id: input.sessionId, tail: question.question_id },
-        body: { answers: projectKimiQuestionAnswers(question, resolution.answers) },
-      }))
-    }
-  }
-
-  private async hydrateAfterResync(input: {
-    lease: KimiWebHostLease
-    sessionId: string
-    promptId: string
-    input: StreamTurnInput
     handledApprovalIds: Set<string>
     handledQuestionIds: Set<string>
-  }): Promise<{
-    reason: 'completed' | 'cancelled' | 'failed' | 'blocked' | null
-    turn: KimiTranscriptTurn | null
-  }> {
-    const [status, transcript] = await Promise.all([
-      input.lease.resource.http.request(getApiV1SessionsBySessionIdStatus({
-        client: input.lease.resource.http.client,
-        path: { session_id: input.sessionId },
-      })),
-      input.lease.resource.http.request(getApiV1SessionsBySessionIdTranscript({
-        client: input.lease.resource.http.client,
-        path: { session_id: input.sessionId },
-        query: { agent_id: 'main', page_size: 1 },
-      })),
-    ])
-    if (status.busy) {
-      await this.resolvePendingApprovals({
-        lease: input.lease,
-        sessionId: input.sessionId,
-        runId: input.input.runId,
-        profile: requireRuntimeProviderTargetProfile(input.input.profile, this.runtimeKind),
-        handledIds: input.handledApprovalIds,
-      })
-      await this.resolvePendingQuestions({
-        lease: input.lease,
-        sessionId: input.sessionId,
-        input: input.input,
-        handledIds: input.handledQuestionIds,
-      })
-    }
-    const prompt = transcript.prompts.find(candidate => candidate.promptId === input.promptId)
-    if (!prompt) {
-      return { reason: null, turn: null }
-    }
-    const turn = findKimiPhaseTranscriptTurn(transcript)
-    switch (prompt.status) {
-      case 'completed':
-        return { reason: 'completed', turn }
-      case 'failed':
-        return { reason: 'failed', turn }
-      case 'aborted':
-        return { reason: 'cancelled', turn }
-      case 'blocked':
-        return { reason: 'blocked', turn }
-      default:
-        return { reason: null, turn }
+  }): Promise<void> {
+    const pending = await input.lease.resource.http.request(listSessionInteractions({
+      client: input.lease.resource.http.client,
+      path: { session_id: input.sessionId },
+    }))
+    for (const interaction of pending.items) {
+      if (interaction.kind === 'approval') {
+        if (input.handledApprovalIds.has(interaction.interaction_id)) { continue }
+        input.handledApprovalIds.add(interaction.interaction_id)
+        const resolution = await requestProviderToolApproval({
+          deps: this.deps,
+          sessionId: input.sessionId,
+          runId: input.input.runId,
+          providerRequestId: interaction.interaction_id,
+          providerKind: input.profile.providerKind ?? 'openai-compatible',
+          runtimeKind: this.runtimeKind,
+          providerMethod: 'session.approval.resolve',
+          toolCallId: interaction.tool_call_id ?? interaction.interaction_id,
+          metadata: { action: interaction.request.action, toolName: interaction.request.tool_name, input: interaction.request.tool_input_display },
+        })
+        await input.lease.resource.http.request(postApiV1SessionsBySessionIdInteractionsByInteractionId({
+          client: input.lease.resource.http.client,
+          path: { session_id: input.sessionId, interaction_id: interaction.interaction_id },
+          body: { kind: 'approval', decision: resolution.approved ? 'approved' : 'rejected' },
+        }))
+        continue
+      }
+      if (interaction.kind === 'question') {
+        if (input.handledQuestionIds.has(interaction.interaction_id)) { continue }
+        input.handledQuestionIds.add(interaction.interaction_id)
+        if (!this.deps.requestUserInput) {
+          throw new ProviderRuntimeError(ProviderErrors.requestFailed(
+            this.runtimeKind,
+            'session.question.resolve',
+            'Chat Runtime does not expose pending user input handling for Kimi questions.',
+          ))
+        }
+        const resolution = await this.deps.requestUserInput({
+          sessionId: input.input.runtimeSession.chatSessionId,
+          runId: input.input.runId,
+          providerRequestId: interaction.interaction_id,
+          providerKind: input.input.profile?.providerKind ?? 'universal',
+          runtimeKind: this.runtimeKind,
+          providerMethod: 'session.question.resolve',
+          toolCallId: interaction.tool_call_id ?? interaction.interaction_id,
+          questions: interaction.request.questions.map(item => ({
+            id: item.id,
+            header: item.header ?? '',
+            question: item.question,
+            isOther: item.allow_other ?? false,
+            isSecret: false,
+            multiSelect: item.multi_select ?? false,
+            options: item.options.map(option => ({ label: option.label, description: option.description ?? '' })),
+          })),
+          metadata: { kimi: { sessionId: input.sessionId, interactionId: interaction.interaction_id } },
+        })
+        await input.lease.resource.http.request(postApiV1SessionsBySessionIdInteractionsByInteractionId({
+          client: input.lease.resource.http.client,
+          path: { session_id: input.sessionId, interaction_id: interaction.interaction_id },
+          body: { kind: 'question', answers: projectKimiInteractionAnswers(interaction, resolution.answers) },
+        }))
+      }
     }
   }
 }
 
-async function readKimiSubagentMetadata(input: {
-  client: KimiWebHostLease['resource']['http']
-  providerSessionId: string
-  transcript: KimiTranscriptData
-}): Promise<ReadonlyMap<string, KimiTranscriptAgentMetadata>> {
-  const subagentIds = input.transcript.agents
-    .filter(agent => agent.type !== 'main')
-    .map(agent => agent.agentId)
-  const entries = await Promise.all(subagentIds.map(async (agentId) => {
-    const transcript = await input.client.request(getApiV1SessionsBySessionIdTranscript({
-      client: input.client.client,
-      path: { session_id: input.providerSessionId },
-      query: { agent_id: agentId, page_size: 1 },
-    }))
-    return [agentId, transcript.meta.agent] as const
-  }))
-  return new Map(entries)
-}
-
-interface KimiStreamItem { event: Parameters<KimiWebHostLease['resource']['events']['subscribe']>[1] extends (event: infer Event) => void ? Event : never }
-
-type KimiPendingQuestion = Extract<
-  GetApiV1SessionsBySessionIdQuestionsResponses[200],
-  { code: 0 }
->['data']['items'][number]
-
-function projectKimiQuestionAnswers(
-  question: KimiPendingQuestion,
+function projectKimiInteractionAnswers(
+  interaction: Extract<KimiInteractionItem, { kind: 'question' }>,
   answers: RuntimeUserInputResolution['answers'],
 ) {
-  return Object.fromEntries(question.questions.map((item) => {
+  return Object.fromEntries(interaction.request.questions.map((item) => {
     const selected = answers[item.id] ?? []
     const optionIds = selected
       .map(answer => item.options.find(option => option.id === answer || option.label === answer)?.id)
@@ -963,15 +910,35 @@ function projectKimiQuestionAnswers(
   }))
 }
 
-function projectKimiProviderThread(session: {
+function readFlatKimiSessions(sessions: { items?: GetSessionsResponseOkItems, groups?: Array<{ sessions: GetSessionsResponseOkItems }> }): Array<{
   id: string
-  title: string
+  title?: string
   last_prompt?: string
   archived?: boolean
-  busy: boolean
-  agent_config: { model: string }
-  metadata: { cwd: string }
+  activity?: string
+}> {
+  if (Array.isArray(sessions.items)) {
+    return sessions.items.filter((item): item is Extract<GetSessionsResponseOkItems[number], { title: string }> => 'title' in item)
+  }
+  if (Array.isArray(sessions.groups)) {
+    return sessions.groups.flatMap(group => group.sessions).filter((item): item is Extract<GetSessionsResponseOkItems[number], { title: string }> => 'title' in item)
+  }
+  return []
+}
+
+function projectKimiProviderThread(session: {
+  id: string
+  title?: string
+  last_prompt?: string
+  archived?: boolean
+  activity?: string
+  metadata?: Record<string, unknown>
+  environment_cwd?: string
+  cwd?: string
 }): ProviderThread {
+  const cwd = session.environment_cwd
+    ?? session.cwd
+    ?? (typeof session.metadata?.cwd === 'string' ? session.metadata.cwd : '')
   return {
     id: session.id,
     providerSessionTreeId: null,
@@ -981,13 +948,13 @@ function projectKimiProviderThread(session: {
     modelProvider: null,
     createdAt: null,
     updatedAt: null,
-    status: session.archived ? 'archived' : session.busy ? 'active' : 'idle',
+    status: session.archived ? 'archived' : session.activity && session.activity !== 'idle' ? 'active' : 'idle',
     sourceKind: 'unknown',
     source: { runtime: 'kimi' },
     threadSource: { runtime: 'kimi' },
     agentNickname: null,
     agentRole: null,
-    name: session.title,
-    cwd: session.metadata.cwd,
+    name: session.title ?? '',
+    cwd,
   }
 }
