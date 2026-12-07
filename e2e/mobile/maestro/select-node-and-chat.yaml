@@ -1,6 +1,24 @@
 appId: app.cradle.mobile
 ---
 - launchApp:
+    label: "perf-action:launch-node-picker|launch Mobile and show the Node picker"
+- extendedWaitUntil:
+    visible:
+      id: fabric-node-picker
+    timeout: 45000
+    label: "perf-response:launch-node-picker|the Node picker is visible"
+- assertVisible:
+    id: fabric-node-${SELECT_NODE_ID}
+- tapOn:
+    id: fabric-node-${SELECT_NODE_ID}
+    label: "perf-action:select-node|select a Node"
+- extendedWaitUntil:
+    visible: ${SELECT_WORKSPACE_NAME}.*
+    timeout: 45000
+- assertNotVisible:
+    text: ${SELECT_OTHER_WORKSPACE_NAME}.*
+    label: "perf-response:select-node|only the selected Node Workspaces are visible"
+- launchApp:
     label: "perf-action:launch-workspaces|launch Mobile and show Workspaces"
 - extendedWaitUntil:
     visible: Workspaces

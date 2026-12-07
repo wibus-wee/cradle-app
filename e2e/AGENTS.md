@@ -41,6 +41,31 @@ the worker count to absorb shared-machine load. CI keeps `@runtime-codex` serial
 because its scenarios exercise several native streams on one app-server host;
 `@runtime-claude` and `@runtime-none` lanes may use multiple workers.
 
+## Fabric runner performance knobs
+
+Both Fabric runners fingerprint their build inputs and reuse exact-match
+artifacts, so unchanged sources cost seconds instead of minutes:
+
+- `e2e:fabric` caches the Vite production build plus the compiled plugin-sdk
+  under `node_modules/.cache/cradle-fabric-web-build`. The bundle's baked-in
+  endpoint is only a fallback because every E2E browser context seeds
+  `cradle.web.serverEndpointUrl` in localStorage. `CRADLE_E2E_FORCE_WEB_BUILD=1`
+  forces a rebuild.
+- `e2e:fabric:mobile:ios` caches `Cradle.app` per input fingerprint under
+  `node_modules/.cache/cradle-mobile-fabric-ios/apps`, skips `pod install` when
+  `Pods/Manifest.lock` matches `Podfile.lock`, reuses a dedicated booted
+  Simulator, and overlaps Simulator boot, Maestro provisioning, and the Xcode
+  build. Each run writes per-phase timings to
+  `e2e/artifacts/mobile-fabric/run-*/phases.json`.
+  - `CRADLE_E2E_IOS_FORCE_BUILD=1` — ignore the app fingerprint and rebuild
+  - `CRADLE_E2E_IOS_FRESH_SIMULATOR=1` — create and delete a throwaway
+    Simulator (needed for concurrent runs on one machine)
+  - `CRADLE_E2E_IOS_UDID` / `CRADLE_E2E_IOS_APP_PATH` — externally managed
+    device/app overrides (unchanged)
+- Adjacent Mobile journeys that need no Web-side state change in between share
+  one Maestro driver session (`select-node-and-chat.yaml`); adding a new
+  per-invocation flow costs a multi-second JVM plus XCTest driver startup.
+
 ## CI gate
 
 - PR smoke (`e2e-smoke.yml`) runs `@P0` when **critical paths** change

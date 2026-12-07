@@ -1,10 +1,11 @@
 import type { ChildProcess } from 'node:child_process'
 import { spawn } from 'node:child_process'
-import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { join, resolve } from 'node:path'
 
 import { resolveManagedCodexAppServerPath } from '../support/codex-runtime'
+import { computeWorkspaceFingerprint } from '../support/git-fingerprint'
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..')
 
@@ -250,91 +251,171 @@ export async function startFabricTopology(): Promise<FabricTopology> {
   let macbook: FabricNodeProcess | null = null
 
   try {
-    const relayBinary = process.env.CRADLE_E2E_RELAYD_PATH?.trim()
-      || await buildRelayBinary(rootDir)
-    relayProcess = spawn(relayBinary, [
-      '--listen',
+    const spawnRelay = (relayBinary: string): ChildProcess => {
+      const child = spawn(relayBinary, [
+        '--listen',
 `127.0.0.1:${relayPort}`,
-      '--public-url',
+        '--public-url',
 relayUrl,
-      '--fabric-db',
+        '--fabric-db',
 relayDatabasePath,
-    ], {
-      cwd: join(ROOT, 'apps', 'relayd'),
-      stdio: ['ignore', 'pipe', 'pipe'],
-      detached: true,
-    })
-    captureLogs(relayProcess, relayLogPath)
-    await waitForReady(`${relayUrl}/readyz`, 'Fabric relayd')
+      ], {
+        cwd: join(ROOT, 'apps', 'relayd'),
+        stdio: ['ignore', 'pipe', 'pipe'],
+        detached: true,
+      })
+      captureLogs(child, relayLogPath)
+      return child
+    }
 
-    ;[desktop, macbook] = await Promise.all([
-      startNode({ rootDir, relayUrl, name: 'Desktop' }),
-      startNode({ rootDir, relayUrl, name: 'MacBook' }),
-    ])
-
+    // The Web build's baked-in endpoint is only a fallback (every E2E browser
+    // context seeds cradle.web.serverEndpointUrl in localStorage), so the
+    // build no longer depends on the per-run Server port. That breaks the
+    // false dependency chain: relay startup, both Servers, and the
+    // multi-minute Vite production build now race each other instead of
+    // queueing serially.
     const webPort = await reservePort()
+    const desktopPort = await reservePort()
+    const macbookPort = await reservePort()
+
+    const relayBinaryPromise = process.env.CRADLE_E2E_RELAYD_PATH?.trim()
+      ? Promise.resolve(process.env.CRADLE_E2E_RELAYD_PATH.trim())
+      : buildRelayBinary(rootDir)
+
+    const relayLane = (async () => {
+      const binary = await relayBinaryPromise
+      relayProcess = spawnRelay(binary)
+      await waitForReady(`${relayUrl}/readyz`, 'Fabric relayd')
+      return binary
+    })()
+    relayLane.catch(() => {})
+
+    const nodesLane = (async (): Promise<[FabricNodeProcess, FabricNodeProcess]> => {
+      // Servers dial the relay during boot, so they wait for readiness but
+      // otherwise overlap the Web build lane.
+      await relayLane
+      return await Promise.all([
+        startNode({ rootDir, relayUrl, name: 'Desktop', port: desktopPort }),
+        startNode({ rootDir, relayUrl, name: 'MacBook', port: macbookPort }),
+      ])
+    })()
+    nodesLane.catch(() => {})
+
     const vite = join(ROOT, 'node_modules', '.bin', 'vite')
     if (!existsSync(vite)) {
       throw new Error(`Vite executable is missing at ${vite}.`)
     }
+    // Pinning the endpoint keeps the bundle byte-stable across runs, which is
+    // what allows the fingerprint cache below to ever hit.
     const webEnv = {
       ...process.env,
       CRADLE_E2E: '1',
-      VITE_SERVER_URL: desktop.serverUrl,
+      VITE_SERVER_URL: 'http://127.0.0.1:21423',
     }
     const webDistDir = join(rootDir, 'web-dist')
-    await runLoggedProcess({
-      command: join(ROOT, 'node_modules', '.bin', process.platform === 'win32' ? 'tsc.cmd' : 'tsc'),
-      args: ['-p', 'tsconfig.json'],
-      cwd: join(ROOT, 'packages', 'plugin-sdk'),
-      env: webEnv,
-      logPath: webLogPath,
-      label: 'Plugin SDK build for Fabric E2E',
-    })
-    await runLoggedProcess({
-      command: vite,
-      args: ['build', '--outDir', webDistDir, '--emptyOutDir'],
-      cwd: join(ROOT, 'apps', 'web'),
-      env: webEnv,
-      logPath: webLogPath,
-      label: 'Web build for Fabric E2E',
-    })
-    webProcess = spawn(vite, ['preview', '--outDir', webDistDir, '--host', '127.0.0.1', '--port', String(webPort), '--strictPort'], {
-      cwd: join(ROOT, 'apps', 'web'),
-      env: webEnv,
-      stdio: ['ignore', 'pipe', 'pipe'],
-      detached: true,
-    })
-    captureLogs(webProcess, webLogPath)
+    const pluginSdkDistDir = join(ROOT, 'packages', 'plugin-sdk', 'dist')
+    const webBuildCacheRoot = join(cacheRoot, 'cradle-fabric-web-build')
+    const buildWeb = async (): Promise<void> => {
+      await runLoggedProcess({
+        command: join(ROOT, 'node_modules', '.bin', process.platform === 'win32' ? 'tsc.cmd' : 'tsc'),
+        args: ['-p', 'tsconfig.json'],
+        cwd: join(ROOT, 'packages', 'plugin-sdk'),
+        env: webEnv,
+        logPath: webLogPath,
+        label: 'Plugin SDK build for Fabric E2E',
+      })
+      await runLoggedProcess({
+        command: vite,
+        args: ['build', '--outDir', webDistDir, '--emptyOutDir'],
+        cwd: join(ROOT, 'apps', 'web'),
+        env: webEnv,
+        logPath: webLogPath,
+        label: 'Web build for Fabric E2E',
+      })
+    }
+
+    const webLane = (async () => {
+      let cacheDir: string | null = null
+      let fingerprint: string | null = null
+      let cacheHit = false
+      if (process.env.CRADLE_E2E_FORCE_WEB_BUILD !== '1') {
+        fingerprint = computeWorkspaceFingerprint({
+          root: ROOT,
+          includeRoots: ['apps/web', 'packages', 'vendor'],
+          extraFiles: ['pnpm-lock.yaml'],
+          salt: 'fabric-web-build-v1',
+        })
+        cacheDir = join(webBuildCacheRoot, fingerprint!)
+        const cachedWebDist = join(cacheDir, 'web-dist')
+        const cachedPluginSdkDist = join(cacheDir, 'plugin-sdk-dist')
+        if (existsSync(cachedWebDist) && existsSync(cachedPluginSdkDist)) {
+          cpSync(cachedWebDist, webDistDir, { recursive: true })
+          rmSync(pluginSdkDistDir, { recursive: true, force: true })
+          cpSync(cachedPluginSdkDist, pluginSdkDistDir, { recursive: true })
+          cacheHit = true
+        }
+      }
+      if (!cacheHit) {
+        await buildWeb()
+        if (cacheDir) {
+          rmSync(cacheDir, { recursive: true, force: true })
+          mkdirSync(cacheDir, { recursive: true })
+          cpSync(webDistDir, join(cacheDir, 'web-dist'), { recursive: true })
+          cpSync(pluginSdkDistDir, join(cacheDir, 'plugin-sdk-dist'), { recursive: true })
+          // Stale fingerprints only cost disk; keep the latest one per host.
+          for (const entry of readdirSync(webBuildCacheRoot)) {
+            if (entry !== fingerprint) {
+              rmSync(join(webBuildCacheRoot, entry), { recursive: true, force: true })
+            }
+          }
+        }
+      }
+      webProcess = spawn(vite, ['preview', '--outDir', webDistDir, '--host', '127.0.0.1', '--port', String(webPort), '--strictPort'], {
+        cwd: join(ROOT, 'apps', 'web'),
+        env: webEnv,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        detached: true,
+      })
+      captureLogs(webProcess, webLogPath)
+    })()
+    webLane.catch(() => {})
+
+    // Settle every lane before surfacing a failure so cleanup never races a
+    // half-spawned process group.
+    const [relayResult, nodesResult, webResult] = await Promise.allSettled([relayLane, nodesLane, webLane])
+    for (const result of [relayResult, nodesResult, webResult]) {
+      if (result.status === 'rejected') {
+        throw result.reason
+      }
+    }
+    if (relayResult.status !== 'fulfilled' || nodesResult.status !== 'fulfilled' || !relayProcess || !webProcess) {
+      throw new Error('Fabric topology lanes settled without a full startup.')
+    }
+    const relayBinary = relayResult.value
+    ;[desktop, macbook] = nodesResult.value
+
     const webUrl = `http://127.0.0.1:${webPort}`
     await waitForReady(webUrl, 'Fabric E2E Web')
+
+    const startedRelay = relayProcess
+    const startedWeb = webProcess
+    const startedDesktop = desktop
+    const startedMacbook = macbook
 
     const topology: FabricTopology = {
       rootDir,
       relayUrl,
       relayDatabasePath,
       relayLogPath,
-      relayProcess,
+      relayProcess: startedRelay,
       webUrl,
       webLogPath,
-      webProcess,
-      desktop,
-      macbook,
+      webProcess: startedWeb,
+      desktop: startedDesktop,
+      macbook: startedMacbook,
       restartRelay: async () => {
         await stopProcess(relayProcess)
-        relayProcess = spawn(relayBinary, [
-          '--listen',
-`127.0.0.1:${relayPort}`,
-          '--public-url',
-relayUrl,
-          '--fabric-db',
-relayDatabasePath,
-        ], {
-          cwd: join(ROOT, 'apps', 'relayd'),
-          stdio: ['ignore', 'pipe', 'pipe'],
-          detached: true,
-        })
-        captureLogs(relayProcess, relayLogPath)
+        relayProcess = spawnRelay(relayBinary)
         topology.relayProcess = relayProcess
         await waitForReady(`${relayUrl}/readyz`, 'restarted Fabric relayd')
       },
