@@ -166,9 +166,7 @@ export function buildCodexConfig(
   auth: CodexAppServerAuthResolution,
 ): NonNullable<ThreadForkParams['config']> {
   const codexConfig: NonNullable<ThreadForkParams['config']> = {
-    network_access: 'enabled',
     show_raw_agent_reasoning: true,
-    disable_response_storage: true,
     tools: {
       update_plan: {
         enabled: true,

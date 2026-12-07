@@ -22,6 +22,7 @@ const codexAccountType = t.Union([
   t.Literal('apiKey'),
   t.Literal('chatgpt'),
   t.Literal('amazonBedrock'),
+  t.Literal('gcp'),
 ])
 
 const claudeAgentConfigPatch = t.Union([

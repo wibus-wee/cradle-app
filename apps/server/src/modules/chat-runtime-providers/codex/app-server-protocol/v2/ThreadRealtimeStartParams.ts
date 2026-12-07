@@ -4,7 +4,6 @@
 import type { CodexResponseHandoffMode } from "../CodexResponseHandoffMode";
 import type { RealtimeConversationVersion } from "../RealtimeConversationVersion";
 import type { RealtimeOutputModality } from "../RealtimeOutputModality";
-import type { RealtimeVoice } from "../RealtimeVoice";
 import type { ThreadRealtimeInitialItem } from "./ThreadRealtimeInitialItem";
 import type { ThreadRealtimeStartTransport } from "./ThreadRealtimeStartTransport";
 
@@ -41,6 +40,10 @@ codexResponseItemPrefix?: string | null,
  */
 codexResponseHandoffMode?: CodexResponseHandoffMode | null,
 /**
+ * Relays public reasoning summaries as quiet context for realtime V3 delegations. Defaults to false.
+ */
+backendReasoningStatus?: boolean,
+/**
  * Overrides BEM channel prefixes by `analysis`, `commentary`, or `final`.
  * Omitted channels retain their default uppercase bracketed prefixes.
  */
@@ -50,8 +53,7 @@ codexResponseHandoffChannelPrefixes?: { [key in string]?: Array<string> } | null
  */
 model?: string | null,
 /**
- * Selects text or audio output for the realtime session. Transport and voice stay
- * independent so clients can choose how they connect separately from what the model emits.
+ * Selects text or audio output for the realtime session.
  */
 outputModality: RealtimeOutputModality,
 /**
@@ -71,8 +73,13 @@ realtimeStartInstructions?: string | null,
 /**
  * Developer instructions given to the backing Codex model when this realtime session ends.
  */
-realtimeEndInstructions?: string | null, prompt?: string | null | null, realtimeSessionId?: string | null, transport?: ThreadRealtimeStartTransport | null,
+realtimeEndInstructions?: string | null, prompt?: string | null | null, realtimeSessionId?: string | null,
+/**
+ * Client-generated identifier for the product voice session. This is distinct from
+ * `realtimeSessionId`.
+ */
+voiceSessionId?: string | null, transport?: ThreadRealtimeStartTransport | null,
 /**
  * Overrides the configured realtime protocol version for this session only.
  */
-version?: RealtimeConversationVersion | null, voice?: RealtimeVoice | null, };
+version?: RealtimeConversationVersion | null, };
