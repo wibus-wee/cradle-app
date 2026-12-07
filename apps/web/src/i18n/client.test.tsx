@@ -4,10 +4,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { I18nProvider } from './client'
 import { useI18n } from './i18n-context'
-import { LOCALE_COOKIE } from './locales'
+import { LOCALE_COOKIE, LOCALE_STORAGE_KEY } from './locales'
 
 afterEach(() => {
   cleanup()
+  window.localStorage.clear()
   document.cookie = `${LOCALE_COOKIE}=;path=/;max-age=0`
   document.documentElement.lang = ''
   document.documentElement.dir = ''
@@ -26,7 +27,7 @@ function LocaleProbe() {
 }
 
 describe('i18nProvider', () => {
-  it('changes language, writes cookie, and updates html attributes', async () => {
+  it('changes language, persists locale, and updates html attributes', async () => {
     render(
       <I18nProvider initialLocale="en-US">
         <LocaleProbe />
@@ -40,6 +41,7 @@ describe('i18nProvider', () => {
     await waitFor(() => {
       expect(screen.getByTestId('language-label').textContent).toBe('语言')
     })
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('zh-CN')
     expect(document.cookie).toContain(`${LOCALE_COOKIE}=zh-CN`)
     expect(document.documentElement.lang).toBe('zh-CN')
     expect(document.documentElement.dir).toBe('ltr')

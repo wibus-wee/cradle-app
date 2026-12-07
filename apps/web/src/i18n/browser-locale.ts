@@ -4,6 +4,7 @@ import {
   isRtl,
   LOCALE_COOKIE,
   LOCALE_QUERY_PARAM,
+  LOCALE_STORAGE_KEY,
   matchSupportedLocale,
   resolveBrowserLanguage,
 } from './locales'
@@ -23,6 +24,23 @@ function readCookie(name: string): string | null {
   return decodeURIComponent(match.slice(name.length + 1))
 }
 
+function readStoredLocale(): string | null {
+  try {
+    return window.localStorage.getItem(LOCALE_STORAGE_KEY)
+  }
+  catch {
+    return null
+  }
+}
+
+function writeStoredLocale(locale: SupportedLocale): void {
+  try {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, locale)
+  }
+  catch {
+  }
+}
+
 export function writeLocaleCookie(locale: SupportedLocale): void {
   const secure = window.location.protocol === 'https:' ? ';secure' : ''
   document.cookie = [
@@ -33,6 +51,11 @@ export function writeLocaleCookie(locale: SupportedLocale): void {
   ].join(';') + secure
 }
 
+export function writeLocalePreference(locale: SupportedLocale): void {
+  writeStoredLocale(locale)
+  writeLocaleCookie(locale)
+}
+
 export function applyDocumentLocale(locale: SupportedLocale): void {
   document.documentElement.lang = locale
   document.documentElement.dir = isRtl(locale) ? 'rtl' : 'ltr'
@@ -41,17 +64,16 @@ export function applyDocumentLocale(locale: SupportedLocale): void {
 export function resolveInitialLocale(): SupportedLocale {
   const url = new URL(window.location.href)
   const queryLocale = url.searchParams.get(LOCALE_QUERY_PARAM)
+  const storedLocale = readStoredLocale()
   const cookieLocale = readCookie(LOCALE_COOKIE)
   const queryMatch = matchSupportedLocale(queryLocale)
+  const storedMatch = matchSupportedLocale(storedLocale)
   const cookieMatch = matchSupportedLocale(cookieLocale)
   const browserLocale = resolveBrowserLanguage(navigator.languages ?? [navigator.language].filter(Boolean))
 
-  const resolvedLocale = queryMatch ?? cookieMatch ?? browserLocale ?? DEFAULT_LOCALE
+  const resolvedLocale = queryMatch ?? storedMatch ?? cookieMatch ?? browserLocale ?? DEFAULT_LOCALE
 
-  if (queryLocale || !cookieMatch) {
-    writeLocaleCookie(resolvedLocale)
-  }
-
+  writeLocalePreference(resolvedLocale)
   applyDocumentLocale(resolvedLocale)
   return resolvedLocale
 }

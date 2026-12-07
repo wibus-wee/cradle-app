@@ -7,7 +7,7 @@ import { I18nextProvider, initReactI18next } from 'react-i18next'
 
 import enUS, { allNamespaces } from '~/locales/default'
 
-import { applyDocumentLocale, writeLocaleCookie } from './browser-locale'
+import { applyDocumentLocale, writeLocalePreference } from './browser-locale'
 import { I18nContext } from './i18n-context'
 import { setI18nInstance } from './instance'
 import type { SupportedLocale } from './locales'
@@ -92,9 +92,9 @@ export function I18nProvider({
       i18n,
       async switchLang(locale: string) {
         const normalizedLocale = normalizeLocale(locale)
-        await i18n.changeLanguage(normalizedLocale)
-        writeLocaleCookie(normalizedLocale)
+        writeLocalePreference(normalizedLocale)
         applyDocumentLocale(normalizedLocale)
+        await i18n.changeLanguage(normalizedLocale)
       },
     }
 

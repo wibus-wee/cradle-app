@@ -7,6 +7,7 @@ export {
   isSupportedLocale,
   LOCALE_COOKIE,
   LOCALE_QUERY_PARAM,
+  LOCALE_STORAGE_KEY,
   locales,
   matchSupportedLocale,
   normalizeLocale,

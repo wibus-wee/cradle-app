@@ -1,5 +1,6 @@
 export const DEFAULT_LOCALE = 'en-US'
 export const LOCALE_COOKIE = 'cradle-locale'
+export const LOCALE_STORAGE_KEY = 'cradle:locale:v1'
 export const LOCALE_QUERY_PARAM = 'hl'
 
 export const locales = ['en-US', 'zh-CN', 'ja-JP', 'es-ES'] as const
