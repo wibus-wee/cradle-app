@@ -17,7 +17,12 @@ import {
 // namespace inside a test.
 vi.mock('undici', async (importOriginal) => {
   const original = await importOriginal<typeof import('undici')>()
-  return { ...original, fetch: vi.fn(original.fetch) }
+  return {
+    ...original,
+    // Default to delegating through the global fetch so tests never hit the
+    // real network even when a system proxy is configured on the machine.
+    fetch: vi.fn((input: unknown, init?: unknown) => fetch(input as RequestInfo, init as RequestInit)),
+  }
 })
 
 afterEach(async () => {
@@ -105,7 +110,7 @@ describe('outbound-network proxy parsing', () => {
       expect(new Headers(init?.headers as HeadersInit).get('accept-encoding')).toBe('identity')
     }
     finally {
-      undiciFetchMock.mockReset()
+      undiciFetchMock.mockClear()
     }
   })
 })
