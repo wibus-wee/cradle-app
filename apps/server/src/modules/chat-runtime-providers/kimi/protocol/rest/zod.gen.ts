@@ -2,6 +2,1859 @@
 
 import * as z from 'zod';
 
+export const zDeleteProvidersResponseOk = z.object({
+    code: z.literal(0),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zDeleteWorkspacesResponseOk = z.object({
+    code: z.literal(0),
+    data: z.object({
+        deleted: z.literal(true)
+    }),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorAgentNotClosable = z.object({
+    code: z.literal(40939),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorAuthModelNotResolved = z.object({
+    code: z.literal(40113),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorAuthProvisioningRequired = z.object({
+    code: z.literal(40110),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorAuthTokenMissing = z.object({
+    code: z.literal(40111),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorAuthTokenUnauthorized = z.object({
+    code: z.literal(40112),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorCapabilityInstallInProgress = z.object({
+    code: z.literal(40924),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorCapabilityNotFound = z.object({
+    code: z.literal(40418),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorCapabilityUnsupported = z.object({
+    code: z.literal(40925),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorCatalogEntryNotFound = z.object({
+    code: z.literal(40417),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorCatalogImportInvalid = z.object({
+    code: z.literal(40004),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorCatalogUnavailable = z.object({
+    code: z.literal(50004),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorCompactionUnable = z.object({
+    code: z.literal(40910),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorEnvironmentNotFound = z.object({
+    code: z.literal(40420),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorEnvironmentUnavailable = z.object({
+    code: z.literal(40926),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorFeedbackRejected = z.object({
+    code: z.literal(40936),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorFileNotFound = z.object({
+    code: z.literal(40407),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorFileTooLarge = z.object({
+    code: z.literal(41301),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorFsAlreadyExists = z.object({
+    code: z.literal(40919),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorFsContentChanged = z.object({
+    code: z.literal(41201),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorFsPathEscapesSession = z.object({
+    code: z.literal(41304),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorFsPathNotFound = z.object({
+    code: z.literal(40409),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorFsPermissionDenied = z.object({
+    code: z.literal(40411),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorFsTooLarge = z.object({
+    code: z.literal(41302),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorFsTooManyResults = z.object({
+    code: z.literal(41303),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorFsWriteNotAllowed = z.object({
+    code: z.literal(40302),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorGoalAlreadyExists = z.object({
+    code: z.literal(40913),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorGoalNotFound = z.object({
+    code: z.literal(40914),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorGoalNotResumable = z.object({
+    code: z.literal(40916),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorGoalObjectiveEmpty = z.object({
+    code: z.literal(40917),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorGoalObjectiveTooLong = z.object({
+    code: z.literal(40918),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorGoalStatusInvalid = z.object({
+    code: z.literal(40915),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorGoalUnsupportedAgent = z.object({
+    code: z.literal(40920),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorHostNotAllowed = z.object({
+    code: z.literal(40301),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorHostUnavailable = z.object({
+    code: z.literal(50005),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorInteractionEnded = z.object({
+    code: z.literal(40902),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorInteractionNotFound = z.object({
+    code: z.literal(40404),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorInternalError = z.object({
+    code: z.literal(50001),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorMcpOauthFailed = z.object({
+    code: z.literal(40929),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorMcpServerNotFound = z.object({
+    code: z.literal(40408),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorMessageNotFound = z.object({
+    code: z.literal(40403),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorModelNotFound = z.object({
+    code: z.literal(40413),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorPageTokenMismatch = z.object({
+    code: z.literal(40922),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorPersistenceFailure = z.object({
+    code: z.literal(50003),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorPluginCatalogChanged = z.object({
+    code: z.literal(40934),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorPluginNotFound = z.object({
+    code: z.literal(40419),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorPromptIdConflict = z.object({
+    code: z.literal(40927),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorPromptNotFound = z.object({
+    code: z.literal(40402),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorProviderAlreadyExists = z.object({
+    code: z.literal(40921),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorProviderNotFound = z.object({
+    code: z.literal(40412),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorProviderOauthManaged = z.object({
+    code: z.literal(40003),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorRegistryImportInvalid = z.object({
+    code: z.literal(40005),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorSessionBusy = z.object({
+    code: z.literal(40901),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorSessionNotFound = z.object({
+    code: z.literal(40401),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorSessionOccupied = z.object({
+    code: z.literal(40931),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorSessionStale = z.object({
+    code: z.literal(40932),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorSessionTitleUnavailable = z.object({
+    code: z.literal(40923),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorSessionUndoUnavailable = z.object({
+    code: z.literal(40911),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorSkillNotActivatable = z.object({
+    code: z.literal(40912),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorSkillNotFound = z.object({
+    code: z.literal(40415),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorTowerModeInvalid = z.object({
+    code: z.literal(40935),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorTurnNotContinuable = z.object({
+    code: z.literal(40940),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorTurnNotFound = z.object({
+    code: z.literal(40421),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorUiPreferencesTooLarge = z.object({
+    code: z.literal(41306),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorUiPreferenceTypeMismatch = z.object({
+    code: z.literal(40942),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorValidationFailed = z.object({
+    code: z.literal(40001),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorValidationFailedWithDetails = z.object({
+    code: z.literal(40001),
+    data: z.unknown().nullable(),
+    details: z.array(z.object({
+        message: z.string(),
+        path: z.string()
+    })).nullish(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorWireVersionTooLow = z.object({
+    code: z.literal(40930),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorWorkspaceNotFound = z.object({
+    code: z.literal(40410),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorWorkspacePrimaryImmutable = z.object({
+    code: z.literal(40941),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorWorktreeNotFound = z.object({
+    code: z.literal(40423),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorWorktreeStateInvalid = z.object({
+    code: z.literal(40943),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zErrorWorktreeUnsupported = z.object({
+    code: z.literal(40938),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zGetCapabilitiesResponseCapability = z.object({
+    description: z.string(),
+    display_name: z.string(),
+    id: z.string(),
+    install: z.object({
+        confirmation_required: z.enum(['stop-processes']).optional(),
+        error: z.string().optional(),
+        note: z.string().optional(),
+        percent: z.number().gte(0).lte(100).optional(),
+        running: z.boolean(),
+        step: z.string().optional()
+    }),
+    plugin_id: z.string().optional(),
+    state: z.enum([
+        'not_installed',
+        'partial',
+        'ready',
+        'unsupported'
+    ]),
+    steps: z.array(z.object({
+        detail: z.string().optional(),
+        id: z.string(),
+        optional: z.boolean().optional(),
+        state: z.enum([
+            'ok',
+            'missing',
+            'failed'
+        ])
+    })),
+    supported: z.boolean(),
+    version: z.string().optional()
+});
+
+export const zGetCapabilitiesResponseOk = z.object({
+    code: z.literal(0),
+    data: zGetCapabilitiesResponseCapability,
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zGetCatalogProvidersResponseOkItem = z.object({
+    base_url: z.string().nullable(),
+    env_key: z.string().nullable(),
+    guessed: z.boolean(),
+    id: z.string().min(1),
+    models: z.array(z.object({
+        capabilities: z.array(z.string()).optional(),
+        id: z.string().min(1),
+        max_context_size: z.int().gte(1).lte(9007199254740991),
+        name: z.string().optional(),
+        reasoning: z.boolean()
+    })),
+    name: z.string().min(1),
+    needs_base_url: z.boolean(),
+    reject_reason: z.string().nullable(),
+    rejected: z.boolean(),
+    wire_type: z.enum([
+        'kimi',
+        'openai',
+        'openai_responses',
+        'anthropic',
+        'bedrock',
+        'google-genai',
+        'vertexai'
+    ])
+});
+
+export const zGetConfigResponse = z.object({
+    code: z.literal(0),
+    data: z.object({
+        auto_session_title: z.boolean().optional(),
+        background: z.unknown().optional(),
+        default_model: z.string().optional(),
+        default_permission_mode: z.string().optional(),
+        default_plan_mode: z.boolean().optional(),
+        default_provider: z.string().optional(),
+        disable_feedback_survey: z.boolean().optional(),
+        experimental: z.object({
+            cli: z.record(z.string(), z.boolean()).optional(),
+            desktop: z.record(z.string(), z.boolean()).optional()
+        }).optional(),
+        extra_skill_dirs: z.array(z.string()).optional(),
+        hooks: z.array(z.unknown()).optional(),
+        loop_control: z.unknown().optional(),
+        merge_all_available_skills: z.boolean().optional(),
+        models: z.record(z.string(), z.unknown()).optional(),
+        permission: z.unknown().optional(),
+        plan_mode: z.boolean().optional(),
+        providers: z.record(z.string(), z.object({
+            api_key_env: z.string().optional(),
+            base_url: z.string().optional(),
+            default_model: z.string().optional(),
+            has_api_key: z.boolean(),
+            type: z.string()
+        })).default({}),
+        raw: z.record(z.string(), z.unknown()).optional(),
+        secondary_model: z.unknown().optional(),
+        services: z.unknown().optional(),
+        subagent: z.unknown().optional(),
+        telemetry: z.boolean().optional(),
+        thinking: z.unknown().optional(),
+        warnings: z.array(z.object({
+            domain: z.string().optional(),
+            message: z.string()
+        })).optional(),
+        yolo: z.boolean().optional()
+    }),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zGetHostsResponseHost = z.object({
+    connect_error: z.string().optional(),
+    connect_failure: z.string().optional(),
+    enabled: z.boolean().optional(),
+    host: z.string(),
+    id: z.string(),
+    identity_file: z.string().optional(),
+    name: z.string().optional(),
+    remote_bin: z.string().optional(),
+    remote_version: z.string().optional(),
+    status: z.enum([
+        'pending',
+        'connecting',
+        'ready',
+        'disconnected'
+    ])
+});
+
+export const zGetMetaResponseOpenInApp = z.enum([
+    'finder',
+    'cursor',
+    'vscode',
+    'iterm',
+    'terminal'
+]);
+
+export const zGetModelsResponseItem = z.object({
+    capabilities: z.array(z.string()).optional(),
+    default_effort: z.string().optional(),
+    display_name: z.string().min(1).optional(),
+    max_context_size: z.int().gte(1).lte(9007199254740991),
+    model: z.string().min(1),
+    provider: z.string().min(1),
+    support_efforts: z.array(z.string()).optional(),
+    upgrade: z.object({
+        migration_markdown: z.string(),
+        model: z.string().min(1),
+        retirement_at: z.string().optional()
+    }).optional()
+});
+
+export const zGetOauthLoginResponseStatus = z.enum([
+    'pending',
+    'authenticated',
+    'denied',
+    'expired',
+    'cancelled'
+]);
+
+export const zGetOauthUsageResponse = z.object({
+    errorCode: z.string().optional(),
+    kind: z.enum(['error']),
+    message: z.string(),
+    status: z.int().gte(-9007199254740991).lte(9007199254740991).optional()
+});
+
+export const zGetOauthUsageResponseQuotaUsagesLimit5h = z.object({
+    resetAt: z.string().optional(),
+    usedRatio: z.number()
+});
+
+export const zGetOauthWorkspacesResponse = z.object({
+    error_code: z.string().optional(),
+    kind: z.enum(['error']),
+    message: z.string(),
+    status: z.int().gte(-9007199254740991).lte(9007199254740991).optional()
+});
+
+export const zGetPluginsResponseOkGithub = z.object({
+    installed_sha: z.string().optional(),
+    owner: z.string(),
+    ref: z.object({
+        kind: z.enum([
+            'branch',
+            'tag',
+            'sha'
+        ]),
+        value: z.string()
+    }),
+    repo: z.string()
+});
+
+export const zGetPluginsResponseOkMcpServers = z.array(z.object({
+    args: z.array(z.string()).optional(),
+    command: z.string().optional(),
+    cwd: z.string().optional(),
+    description: z.string().optional(),
+    display_name: z.string().optional(),
+    enabled: z.boolean(),
+    env_keys: z.array(z.string()).optional(),
+    header_keys: z.array(z.string()).optional(),
+    icon_url: z.string().optional(),
+    name: z.string(),
+    runtime_name: z.string(),
+    transport: z.enum([
+        'stdio',
+        'http',
+        'sse'
+    ]),
+    url: z.string().optional()
+}));
+
+export const zGetPluginsResponseOkSkills = z.array(z.object({
+    description: z.string().optional(),
+    display_name: z.string().optional(),
+    name: z.string()
+}));
+
+export const zGetPluginsResponsePlugin = z.object({
+    catalog_id: z.string().optional(),
+    command_count: z.number(),
+    description: z.string().optional(),
+    display_name: z.string(),
+    enabled: z.boolean(),
+    enabled_mcp_server_count: z.number(),
+    github: zGetPluginsResponseOkGithub.optional(),
+    has_errors: z.boolean(),
+    hook_count: z.number(),
+    id: z.string(),
+    installed_at: z.string(),
+    long_description: z.string().optional(),
+    managed: z.boolean().optional(),
+    mcp_server_count: z.number(),
+    origin: z.enum([
+        'marketplace',
+        'custom',
+        'unknown'
+    ]),
+    original_source: z.string().optional(),
+    short_description: z.string().optional(),
+    skill_count: z.number(),
+    source: z.enum([
+        'local-path',
+        'zip-url',
+        'github'
+    ]),
+    state: z.enum(['ok', 'error']),
+    version: z.string().optional()
+});
+
+export const zGetRemoteControlResponse = z.object({
+    code: z.literal(0),
+    data: z.object({
+        conflict: z.object({
+            device_id: z.string(),
+            local_origin: z.string(),
+            pid: z.int().gte(-9007199254740991).lte(9007199254740991),
+            started_at: z.number(),
+            url: z.string()
+        }).optional(),
+        device_id: z.string().optional(),
+        device_name: z.string().optional(),
+        enabled: z.boolean(),
+        error: z.string().optional(),
+        state: z.enum([
+            'off',
+            'starting',
+            'on',
+            'stopping'
+        ]),
+        url: z.string().optional()
+    }),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zGetSessionsAgentsTurnsResponseOkTurnError = z.object({
+    code: z.string(),
+    message: z.string(),
+    name: z.string().optional(),
+    provider_error_code: z.string().optional(),
+    request_id: z.string().optional(),
+    retryable: z.boolean().optional(),
+    status_code: z.int().gte(-9007199254740991).lte(9007199254740991).optional()
+});
+
+export const zGetSessionsAgentsTurnsResponseOkTurnItemSystemForkedFrom = z.object({
+    agent_id: z.string().min(1)
+});
+
+export const zGetSessionsAgentsTurnsResponseOkTurnUsage = z.object({
+    input_cache_creation: z.number().gte(0),
+    input_cache_read: z.number().gte(0),
+    input_other: z.number().gte(0),
+    output: z.number().gte(0)
+});
+
+export const zGetSessionsAgentsTurnsResponseOkTurnItemUserMessageDebug = z.object({
+    finish_reason: z.string().optional(),
+    timing: z.object({
+        client_blocked_ms: z.number().optional(),
+        client_consume_ms: z.number().optional(),
+        first_token_ms: z.number().optional(),
+        request_build_ms: z.number().optional(),
+        server_decode_ms: z.number().optional(),
+        server_first_token_ms: z.number().optional(),
+        stream_ms: z.number().optional()
+    }).optional(),
+    usage: zGetSessionsAgentsTurnsResponseOkTurnUsage.optional()
+});
+
+export const zGetSessionsContextItemsResponseOkTools = z.array(z.object({
+    has_media: z.boolean(),
+    id: z.string().min(1),
+    name: z.string().optional(),
+    preview: z.string(),
+    role: z.string().min(1),
+    segment: z.enum([
+        'thinking',
+        'reply',
+        'tool_call'
+    ]).optional(),
+    sequence: z.int().lte(9007199254740991).optional(),
+    tokens: z.int().gte(0).lte(9007199254740991)
+}));
+
+export const zGetSessionsContextSummaryResponseOk = z.object({
+    agent_id: z.string().min(1),
+    captured_at: z.int().gte(0).lte(9007199254740991),
+    groups: z.array(z.object({
+        count: z.int().gte(0).lte(9007199254740991),
+        role: z.string().min(1),
+        tokens: z.int().gte(0).lte(9007199254740991)
+    })),
+    model: z.string().optional(),
+    session_id: z.string().min(1),
+    tokens: z.object({
+        max: z.int().gte(0).lte(9007199254740991).optional(),
+        used: z.int().gte(0).lte(9007199254740991)
+    })
+});
+
+export const zGetSessionsInteractionsResponseOkItems = z.array(z.union([z.object({
+        agent_id: z.string().min(1),
+        created_at: z.unknown(),
+        interaction_id: z.string().min(1),
+        kind: z.enum(['approval']),
+        request: z.object({
+            action: z.string(),
+            expires_at: z.unknown(),
+            tool_input_display: z.unknown().optional(),
+            tool_name: z.string().min(1)
+        }),
+        session_id: z.string().min(1),
+        tool_call_id: z.string().min(1).optional()
+    }), z.object({
+        agent_id: z.string().min(1),
+        created_at: z.unknown(),
+        interaction_id: z.string().min(1),
+        kind: z.enum(['question']),
+        request: z.object({
+            questions: z.array(z.object({
+                allow_other: z.boolean().optional(),
+                body: z.string().optional(),
+                header: z.string().optional(),
+                id: z.string().min(1),
+                multi_select: z.boolean().optional(),
+                options: z.array(z.object({
+                    description: z.string().optional(),
+                    id: z.string().min(1),
+                    label: z.string().min(1)
+                })).min(2).max(4),
+                other_description: z.string().optional(),
+                other_label: z.string().optional(),
+                question: z.string().min(1)
+            })).min(1).max(4)
+        }),
+        session_id: z.string().min(1),
+        tool_call_id: z.string().min(1).optional()
+    })]));
+
+export const zGetSessionsSkillsResponseOk = z.object({
+    code: z.literal(0),
+    data: z.object({
+        skills: z.array(z.object({
+            description: z.string(),
+            disable_model_invocation: z.boolean().optional(),
+            name: z.string().min(1),
+            path: z.string(),
+            scopes: z.array(z.enum(['tui', 'web'])).optional(),
+            source: z.enum([
+                'project',
+                'user',
+                'extra',
+                'builtin'
+            ]),
+            type: z.string().optional(),
+            workspace_dir: z.string().optional()
+        }))
+    }),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zGetWorkspacesTrustResponse = z.union([
+    z.object({
+        code: z.literal(0),
+        data: z.object({
+            trusted: z.boolean()
+        }),
+        details: z.unknown().optional(),
+        msg: z.string(),
+        request_id: z.string()
+    }),
+    zErrorWorkspaceNotFound
+]);
+
+export const zGetWorktreesResponseItemSessions = z.array(z.object({
+    archived: z.boolean(),
+    busy: z.boolean(),
+    id: z.string().min(1),
+    title: z.string()
+}));
+
+export const zMessageContentImageSource = z.union([
+    z.object({
+        id: z.string().min(1).optional(),
+        kind: z.enum(['url']),
+        url: z.string().min(1)
+    }),
+    z.object({
+        data: z.string().min(1),
+        kind: z.enum(['base64']),
+        media_type: z.string().min(1)
+    }),
+    z.object({
+        file_id: z.string().min(1),
+        kind: z.enum(['file'])
+    }),
+    z.object({
+        file_id: z.string().min(1),
+        kind: z.enum(['session_media'])
+    }),
+    z.object({
+        kind: z.enum(['path']),
+        path: z.string().min(1)
+    })
+]);
+
+export const zMessageContent = z.union([
+    z.object({
+        text: z.string(),
+        type: z.enum(['text'])
+    }),
+    z.object({
+        input: z.unknown(),
+        tool_call_id: z.string().min(1),
+        tool_name: z.string().min(1),
+        type: z.enum(['tool_use'])
+    }),
+    z.object({
+        is_error: z.boolean().optional(),
+        output: z.unknown(),
+        tool_call_id: z.string().min(1),
+        type: z.enum(['tool_result'])
+    }),
+    z.object({
+        name: z.string().min(1).optional(),
+        source: zMessageContentImageSource,
+        type: z.enum(['image'])
+    }),
+    z.object({
+        name: z.string().min(1).optional(),
+        source: zMessageContentImageSource,
+        type: z.enum(['video'])
+    }),
+    z.object({
+        file_id: z.string().min(1).optional(),
+        media_type: z.string().min(1).optional(),
+        name: z.string().optional(),
+        path: z.string().min(1).optional(),
+        size: z.int().gte(0).lte(9007199254740991).optional(),
+        type: z.enum(['file'])
+    }),
+    z.object({
+        signature: z.string().optional(),
+        thinking: z.string(),
+        type: z.enum(['thinking'])
+    })
+]);
+
+export const zGetSessionsPromptsResponseOkActiveContent = z.array(zMessageContent);
+
+export const zGetSessionsPromptsResponseOkQueuedItem = z.object({
+    content: zGetSessionsPromptsResponseOkActiveContent,
+    created_at: z.unknown(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
+    prompt_id: z.string().min(1),
+    status: z.enum([
+        'running',
+        'queued',
+        'blocked',
+        'failed'
+    ]),
+    user_message_id: z.string().min(1)
+});
+
+export const zPostCapabilitiesInstallResponse = z.union([
+    zGetCapabilitiesResponseOk,
+    zErrorValidationFailed,
+    zErrorCapabilityNotFound,
+    zErrorCapabilityInstallInProgress,
+    zErrorCapabilityUnsupported
+]);
+
+export const zPostFeedbackAttachmentsResponseOk = z.object({
+    code: z.literal(0),
+    data: z.object({
+        upload_id: z.int().lte(9007199254740991)
+    }),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zPostFeedbackResponseOk = z.object({
+    code: z.literal(0),
+    data: z.object({
+        feedback_id: z.int().lte(9007199254740991)
+    }),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zPostHostsConnectRequest = z.object({
+    id: z.string()
+});
+
+export const zPostHostsTestRequest = z.object({
+    enabled: z.boolean().optional(),
+    host: z.string().min(1),
+    identity_file: z.string().min(1).optional(),
+    name: z.string().min(1).max(64).optional(),
+    remote_bin: z.string().min(1).optional()
+});
+
+export const zPostMcpAuthCompleteResponse = z.union([
+    zDeleteProvidersResponseOk,
+    zErrorValidationFailedWithDetails,
+    zErrorMcpOauthFailed
+]);
+
+export const zPostMcpServersInspectRequestTarget = z.union([
+    z.object({
+        name: z.string().min(1),
+        source: z.enum(['global'])
+    }),
+    z.object({
+        plugin_id: z.string().min(1),
+        server_name: z.string().min(1),
+        source: z.enum(['plugin'])
+    })
+]);
+
+export const zPostMcpServersInspectResponseOkItemAuthStatus = z.enum([
+    'not-applicable',
+    'bearer-token',
+    'oauth-required',
+    'oauth-authorized',
+    'oauth-expired',
+    'unavailable'
+]);
+
+export const zPostMcpServersInspectResponseOkItemConfig = z.union([
+    z.object({
+        args: z.array(z.string()).optional(),
+        command: z.string().min(1),
+        cwd: z.string().optional(),
+        deferred: z.boolean().optional(),
+        disabled_tools: z.array(z.string()).optional(),
+        enabled: z.boolean().optional(),
+        enabled_tools: z.array(z.string()).optional(),
+        env: z.record(z.string(), z.string()).optional(),
+        env_keys: z.array(z.string()).optional(),
+        environment_id: z.string().min(1).optional(),
+        executor: z.enum(['local', 'kaos']).optional(),
+        startup_timeout_ms: z.int().gte(1).lte(2147483647).optional(),
+        tool_timeout_ms: z.int().gte(1).lte(2147483647).optional(),
+        transport: z.enum(['stdio'])
+    }),
+    z.object({
+        auth: z.enum(['oauth']).optional(),
+        bearer_token_env_var: z.string().min(1).optional(),
+        deferred: z.boolean().optional(),
+        disabled_tools: z.array(z.string()).optional(),
+        enabled: z.boolean().optional(),
+        enabled_tools: z.array(z.string()).optional(),
+        header_keys: z.array(z.string()).optional(),
+        headers: z.record(z.string(), z.string()).optional(),
+        startup_timeout_ms: z.int().gte(1).lte(2147483647).optional(),
+        tool_timeout_ms: z.int().gte(1).lte(2147483647).optional(),
+        transport: z.enum(['http']),
+        url: z.url()
+    }),
+    z.object({
+        auth: z.enum(['oauth']).optional(),
+        bearer_token_env_var: z.string().min(1).optional(),
+        deferred: z.boolean().optional(),
+        disabled_tools: z.array(z.string()).optional(),
+        enabled: z.boolean().optional(),
+        enabled_tools: z.array(z.string()).optional(),
+        header_keys: z.array(z.string()).optional(),
+        headers: z.record(z.string(), z.string()).optional(),
+        startup_timeout_ms: z.int().gte(1).lte(2147483647).optional(),
+        tool_timeout_ms: z.int().gte(1).lte(2147483647).optional(),
+        transport: z.enum(['sse']),
+        url: z.url()
+    })
+]);
+
+export const zGetMcpServersResponseOk = z.object({
+    config: zPostMcpServersInspectResponseOkItemConfig,
+    mutable: z.boolean(),
+    name: z.string(),
+    origin: z.string(),
+    plugin: z.object({
+        id: z.string(),
+        name: z.string()
+    }).optional(),
+    source: z.enum([
+        'global',
+        'plugin',
+        'caller'
+    ])
+});
+
+export const zGetMcpServersResponseOk2 = z.object({
+    code: z.literal(0),
+    data: z.array(zGetMcpServersResponseOk),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zGetMcpServersResponse = z.union([
+    zGetMcpServersResponseOk2,
+    zErrorValidationFailedWithDetails
+]);
+
+export const zPostMcpServersRequest = z.union([
+    z.object({
+        args: z.array(z.string()).optional(),
+        command: z.string().min(1),
+        cwd: z.string().optional(),
+        deferred: z.boolean().optional(),
+        disabled_tools: z.array(z.string()).optional(),
+        enabled: z.boolean().optional(),
+        enabled_tools: z.array(z.string()).optional(),
+        env: z.record(z.string(), z.string()).optional(),
+        environment_id: z.string().min(1).optional(),
+        executor: z.enum(['local', 'kaos']).optional(),
+        name: z.string().min(1),
+        startup_timeout_ms: z.int().gte(1).lte(2147483647).optional(),
+        tool_timeout_ms: z.int().gte(1).lte(2147483647).optional(),
+        transport: z.enum(['stdio'])
+    }),
+    z.object({
+        auth: z.enum(['oauth']).optional(),
+        bearer_token_env_var: z.string().min(1).optional(),
+        deferred: z.boolean().optional(),
+        disabled_tools: z.array(z.string()).optional(),
+        enabled: z.boolean().optional(),
+        enabled_tools: z.array(z.string()).optional(),
+        headers: z.record(z.string(), z.string()).optional(),
+        name: z.string().min(1),
+        startup_timeout_ms: z.int().gte(1).lte(2147483647).optional(),
+        tool_timeout_ms: z.int().gte(1).lte(2147483647).optional(),
+        transport: z.enum(['http']),
+        url: z.url()
+    }),
+    z.object({
+        auth: z.enum(['oauth']).optional(),
+        bearer_token_env_var: z.string().min(1).optional(),
+        deferred: z.boolean().optional(),
+        disabled_tools: z.array(z.string()).optional(),
+        enabled: z.boolean().optional(),
+        enabled_tools: z.array(z.string()).optional(),
+        headers: z.record(z.string(), z.string()).optional(),
+        name: z.string().min(1),
+        startup_timeout_ms: z.int().gte(1).lte(2147483647).optional(),
+        tool_timeout_ms: z.int().gte(1).lte(2147483647).optional(),
+        transport: z.enum(['sse']),
+        url: z.url()
+    })
+]);
+
+export const zPostProvidersActionResponseOk = z.object({
+    changed: z.array(z.object({
+        added: z.int().gte(0).lte(9007199254740991),
+        provider_id: z.string().min(1),
+        provider_name: z.string().min(1),
+        removed: z.int().gte(0).lte(9007199254740991)
+    })),
+    failed: z.array(z.object({
+        provider: z.string().min(1),
+        reason: z.string().min(1)
+    })),
+    retired_default: z.object({
+        from: z.string().min(1),
+        from_display_name: z.string().min(1),
+        to: z.string().min(1)
+    }).optional(),
+    unchanged: z.array(z.string().min(1))
+});
+
+export const zPostProvidersRequestModels = z.array(z.object({
+    adaptive_thinking: z.boolean().optional(),
+    capabilities: z.array(z.string()).optional(),
+    display_name: z.string().min(1).optional(),
+    max_context_size: z.int().gte(1).lte(9007199254740991),
+    max_output_size: z.int().gte(1).lte(9007199254740991).optional(),
+    model: z.string().min(1),
+    protocol: z.enum([
+        'anthropic',
+        'openai',
+        'openai_responses'
+    ]).optional(),
+    support_efforts: z.array(z.string().min(1)).optional()
+})).min(1);
+
+export const zPostProvidersRequestType = z.enum([
+    'kimi',
+    'openai',
+    'openai_responses',
+    'anthropic',
+    'bedrock',
+    'google-genai',
+    'vertexai'
+]);
+
+export const zPostProvidersResponseOk = z.object({
+    api_key_env: z.string().optional(),
+    base_url: z.string().min(1).optional(),
+    default_model: z.string().min(1).optional(),
+    display_name: z.string().min(1).optional(),
+    has_api_key: z.boolean(),
+    id: z.string().min(1),
+    models: z.array(z.string().min(1)).optional(),
+    status: z.enum([
+        'connected',
+        'error',
+        'unconfigured'
+    ]),
+    type: z.string().min(1)
+});
+
+export const zGetProvidersResponseItems = z.array(zPostProvidersResponseOk);
+
+export const zPostSessionsArchiveRequest = z.object({
+    ids: z.array(z.string().min(1)).min(1)
+});
+
+export const zPostSessionsArchiveResponse = z.union([
+    z.object({
+        code: z.literal(0),
+        data: z.object({
+            failed: z.int().gte(-9007199254740991).lte(9007199254740991),
+            results: z.array(z.object({
+                error: z.object({
+                    code: z.int().gte(-9007199254740991).lte(9007199254740991),
+                    message: z.string()
+                }).optional(),
+                id: z.string(),
+                ok: z.boolean()
+            })),
+            succeeded: z.int().gte(-9007199254740991).lte(9007199254740991)
+        }),
+        details: z.unknown().optional(),
+        msg: z.string(),
+        request_id: z.string()
+    }),
+    zErrorValidationFailedWithDetails
+]);
+
+export const zPostSessionsExportResponse = z.object({
+    code: z.int().gte(-9007199254740991).lte(9007199254740991),
+    data: z.unknown().nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zPostSessionsPromptsResponseOk = z.object({
+    code: z.literal(0),
+    data: zGetSessionsPromptsResponseOkQueuedItem,
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zPostSessionsRequestMetadata = z.object({
+    cwd: z.string().min(1).optional()
+});
+
+export const zPostSessionsRequestSort = z.enum([
+    'type_first',
+    'name_asc',
+    'name_desc',
+    'mtime_desc',
+    'size_desc'
+]).default('type_first');
+
+export const zPostSessionsResponse2 = z.object({
+    code: z.int().gte(-9007199254740991).lte(9007199254740991),
+    data: z.object({
+        opened: z.literal(true)
+    }).nullable(),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zPostSessionsResponseEntriesValue2 = z.enum([
+    'clean',
+    'modified',
+    'added',
+    'deleted',
+    'renamed',
+    'untracked',
+    'ignored',
+    'conflicted'
+]);
+
+export const zPostSessionsResponseEntriesValue = z.object({
+    child_count: z.int().gte(0).lte(9007199254740991).optional(),
+    etag: z.string().optional(),
+    git_status: zPostSessionsResponseEntriesValue2.optional(),
+    is_binary: z.boolean().optional(),
+    is_directory: z.boolean().optional(),
+    is_symlink_to: z.string().optional(),
+    kind: z.enum([
+        'file',
+        'directory',
+        'symlink'
+    ]),
+    language_id: z.string().optional(),
+    mime: z.string().optional(),
+    modified_at: z.unknown(),
+    name: z.string(),
+    path: z.string(),
+    size: z.int().gte(0).lte(9007199254740991).optional()
+}).nullable();
+
+export const zPostSessionsResponse = z.object({
+    code: z.int().gte(-9007199254740991).lte(9007199254740991),
+    data: zPostSessionsResponseEntriesValue,
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zPostSessionsResponseItems = z.array(z.object({
+    child_count: z.int().gte(0).lte(9007199254740991).optional(),
+    etag: z.string().optional(),
+    git_status: zPostSessionsResponseEntriesValue2.optional(),
+    is_binary: z.boolean().optional(),
+    is_directory: z.boolean().optional(),
+    is_symlink_to: z.string().optional(),
+    kind: z.enum([
+        'file',
+        'directory',
+        'symlink'
+    ]),
+    language_id: z.string().optional(),
+    mime: z.string().optional(),
+    modified_at: z.unknown(),
+    name: z.string(),
+    path: z.string(),
+    size: z.int().gte(0).lte(9007199254740991).optional()
+}));
+
+export const zPostSessionsResponseChildrenByPath = z.record(z.string(), zPostSessionsResponseItems);
+
+export const zPostSessionsResponseItems2 = z.array(z.object({
+    kind: z.enum([
+        'file',
+        'directory',
+        'symlink'
+    ]),
+    match_positions: z.array(z.int().gte(0).lte(9007199254740991)),
+    name: z.string(),
+    path: z.string(),
+    score: z.number().gte(0).lte(1)
+}));
+
+export const zPostSessionsSkillsRequestAttachmentFile = z.object({
+    file_id: z.string().min(1).optional(),
+    media_type: z.string().min(1).optional(),
+    name: z.string().optional(),
+    path: z.string().min(1).optional(),
+    size: z.int().gte(0).lte(9007199254740991).optional(),
+    type: z.enum(['file'])
+});
+
+export const zPostSessionsSkillsRequestAttachmentImageSource = z.union([
+    z.object({
+        id: z.string().min(1).optional(),
+        kind: z.enum(['url']),
+        url: z.string().min(1)
+    }),
+    z.object({
+        data: z.string().min(1),
+        kind: z.enum(['base64']),
+        media_type: z.string().min(1)
+    }),
+    z.object({
+        file_id: z.string().min(1),
+        kind: z.enum(['file'])
+    }),
+    z.object({
+        file_id: z.string().min(1),
+        kind: z.enum(['session_media'])
+    }),
+    z.object({
+        kind: z.enum(['path']),
+        path: z.string().min(1)
+    })
+]);
+
+export const zPostSessionsSkillsRequestAttachmentImage = z.object({
+    name: z.string().min(1).optional(),
+    source: zPostSessionsSkillsRequestAttachmentImageSource,
+    type: z.enum(['image'])
+});
+
+export const zPostSessionsSkillsRequestAttachmentText = z.object({
+    text: z.string(),
+    type: z.enum(['text'])
+});
+
+export const zPostSessionsSkillsRequestAttachmentVideo = z.object({
+    name: z.string().min(1).optional(),
+    source: zPostSessionsSkillsRequestAttachmentImageSource,
+    type: z.enum(['video'])
+});
+
+export const zMessageContentInput = z.union([
+    zPostSessionsSkillsRequestAttachmentText,
+    z.object({
+        input: z.unknown(),
+        tool_call_id: z.string().min(1),
+        tool_name: z.string().min(1),
+        type: z.enum(['tool_use'])
+    }),
+    z.object({
+        is_error: z.boolean().optional(),
+        output: z.unknown(),
+        tool_call_id: z.string().min(1),
+        type: z.enum(['tool_result'])
+    }),
+    zPostSessionsSkillsRequestAttachmentImage,
+    zPostSessionsSkillsRequestAttachmentVideo,
+    zPostSessionsSkillsRequestAttachmentFile,
+    z.object({
+        signature: z.string().optional(),
+        thinking: z.string(),
+        type: z.enum(['thinking'])
+    })
+]);
+
+export const zPostSessionsPromptsRequest = z.object({
+    agent_id: z.string().min(1).optional(),
+    content: z.array(zMessageContentInput).min(1),
+    disabled_tools: z.array(z.string()).optional(),
+    goal_control: z.enum([
+        'pause',
+        'resume',
+        'cancel'
+    ]).optional(),
+    goal_objective: z.string().optional(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
+    model: z.string().min(1).optional(),
+    permission_mode: z.enum([
+        'manual',
+        'yolo',
+        'auto'
+    ]).optional(),
+    plan_mode: z.boolean().optional(),
+    profile: z.unknown().optional(),
+    prompt_id: z.string().min(1).optional(),
+    skills: z.array(z.object({
+        args: z.string().optional(),
+        name: z.string().min(1),
+        path: z.string().optional()
+    })).min(1).optional(),
+    swarm_mode: z.boolean().optional(),
+    thinking: z.string().min(1).optional()
+});
+
+export const zPostWorkspaceFsSearchResponseOk = z.object({
+    code: z.literal(0),
+    data: z.object({
+        items: zPostSessionsResponseItems2,
+        truncated: z.boolean()
+    }),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zPostWorkspacesResponse = z.object({
+    code: z.literal(40006),
+    data: z.unknown().nullable(),
+    details: z.array(z.object({
+        directory: z.string(),
+        path: z.string()
+    })).nullish(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zPostWorktreesInspectResponseOkErrorsValue = z.object({
+    code: z.int().gte(-9007199254740991).lte(9007199254740991),
+    msg: z.string()
+});
+
+export const zPostWorktreesInspectResponseOkErrors = z.record(z.string(), zPostWorktreesInspectResponseOkErrorsValue);
+
+export const zPostWorktreesLookupRequest = z.object({
+    path: z.string().min(1)
+});
+
+export const zPostWorktreesLookupResponseOkWorktreeWorkspace = z.object({
+    additional_dirs: z.array(z.string()),
+    created_at: z.unknown(),
+    id: z.string().regex(/^wd_[a-z0-9._-]+_[0-9a-f]{12}$|^wm_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/),
+    kind: z.enum(['managed', 'implicit']),
+    last_opened_at: z.unknown(),
+    name: z.string().min(1).max(100),
+    root: z.string().min(1),
+    session_count: z.int().gte(0).lte(9007199254740991)
+});
+
+export const zPostWorkspacesResponseOk = z.object({
+    code: z.literal(0),
+    data: zPostWorktreesLookupResponseOkWorktreeWorkspace,
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zPutHostsResponseOk = z.object({
+    code: z.literal(0),
+    data: z.object({
+        ok: z.literal(true)
+    }),
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zPatchRemoteControlDevicesResponse = z.union([
+    zPutHostsResponseOk,
+    zErrorValidationFailed,
+    zErrorInternalError
+]);
+
+export const zPutMcpServersResponse = z.union([
+    zGetMcpServersResponseOk2,
+    zErrorValidationFailedWithDetails,
+    zErrorMcpServerNotFound
+]);
+
+export const zWorktreeHeldPromptSkill = z.object({
+    args: z.string().optional(),
+    name: z.string().min(1),
+    path: z.string().optional()
+});
+
+export const zWorktreeHeldPrompt = z.object({
+    content: zGetSessionsPromptsResponseOkActiveContent,
+    created_at: z.unknown(),
+    failure: zPostWorktreesInspectResponseOkErrorsValue.optional(),
+    kind: z.enum(['prompt', 'skill']),
+    metadata: z.record(z.string(), z.unknown()).optional(),
+    prompt_id: z.string().min(1),
+    skill: zWorktreeHeldPromptSkill.optional(),
+    skills: z.array(zWorktreeHeldPromptSkill).optional()
+});
+
+export const zWorktreeSetupStepKind = z.enum([
+    'fetch',
+    'prune',
+    'create',
+    'changes',
+    'include'
+]);
+
+export const zWorktreeSetup = z.object({
+    commands_ran: z.int().gte(0).lte(9007199254740991),
+    ended_at: z.unknown().optional(),
+    failure: z.object({
+        conflict_files: z.array(z.string()).optional(),
+        kind: z.enum([
+            'fetch_failed',
+            'fetch_timeout',
+            'conflict',
+            'disk_full',
+            'create_failed'
+        ]),
+        remote_ref: z.string().optional(),
+        timeout_seconds: z.int().lte(9007199254740991).optional()
+    }).optional(),
+    purpose: z.enum(['create', 'recreate']),
+    request: z.object({
+        include_local_changes: z.boolean().optional(),
+        source_branch: z.string().min(1),
+        use_remote: z.boolean().optional()
+    }),
+    started_at: z.unknown(),
+    status: z.enum([
+        'running',
+        'ready',
+        'failed',
+        'stopped',
+        'local'
+    ]),
+    steps: z.array(z.object({
+        command: z.string().optional(),
+        kind: zWorktreeSetupStepKind,
+        output: z.string().optional(),
+        ref: z.string().optional(),
+        state: z.enum([
+            'pending',
+            'running',
+            'done',
+            'failed',
+            'stopped',
+            'skipped'
+        ]),
+        timed_out: z.boolean().optional()
+    })),
+    stopped_step: zWorktreeSetupStepKind.optional()
+});
+
+export const zSessionWorktree = z.object({
+    base: z.object({
+        commit: z.string().min(1).optional(),
+        ref: z.string().min(1),
+        remote: z.boolean()
+    }).optional(),
+    branch: z.string().min(1).optional(),
+    branch_missing: z.boolean().optional(),
+    held_prompt: zWorktreeHeldPrompt.optional(),
+    included_local_changes: z.boolean().optional(),
+    missing: z.boolean().optional(),
+    path: z.string().min(1).optional(),
+    setup: zWorktreeSetup
+});
+
+export const zSession = z.object({
+    activity: z.enum([
+        'idle',
+        'turn',
+        'background'
+    ]),
+    archived: z.boolean().optional(),
+    archived_at: z.unknown().optional(),
+    created_at: z.unknown(),
+    cwd: z.string(),
+    environment_cwd: z.string().optional(),
+    environment_id: z.string().optional(),
+    git: z.object({
+        branch: z.string().optional(),
+        pull_request: z.object({
+            number: z.int().gte(-9007199254740991).lte(9007199254740991),
+            state: z.enum([
+                'open',
+                'closed',
+                'merged'
+            ]),
+            url: z.string()
+        }).optional()
+    }).optional(),
+    host_id: z.string().optional(),
+    id: z.string().min(1),
+    last_prompt: z.string().optional(),
+    last_turn_outcome: z.enum([
+        'completed',
+        'interrupted',
+        'failed'
+    ]).optional(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
+    pending_interaction: z.enum([
+        'none',
+        'approval',
+        'question'
+    ]).optional(),
+    title: z.string(),
+    updated_at: z.unknown(),
+    workspace_id: z.string().regex(/^wd_[a-z0-9._-]+_[0-9a-f]{12}$|^wm_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/),
+    workspace_root: z.string().optional(),
+    worktree: zSessionWorktree.optional()
+});
+
+export const zGetSessionsResponseOkItems = z.array(z.union([zSession, z.object({
+        archived: z.boolean(),
+        host_id: z.string().optional(),
+        id: z.string().min(1)
+    })]));
+
+export const zPostSessionsResponseOk = z.object({
+    code: z.literal(0),
+    data: zSession,
+    details: z.unknown().optional(),
+    msg: z.string(),
+    request_id: z.string()
+});
+
+export const zPostSessionsForkResponse = z.union([
+    zPostSessionsResponseOk,
+    zErrorValidationFailedWithDetails,
+    zErrorAuthProvisioningRequired,
+    zErrorAuthTokenMissing,
+    zErrorAuthModelNotResolved,
+    zErrorSessionNotFound,
+    zErrorTurnNotFound,
+    zErrorSessionBusy,
+    zErrorCompactionUnable,
+    zErrorSessionUndoUnavailable,
+    zErrorWireVersionTooLow,
+    zErrorSessionOccupied,
+    zErrorSessionStale,
+    zErrorTurnNotContinuable,
+    zErrorWorktreeStateInvalid
+]);
+
+export const zPostSessionsWorktreeRetryResponse = z.union([
+    zPostSessionsResponseOk,
+    zErrorValidationFailed,
+    zErrorSessionNotFound,
+    zErrorWorkspaceNotFound,
+    zErrorSessionBusy,
+    zErrorWireVersionTooLow,
+    zErrorSessionOccupied,
+    zErrorSessionStale,
+    zErrorWorktreeUnsupported,
+    zErrorWorktreeStateInvalid
+]);
+
 export const zGetBy__Path = z.object({
     '*': z.string()
 });
@@ -10,8 +1863,16 @@ export const zGetCapabilityPath = z.object({
     capability_id: z.string().min(1)
 });
 
+export const zInstallCapabilityBody = z.object({
+    stop_running_processes: z.boolean().optional()
+});
+
 export const zInstallCapabilityPath = z.object({
-    tail: z.string().min(1)
+    capability_id: z.string().min(1)
+});
+
+export const zRequestCapabilityPermissionsPath = z.object({
+    capability_id: z.string().min(1)
 });
 
 export const zGetCatalogProviderPath = z.object({
@@ -19,12 +1880,17 @@ export const zGetCatalogProviderPath = z.object({
 });
 
 export const zPostApiV1ConfigBody = z.object({
+    auto_session_title: z.boolean().optional(),
     background: z.unknown().optional(),
     default_model: z.string().optional(),
     default_permission_mode: z.string().optional(),
     default_plan_mode: z.boolean().optional(),
     default_provider: z.string().optional(),
-    experimental: z.record(z.string(), z.boolean()).optional(),
+    disable_feedback_survey: z.boolean().optional(),
+    experimental: z.object({
+        cli: z.record(z.string(), z.boolean()).optional(),
+        desktop: z.record(z.string(), z.boolean()).optional()
+    }).optional(),
     extra_skill_dirs: z.array(z.string()).optional(),
     hooks: z.array(z.unknown()).optional(),
     loop_control: z.unknown().optional(),
@@ -39,6 +1905,77 @@ export const zPostApiV1ConfigBody = z.object({
     telemetry: z.boolean().optional(),
     thinking: z.unknown().optional(),
     yolo: z.boolean().optional()
+});
+
+export const zPostApiV1FeedbackBody = z.union([
+    z.object({
+        category: z.enum([
+            'bug',
+            'suggestion',
+            'other'
+        ]),
+        client: z.enum(['desktop', 'web']).optional(),
+        content: z.string().min(1).max(2000),
+        kind: z.enum(['global']),
+        session_id: z.string().min(1).max(200).optional(),
+        source: z.enum([
+            'user_menu',
+            'sidebar',
+            'command',
+            'menu'
+        ]),
+        upload_logs: z.boolean().optional(),
+        upload_session: z.boolean().optional()
+    }),
+    z.object({
+        client: z.enum(['desktop', 'web']).optional(),
+        kind: z.enum(['turn']),
+        rating: z.enum(['up', 'down']),
+        reply_id: z.string().min(1).max(200).optional(),
+        session_id: z.string().min(1).max(200),
+        turn_id: z.string().min(1).max(200)
+    })
+]);
+
+export const zPatchApiV1FeedbackByFeedbackIdBody = z.union([
+    z.object({
+        content: z.string().min(1).max(2000).optional(),
+        kind: z.enum(['details']),
+        reasons: z.array(z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/)).max(12),
+        upload_session: z.boolean().optional()
+    }),
+    z.object({
+        kind: z.enum(['cancel'])
+    })
+]);
+
+export const zPatchApiV1FeedbackByFeedbackIdPath = z.object({
+    feedback_id: z.int().lte(9007199254740991)
+});
+
+export const zPostApiV1FeedbackByFeedbackIdAttachmentsBody = z.object({
+    file: z.string()
+});
+
+export const zPostApiV1FeedbackByFeedbackIdAttachmentsPath = z.object({
+    feedback_id: z.int().lte(9007199254740991)
+});
+
+export const zPostApiV1FeedbackByFeedbackIdAttachmentsQuery = z.object({
+    kind: z.enum(['media', 'diagnostics'])
+});
+
+export const zPostApiV1FeedbackByFeedbackIdAttachmentsSessionBody = z.object({
+    host_id: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/).optional(),
+    session_id: z.string().min(1).max(200)
+});
+
+export const zPostApiV1FeedbackByFeedbackIdAttachmentsSessionPath = z.object({
+    feedback_id: z.int().lte(9007199254740991)
+});
+
+export const zPostApiV1FeedbackSessionArchivesBody = z.object({
+    session_id: z.string().min(1).max(200)
 });
 
 export const zPostApiV1FilesBody = z.object({
@@ -60,39 +1997,220 @@ export const zFsBrowseQuery = z.object({
 });
 
 export const zFsContentQuery = z.object({
-    path: z.string().min(1)
+    path: z.string().min(1),
+    environment_id: z.string().min(1).optional()
+});
+
+export const zWriteFsContentBody = z.string();
+
+export const zWriteFsContentQuery = z.object({
+    path: z.string().min(1),
+    environment_id: z.string().min(1).optional(),
+    revision: z.union([
+        z.enum(['missing']),
+        z.string().regex(/^[0-9a-f]{64}$/)
+    ])
 });
 
 export const zFsMkdirBody = z.object({
+    environment_id: z.string().min(1).optional(),
     path: z.string().min(1)
 });
 
 export const zFsSuggestBody = z.object({
     exclude_globs: z.array(z.string()).optional(),
-    follow_gitignore: z.boolean().optional().default(true),
+    follow_gitignore: z.boolean().optional().default(false),
     include_globs: z.array(z.string()).optional(),
     limit: z.int().gte(1).lte(200).optional().default(50),
     query: z.string(),
     roots: z.array(z.string().min(1)).min(1).max(32),
-    runtime_id: z.string().min(1).optional(),
-    show_hidden: z.boolean().optional().default(false)
+    show_hidden: z.boolean().optional().default(false),
+    stream: z.boolean().optional().default(false)
 });
 
-export const zGetApiV1GuiStoreGetItemQuery = z.object({
-    key: z.string().min(1).max(256)
+export const zPostApiV1HostsConnectBody = zPostHostsConnectRequest;
+
+export const zPostApiV1HostsCopyProvidersBody = zPostHostsConnectRequest;
+
+export const zPostApiV1HostsTestBody = zPostHostsTestRequest;
+
+export const zDeleteApiV1HostsByIdPath = z.object({
+    id: z.string()
 });
 
-export const zPostApiV1GuiStoreRemoveItemBody = z.object({
-    key: z.string().min(1).max(256)
+export const zPutApiV1HostsByIdBody = zPostHostsTestRequest;
+
+export const zPutApiV1HostsByIdPath = z.object({
+    id: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/)
 });
 
-export const zPostApiV1GuiStoreSetItemBody = z.object({
-    key: z.string().min(1).max(256),
-    value: z.string()
+export const zDeleteApiV1HostsByIdProxyPath = z.object({
+    id: z.string()
 });
 
-export const zRestartMcpServerPath = z.object({
-    tail: z.string()
+export const zGetApiV1HostsByIdProxyPath = z.object({
+    id: z.string()
+});
+
+export const zHeadApiV1HostsByIdProxyPath = z.object({
+    id: z.string()
+});
+
+export const zPatchApiV1HostsByIdProxyPath = z.object({
+    id: z.string()
+});
+
+export const zPostApiV1HostsByIdProxyPath = z.object({
+    id: z.string()
+});
+
+export const zPutApiV1HostsByIdProxyPath = z.object({
+    id: z.string()
+});
+
+export const zDeleteApiV1HostsByIdProxyBy__Path = z.object({
+    id: z.string(),
+    '*': z.string()
+});
+
+export const zGetApiV1HostsByIdProxyBy__Path = z.object({
+    id: z.string(),
+    '*': z.string()
+});
+
+export const zHeadApiV1HostsByIdProxyBy__Path = z.object({
+    id: z.string(),
+    '*': z.string()
+});
+
+export const zPatchApiV1HostsByIdProxyBy__Path = z.object({
+    id: z.string(),
+    '*': z.string()
+});
+
+export const zPostApiV1HostsByIdProxyBy__Path = z.object({
+    id: z.string(),
+    '*': z.string()
+});
+
+export const zPutApiV1HostsByIdProxyBy__Path = z.object({
+    id: z.string(),
+    '*': z.string()
+});
+
+export const zGetApiV1McpAuthStatusesQuery = z.object({
+    cwd: z.string().min(1).optional(),
+    verify: z.enum(['true', 'false']).optional()
+});
+
+export const zPostApiV1McpAuthBeginBody = zPostMcpServersInspectRequestTarget;
+
+export const zPostApiV1McpAuthBeginQuery = z.object({
+    cwd: z.string().min(1).optional()
+});
+
+export const zPostApiV1McpAuthCancelBody = z.object({
+    flow_id: z.string().min(1)
+});
+
+export const zPostApiV1McpAuthCompleteBody = z.object({
+    flow_id: z.string().min(1),
+    timeout_ms: z.int().gte(1).lte(2147483647).optional()
+});
+
+export const zPostApiV1McpAuthResetBody = zPostMcpServersInspectRequestTarget;
+
+export const zPostApiV1McpAuthResetQuery = z.object({
+    cwd: z.string().min(1).optional()
+});
+
+export const zGetApiV1McpServersQuery = z.object({
+    cwd: z.string().min(1).optional()
+});
+
+export const zPostApiV1McpServersBody = zPostMcpServersRequest;
+
+export const zPostApiV1McpServersQuery = z.object({
+    cwd: z.string().min(1).optional()
+});
+
+export const zPostApiV1McpServersInspectBody = z.object({
+    cwd: z.string().min(1).optional(),
+    targets: z.array(zPostMcpServersInspectRequestTarget).optional()
+});
+
+export const zPostApiV1McpServersTestBody = z.object({
+    cwd: z.string().min(1).optional(),
+    name: z.string().min(1).optional(),
+    server: zPostMcpServersRequest.optional()
+});
+
+export const zDeleteApiV1McpServersByNamePath = z.object({
+    name: z.string().min(1)
+});
+
+export const zDeleteApiV1McpServersByNameQuery = z.object({
+    cwd: z.string().min(1).optional()
+});
+
+export const zGetApiV1McpServersByNamePath = z.object({
+    name: z.string().min(1)
+});
+
+export const zGetApiV1McpServersByNameQuery = z.object({
+    cwd: z.string().min(1).optional()
+});
+
+export const zPutApiV1McpServersByNameBody = z.union([
+    z.object({
+        args: z.array(z.string()).optional(),
+        command: z.string().min(1),
+        cwd: z.string().optional(),
+        deferred: z.boolean().optional(),
+        disabled_tools: z.array(z.string()).optional(),
+        enabled: z.boolean().optional(),
+        enabled_tools: z.array(z.string()).optional(),
+        env: z.record(z.string(), z.string()).optional(),
+        environment_id: z.string().min(1).optional(),
+        executor: z.enum(['local', 'kaos']).optional(),
+        startup_timeout_ms: z.int().gte(1).lte(2147483647).optional(),
+        tool_timeout_ms: z.int().gte(1).lte(2147483647).optional(),
+        transport: z.enum(['stdio'])
+    }),
+    z.object({
+        auth: z.enum(['oauth']).optional(),
+        bearer_token_env_var: z.string().min(1).optional(),
+        deferred: z.boolean().optional(),
+        disabled_tools: z.array(z.string()).optional(),
+        enabled: z.boolean().optional(),
+        enabled_tools: z.array(z.string()).optional(),
+        headers: z.record(z.string(), z.string()).optional(),
+        startup_timeout_ms: z.int().gte(1).lte(2147483647).optional(),
+        tool_timeout_ms: z.int().gte(1).lte(2147483647).optional(),
+        transport: z.enum(['http']),
+        url: z.url()
+    }),
+    z.object({
+        auth: z.enum(['oauth']).optional(),
+        bearer_token_env_var: z.string().min(1).optional(),
+        deferred: z.boolean().optional(),
+        disabled_tools: z.array(z.string()).optional(),
+        enabled: z.boolean().optional(),
+        enabled_tools: z.array(z.string()).optional(),
+        headers: z.record(z.string(), z.string()).optional(),
+        startup_timeout_ms: z.int().gte(1).lte(2147483647).optional(),
+        tool_timeout_ms: z.int().gte(1).lte(2147483647).optional(),
+        transport: z.enum(['sse']),
+        url: z.url()
+    })
+]);
+
+export const zPutApiV1McpServersByNamePath = z.object({
+    name: z.string().min(1)
+});
+
+export const zPutApiV1McpServersByNameQuery = z.object({
+    cwd: z.string().min(1).optional()
 });
 
 export const zSetDefaultModelPath = z.object({
@@ -124,42 +2242,69 @@ export const zGetApiV1OauthUserinfoQuery = z.object({
     provider: z.string().min(1).optional()
 });
 
-export const zInstallPluginBody = z.object({
-    source: z.string().min(1)
+export const zGetApiV1OauthWorkspacesQuery = z.object({
+    provider: z.string().min(1).optional()
+});
+
+export const zPostApiV1OauthWorkspacesSwitchBody = z.object({
+    provider: z.string().min(1).optional(),
+    target: z.union([
+        z.object({
+            kind: z.enum(['personal'])
+        }),
+        z.object({
+            business_id: z.string().min(1),
+            kind: z.enum(['business'])
+        })
+    ])
+});
+
+export const zInstallPluginBody = z.union([
+    z.object({
+        source: z.string().min(1)
+    }),
+    z.object({
+        expected_sha256: z.string().regex(/^[A-Fa-f0-9]{64}$/).optional(),
+        expected_version: z.string().min(1).optional(),
+        marketplace_id: z.string().min(1)
+    })
+]);
+
+export const zGetPluginInfoPath = z.object({
+    tail: z.string().min(1)
+});
+
+export const zGetPluginInfoQuery = z.object({
+    locale: z.string().min(1).optional()
 });
 
 export const zPluginActionPath = z.object({
     tail: z.string().min(1)
 });
 
+export const zPreviewPluginBody = z.object({
+    expected_sha256: z.string().regex(/^[A-Fa-f0-9]{64}$/).optional(),
+    expected_version: z.string().min(1).optional(),
+    locale: z.string().min(1).optional(),
+    marketplace_id: z.string().min(1)
+});
+
 export const zCreateProviderBody = z.object({
     api_key: z.string().optional(),
+    api_key_env: z.string().optional(),
     base_url: z.string().optional(),
     default_model: z.string().min(1).optional(),
+    display_name: z.string().optional(),
     id: z.string().regex(/^[\p{L}\p{N}][\p{L}\p{N}\-_ ]*$/u),
-    models: z.array(z.object({
-        adaptive_thinking: z.boolean().optional(),
-        capabilities: z.array(z.string()).optional(),
-        display_name: z.string().min(1).optional(),
-        max_context_size: z.int().gte(1).lte(9007199254740991),
-        max_output_size: z.int().gte(1).lte(9007199254740991).optional(),
-        model: z.string().min(1),
-        support_efforts: z.array(z.string().min(1)).optional()
-    })).min(1),
-    type: z.enum([
-        'kimi',
-        'openai',
-        'openai_responses',
-        'anthropic',
-        'google-genai',
-        'vertexai'
-    ])
+    models: zPostProvidersRequestModels,
+    type: zPostProvidersRequestType
 });
 
 export const zProviderCollectionActionBody = z.object({
     api_key: z.string().optional(),
     base_url: z.string().optional(),
     catalog_id: z.string().min(1).optional(),
+    display_name: z.string().optional(),
     id: z.string().regex(/^[\p{L}\p{N}][\p{L}\p{N}\-_ ]*$/u).optional(),
     url: z.string().min(1).optional()
 });
@@ -178,26 +2323,13 @@ export const zGetApiV1ProvidersByProviderIdPath = z.object({
 
 export const zReplaceProviderBody = z.object({
     api_key: z.string().optional(),
+    api_key_env: z.string().optional(),
     base_url: z.string().optional(),
     default_model: z.string().min(1).optional(),
-    models: z.array(z.object({
-        adaptive_thinking: z.boolean().optional(),
-        capabilities: z.array(z.string()).optional(),
-        display_name: z.string().min(1).optional(),
-        max_context_size: z.int().gte(1).lte(9007199254740991),
-        max_output_size: z.int().gte(1).lte(9007199254740991).optional(),
-        model: z.string().min(1),
-        support_efforts: z.array(z.string().min(1)).optional()
-    })).min(1),
+    display_name: z.string().optional(),
+    models: zPostProvidersRequestModels,
     new_id: z.string().regex(/^[\p{L}\p{N}][\p{L}\p{N}\-_ ]*$/u).optional(),
-    type: z.enum([
-        'kimi',
-        'openai',
-        'openai_responses',
-        'anthropic',
-        'google-genai',
-        'vertexai'
-    ])
+    type: zPostProvidersRequestType
 });
 
 export const zReplaceProviderPath = z.object({
@@ -206,6 +2338,26 @@ export const zReplaceProviderPath = z.object({
 
 export const zRefreshProviderPath = z.object({
     tail: z.string().min(1)
+});
+
+export const zPostApiV1RemoteControlBody = z.object({
+    enabled: z.boolean()
+});
+
+export const zDeleteApiV1RemoteControlDevicesByIdPath = z.object({
+    id: z.string().min(1)
+});
+
+export const zPatchApiV1RemoteControlDevicesByIdBody = z.object({
+    alias: z.string().min(1).max(50)
+});
+
+export const zPatchApiV1RemoteControlDevicesByIdPath = z.object({
+    id: z.string().min(1)
+});
+
+export const zPostApiV1RemoteControlDevicesByIdDeactivatePath = z.object({
+    id: z.string().min(1)
 });
 
 export const zPostApiV1SearchBody = z.object({
@@ -233,14 +2385,50 @@ export const zPostApiV1SearchBody = z.object({
 });
 
 export const zGetApiV1SessionsQuery = z.object({
+    workspace_id: z.union([
+        z.string().min(1),
+        z.array(z.string().min(1)).min(1)
+    ]).optional(),
+    archived: z.enum([
+        'false',
+        'true',
+        'all'
+    ]).optional(),
+    has_prompt: z.boolean(),
+    busy: z.boolean(),
+    activity: z.union([
+        z.enum([
+            'idle',
+            'turn',
+            'background'
+        ]),
+        z.array(z.enum([
+            'idle',
+            'turn',
+            'background'
+        ])).min(1)
+    ]).optional(),
+    updated_after: z.string().optional(),
+    updated_before: z.string().optional(),
+    query: z.string().optional(),
+    sort: z.enum([
+        'updated_at_desc',
+        'updated_at_asc',
+        'created_at_desc'
+    ]).optional(),
+    view: z.enum(['flat', 'by_workspace']).optional(),
+    group_page_size: z.int().gte(1).lte(10000).optional(),
+    include: z.string().optional(),
+    fields: z.string().optional(),
+    page_size: z.int().gte(1).lte(10000).optional(),
+    page_token: z.string().min(1).optional(),
+    page: z.int().gte(1).lte(9007199254740991).optional(),
     before_id: z.string().min(1).optional(),
     after_id: z.string().min(1).optional(),
-    page_size: z.int().gte(1).lte(100).optional(),
-    busy: z.boolean(),
     include_archive: z.boolean(),
     exclude_empty: z.boolean(),
     archived_only: z.boolean(),
-    workspace_id: z.string().regex(/^wd_[a-z0-9._-]+_[0-9a-f]{12}$/).optional()
+    hosts: z.enum(['include']).optional()
 });
 
 export const zPostApiV1SessionsBody = z.object({
@@ -248,10 +2436,10 @@ export const zPostApiV1SessionsBody = z.object({
         goal_control: z.enum([
             'pause',
             'resume',
-            'cancel'
+            'cancel',
+            'edit'
         ]).optional(),
         goal_objective: z.string().optional(),
-        mcp_servers: z.array(z.string()).optional(),
         model: z.string().optional(),
         permission_mode: z.enum([
             'manual',
@@ -259,38 +2447,119 @@ export const zPostApiV1SessionsBody = z.object({
             'auto'
         ]).optional(),
         plan_mode: z.boolean().optional(),
+        profile: z.string().min(1).optional(),
         swarm_mode: z.boolean().optional(),
-        system_prompt: z.string().optional(),
         thinking: z.string().min(1).optional(),
-        tools: z.array(z.string()).optional(),
         tower_base: z.string().min(1).optional(),
         tower_mode: z.boolean().optional()
     }).optional(),
-    metadata: z.object({
-        cwd: z.string().min(1)
-    }).optional(),
+    cwd: z.string().min(1).optional(),
+    environment_cwd: z.string().min(1).optional(),
+    environment_id: z.string().min(1).optional(),
+    metadata: zPostSessionsRequestMetadata.optional(),
     title: z.string().min(1).optional(),
-    workspace_id: z.string().regex(/^wd_[a-z0-9._-]+_[0-9a-f]{12}$/).optional()
+    workspace_id: z.string().regex(/^wd_[a-z0-9._-]+_[0-9a-f]{12}$|^wm_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/).optional(),
+    workspace_root: z.string().min(1).optional(),
+    worktree: z.object({
+        include_local_changes: z.boolean().optional(),
+        source_branch: z.string().min(1),
+        use_remote: z.boolean().optional()
+    }).optional()
 });
+
+export const zPostApiV1SessionsArchiveBody = zPostSessionsArchiveRequest;
+
+export const zPostApiV1SessionsRestoreBody = zPostSessionsArchiveRequest;
 
 export const zGetApiV1SessionsBySessionIdPath = z.object({
     session_id: z.string().min(1)
 });
 
-export const zRunSessionArchiveActionBody = z.object({
-    count: z.int().lte(9007199254740991).optional(),
-    instruction: z.string().optional(),
-    metadata: z.record(z.string(), z.unknown()).optional(),
-    page_size: z.int().gte(1).lte(100).optional(),
-    title: z.string().min(1).optional()
+export const zGetApiV1SessionsBySessionIdQuery = z.object({
+    hosts: z.enum(['include']).optional()
 });
 
 export const zRunSessionArchiveActionPath = z.object({
     session_id: z.string().min(1)
 });
 
+export const zRunSessionBtwActionPath = z.object({
+    session_id: z.string().min(1)
+});
+
+export const zRunSessionCancelActionBody = z.object({
+    agent_id: z.string().min(1).optional(),
+    include_background: z.boolean().optional()
+});
+
+export const zRunSessionCancelActionPath = z.object({
+    session_id: z.string().min(1)
+});
+
+export const zRunSessionCompactActionBody = z.object({
+    instruction: z.string().optional()
+});
+
+export const zRunSessionCompactActionPath = z.object({
+    session_id: z.string().min(1)
+});
+
+export const zRunSessionContinueActionPath = z.object({
+    session_id: z.string().min(1)
+});
+
+export const zRunSessionDeleteActionBody = z.object({
+    delete_branch: z.boolean().optional(),
+    remove_worktree: z.boolean().optional()
+});
+
+export const zRunSessionDeleteActionPath = z.object({
+    session_id: z.string().min(1)
+});
+
+export const zRunSessionForkActionBody = z.object({
+    metadata: z.record(z.string(), z.unknown()).optional(),
+    title: z.string().min(1).optional(),
+    turn_index: z.int().gte(0).lte(9007199254740991).optional()
+});
+
+export const zRunSessionForkActionPath = z.object({
+    session_id: z.string().min(1)
+});
+
+export const zRunSessionReloadActionPath = z.object({
+    session_id: z.string().min(1)
+});
+
+export const zRunSessionRestoreActionPath = z.object({
+    session_id: z.string().min(1)
+});
+
+export const zRunSessionTakeoverActionPath = z.object({
+    session_id: z.string().min(1)
+});
+
+export const zRunSessionUndoActionBody = z.object({
+    agent_id: z.string().min(1).optional(),
+    turn_id: z.string().min(1)
+});
+
+export const zRunSessionUndoActionPath = z.object({
+    session_id: z.string().min(1)
+});
+
+export const zRunSessionWaitActionBody = z.object({
+    timeout_ms: z.int().gte(0).lte(60000).optional()
+});
+
+export const zRunSessionWaitActionPath = z.object({
+    session_id: z.string().min(1)
+});
+
 export const zFsActionBody = z.union([
     z.object({
+        allow_external_symlinks: z.boolean().optional(),
+        allow_ignored_globs: z.array(z.string()).optional(),
         depth: z.int().gte(1).lte(10).optional().default(1),
         exclude_globs: z.array(z.string()).optional(),
         follow_gitignore: z.boolean().optional().default(true),
@@ -298,15 +2567,10 @@ export const zFsActionBody = z.union([
         limit: z.int().gte(1).lte(1000).optional().default(200),
         path: z.string().optional().default('.'),
         show_hidden: z.boolean().optional().default(false),
-        sort: z.enum([
-            'type_first',
-            'name_asc',
-            'name_desc',
-            'mtime_desc',
-            'size_desc'
-        ]).optional().default('type_first')
+        sort: zPostSessionsRequestSort.optional()
     }),
     z.object({
+        allow_external_symlinks: z.boolean().optional(),
         encoding: z.enum([
             'auto',
             'utf-8',
@@ -324,17 +2588,9 @@ export const zFsActionBody = z.union([
         limit: z.int().gte(1).lte(1000).optional().default(200),
         paths: z.array(z.string().min(1)).min(1).max(100),
         show_hidden: z.boolean().optional().default(false),
-        sort: z.enum([
-            'type_first',
-            'name_asc',
-            'name_desc',
-            'mtime_desc',
-            'size_desc'
-        ]).optional().default('type_first')
+        sort: zPostSessionsRequestSort.optional()
     }),
-    z.object({
-        path: z.string().min(1)
-    }),
+    zPostWorktreesLookupRequest,
     z.object({
         paths: z.array(z.string().min(1)).min(1).max(1000)
     }),
@@ -344,7 +2600,7 @@ export const zFsActionBody = z.union([
     }),
     z.object({
         exclude_globs: z.array(z.string()).optional(),
-        follow_gitignore: z.boolean().optional().default(true),
+        follow_gitignore: z.boolean().optional().default(false),
         include_globs: z.array(z.string()).optional(),
         limit: z.int().gte(1).lte(200).optional().default(50),
         query: z.string()
@@ -362,27 +2618,22 @@ export const zFsActionBody = z.union([
         regex: z.boolean().optional().default(false)
     }),
     z.object({
-        paths: z.array(z.string().min(1)).optional()
+        include_pull_request: z.boolean().optional(),
+        include_untracked: z.boolean().optional(),
+        paths: z.array(z.string().min(1)).optional(),
+        root: z.string().min(1).optional()
     }),
     z.object({
-        path: z.string().min(1)
+        path: z.string().min(1),
+        root: z.string().min(1).optional()
     }),
     z.object({
         line: z.int().lte(9007199254740991).optional(),
         path: z.string().min(1)
     }),
     z.object({
-        app_id: z.enum([
-            'finder',
-            'cursor',
-            'vscode',
-            'iterm',
-            'terminal'
-        ]),
+        app_id: zGetMetaResponseOpenInApp,
         line: z.int().lte(9007199254740991).optional(),
-        path: z.string().min(1)
-    }),
-    z.object({
         path: z.string().min(1)
     })
 ]);
@@ -392,47 +2643,57 @@ export const zFsActionPath = z.object({
     tail: z.string().min(1)
 });
 
-export const zGetApiV1SessionsBySessionIdApprovalsPath = z.object({
-    session_id: z.string().min(1)
-});
-
-export const zGetApiV1SessionsBySessionIdApprovalsQuery = z.object({
-    status: z.enum(['pending'])
-});
-
-export const zPostApiV1SessionsBySessionIdApprovalsByApprovalIdBody = z.object({
-    decision: z.enum([
-        'approved',
-        'rejected',
-        'cancelled'
-    ]),
-    feedback: z.string().optional(),
-    scope: z.enum(['session']).optional(),
-    selected_label: z.string().optional()
-});
-
-export const zPostApiV1SessionsBySessionIdApprovalsByApprovalIdPath = z.object({
+export const zRunAgentCloseActionPath = z.object({
     session_id: z.string().min(1),
-    approval_id: z.string().min(1)
+    agent_id: z.string().min(1)
 });
 
-export const zGetApiV1SessionsBySessionIdChildrenPath = z.object({
+export const zGetApiV1SessionsBySessionIdAgentsByAgentIdTurnsPath = z.object({
+    session_id: z.string().min(1),
+    agent_id: z.string().min(1).regex(/^[^\/\\]+$/)
+});
+
+export const zGetApiV1SessionsBySessionIdAgentsByAgentIdTurnsQuery = z.object({
+    before_ordinal: z.int().gte(0).lte(9007199254740991).optional(),
+    page_size: z.int().gte(1).lte(200).optional()
+});
+
+export const zGetApiV1SessionsBySessionIdContextItemsPath = z.object({
     session_id: z.string().min(1)
 });
 
-export const zGetApiV1SessionsBySessionIdChildrenQuery = z.object({
-    before_id: z.string().min(1).optional(),
-    after_id: z.string().min(1).optional(),
-    page_size: z.int().gte(1).lte(100).optional(),
-    busy: z.boolean()
+export const zGetApiV1SessionsBySessionIdContextItemsQuery = z.object({
+    agent_id: z.string().min(1).regex(/^[^\/\\]+$/).optional(),
+    role: z.union([
+        z.string(),
+        z.array(z.string())
+    ]).optional(),
+    offset: z.int().gte(0).lte(9007199254740991).optional(),
+    limit: z.int().gte(1).lte(500).optional()
 });
 
-export const zPostApiV1SessionsBySessionIdChildrenBody = z.object({
-    metadata: z.record(z.string(), z.unknown()).optional(),
-    title: z.string().min(1).optional()
+export const zGetApiV1SessionsBySessionIdContextItemsByItemIdPath = z.object({
+    session_id: z.string().min(1),
+    item_id: z.string().min(1)
 });
 
-export const zPostApiV1SessionsBySessionIdChildrenPath = z.object({
+export const zGetApiV1SessionsBySessionIdContextItemsByItemIdQuery = z.object({
+    agent_id: z.string().min(1).regex(/^[^\/\\]+$/).optional()
+});
+
+export const zGetApiV1SessionsBySessionIdContextSummaryPath = z.object({
+    session_id: z.string().min(1)
+});
+
+export const zGetApiV1SessionsBySessionIdContextSummaryQuery = z.object({
+    agent_id: z.string().min(1).regex(/^[^\/\\]+$/).optional()
+});
+
+export const zGetApiV1SessionsBySessionIdEnvironmentPath = z.object({
+    session_id: z.string().min(1)
+});
+
+export const zGetApiV1SessionsBySessionIdEnvironmentsPath = z.object({
     session_id: z.string().min(1)
 });
 
@@ -450,7 +2711,7 @@ export const zGetApiV1SessionsBySessionIdFileHistoryChangesPath = z.object({
 });
 
 export const zGetApiV1SessionsBySessionIdFileHistoryChangesQuery = z.object({
-    turn_id: z.int().gte(0).lte(9007199254740991)
+    turn_number: z.int().gte(0).lte(9007199254740991)
 });
 
 export const zGetApiV1SessionsBySessionIdFileHistoryContentPath = z.object({
@@ -458,7 +2719,7 @@ export const zGetApiV1SessionsBySessionIdFileHistoryContentPath = z.object({
 });
 
 export const zGetApiV1SessionsBySessionIdFileHistoryContentQuery = z.object({
-    turn_id: z.int().gte(0).lte(9007199254740991),
+    turn_number: z.int().gte(0).lte(9007199254740991),
     path: z.string().min(1),
     phase: z.enum(['start', 'end']).optional()
 });
@@ -469,11 +2730,62 @@ export const zDownloadFilePath = z.object({
 });
 
 export const zDownloadFileQuery = z.object({
-    runtime_id: z.string().min(1).optional()
+    allow_external_symlinks: z.enum(['true', 'false']).optional()
 });
 
-export const zGetApiV1SessionsBySessionIdGoalPath = z.object({
+export const zListSessionInteractionsPath = z.object({
     session_id: z.string().min(1)
+});
+
+export const zPostApiV1SessionsBySessionIdInteractionsByInteractionIdBody = z.union([
+    z.object({
+        decision: z.enum([
+            'approved',
+            'rejected',
+            'cancelled'
+        ]),
+        feedback: z.string().optional(),
+        kind: z.enum(['approval']),
+        scope: z.enum(['session']).optional(),
+        selected_label: z.string().optional()
+    }),
+    z.object({
+        answers: z.record(z.string(), z.union([
+            z.object({
+                kind: z.enum(['single']),
+                option_id: z.string().min(1)
+            }),
+            z.object({
+                kind: z.enum(['multi']),
+                option_ids: z.array(z.string().min(1)).min(1)
+            }),
+            z.object({
+                kind: z.enum(['other']),
+                text: z.string()
+            }),
+            z.object({
+                kind: z.enum(['multi_with_other']),
+                option_ids: z.array(z.string().min(1)),
+                other_text: z.string()
+            }),
+            z.object({
+                kind: z.enum(['skipped'])
+            })
+        ])).optional(),
+        dismissed: z.literal(true).optional(),
+        kind: z.enum(['question']),
+        method: z.enum([
+            'enter',
+            'space',
+            'number_key',
+            'click'
+        ]).optional()
+    })
+]);
+
+export const zPostApiV1SessionsBySessionIdInteractionsByInteractionIdPath = z.object({
+    session_id: z.string().min(1),
+    interaction_id: z.string().min(1)
 });
 
 export const zGetApiV1SessionsBySessionIdMediaByFileIdPath = z.object({
@@ -481,40 +2793,15 @@ export const zGetApiV1SessionsBySessionIdMediaByFileIdPath = z.object({
     file_id: z.string().min(1)
 });
 
-export const zGetApiV1SessionsBySessionIdMessagesPath = z.object({
-    session_id: z.string().min(1)
-});
-
-export const zGetApiV1SessionsBySessionIdMessagesQuery = z.object({
-    before_id: z.string().min(1).optional(),
-    after_id: z.string().min(1).optional(),
-    page_size: z.int().gte(1).lte(100).optional(),
-    role: z.enum([
-        'user',
-        'assistant',
-        'tool',
-        'system'
-    ]).optional()
-});
-
-export const zGetApiV1SessionsBySessionIdMessagesByMessageIdPath = z.object({
-    session_id: z.string().min(1),
-    message_id: z.string().min(1)
-});
-
-export const zGetApiV1SessionsBySessionIdProfilePath = z.object({
-    session_id: z.string().min(1)
-});
-
 export const zPostApiV1SessionsBySessionIdProfileBody = z.object({
     agent_config: z.object({
         goal_control: z.enum([
             'pause',
             'resume',
-            'cancel'
+            'cancel',
+            'edit'
         ]).optional(),
         goal_objective: z.string().optional(),
-        mcp_servers: z.array(z.string()).optional(),
         model: z.string().optional(),
         permission_mode: z.enum([
             'manual',
@@ -522,32 +2809,13 @@ export const zPostApiV1SessionsBySessionIdProfileBody = z.object({
             'auto'
         ]).optional(),
         plan_mode: z.boolean().optional(),
+        profile: z.unknown().optional(),
         swarm_mode: z.boolean().optional(),
-        system_prompt: z.string().optional(),
         thinking: z.string().min(1).optional(),
-        tools: z.array(z.string()).optional(),
         tower_base: z.string().min(1).optional(),
         tower_mode: z.boolean().optional()
     }).optional(),
-    metadata: z.object({
-        cwd: z.string().min(1).optional()
-    }).optional(),
-    permission_rules: z.array(z.object({
-        created_at: z.string(),
-        created_by: z.enum(['user', 'agent']),
-        decision: z.enum(['approved']),
-        id: z.string().min(1),
-        matcher: z.object({
-            kind: z.enum([
-                'command_prefix',
-                'path_glob',
-                'exact_input',
-                'always'
-            ]),
-            value: z.string().optional()
-        }).optional(),
-        tool_name: z.string().min(1)
-    })).optional(),
+    metadata: zPostSessionsRequestMetadata.optional(),
     title: z.string().min(1).optional()
 });
 
@@ -559,117 +2827,7 @@ export const zListPromptsPath = z.object({
     session_id: z.string().min(1)
 });
 
-export const zSubmitPromptBody = z.object({
-    agent_id: z.string().min(1).optional(),
-    content: z.array(z.union([
-        z.object({
-            text: z.string(),
-            type: z.enum(['text'])
-        }),
-        z.object({
-            input: z.unknown(),
-            tool_call_id: z.string().min(1),
-            tool_name: z.string().min(1),
-            type: z.enum(['tool_use'])
-        }),
-        z.object({
-            is_error: z.boolean().optional(),
-            output: z.unknown(),
-            tool_call_id: z.string().min(1),
-            type: z.enum(['tool_result'])
-        }),
-        z.object({
-            source: z.union([
-                z.object({
-                    id: z.string().min(1).optional(),
-                    kind: z.enum(['url']),
-                    url: z.string().min(1)
-                }),
-                z.object({
-                    data: z.string().min(1),
-                    kind: z.enum(['base64']),
-                    media_type: z.string().min(1)
-                }),
-                z.object({
-                    file_id: z.string().min(1),
-                    kind: z.enum(['file'])
-                }),
-                z.object({
-                    file_id: z.string().min(1),
-                    kind: z.enum(['session_media'])
-                }),
-                z.object({
-                    kind: z.enum(['path']),
-                    path: z.string().min(1)
-                })
-            ]),
-            type: z.enum(['image'])
-        }),
-        z.object({
-            source: z.union([
-                z.object({
-                    id: z.string().min(1).optional(),
-                    kind: z.enum(['url']),
-                    url: z.string().min(1)
-                }),
-                z.object({
-                    data: z.string().min(1),
-                    kind: z.enum(['base64']),
-                    media_type: z.string().min(1)
-                }),
-                z.object({
-                    file_id: z.string().min(1),
-                    kind: z.enum(['file'])
-                }),
-                z.object({
-                    file_id: z.string().min(1),
-                    kind: z.enum(['session_media'])
-                }),
-                z.object({
-                    kind: z.enum(['path']),
-                    path: z.string().min(1)
-                })
-            ]),
-            type: z.enum(['video'])
-        }),
-        z.object({
-            file_id: z.string().min(1).optional(),
-            media_type: z.string().min(1).optional(),
-            name: z.string().optional(),
-            path: z.string().min(1).optional(),
-            size: z.int().gte(0).lte(9007199254740991).optional(),
-            type: z.enum(['file'])
-        }),
-        z.object({
-            signature: z.string().optional(),
-            thinking: z.string(),
-            type: z.enum(['thinking'])
-        })
-    ])).min(1),
-    disabled_tools: z.array(z.string()).optional(),
-    goal_control: z.enum([
-        'pause',
-        'resume',
-        'cancel'
-    ]).optional(),
-    goal_objective: z.string().optional(),
-    metadata: z.record(z.string(), z.unknown()).optional(),
-    model: z.string().min(1).optional(),
-    permission_mode: z.enum([
-        'manual',
-        'yolo',
-        'auto'
-    ]).optional(),
-    plan_mode: z.boolean().optional(),
-    profile: z.string().min(1).optional(),
-    prompt_id: z.string().min(1).optional(),
-    skills: z.array(z.object({
-        args: z.string().optional(),
-        name: z.string().min(1)
-    })).min(1).optional(),
-    swarm_mode: z.boolean().optional(),
-    thinking: z.string().min(1).optional()
-});
+export const zSubmitPromptBody = zPostSessionsPromptsRequest;
 
 export const zSubmitPromptPath = z.object({
     session_id: z.string().min(1)
@@ -688,60 +2846,32 @@ export const zPromptActionPath = z.object({
     tail: z.string()
 });
 
-export const zGetApiV1SessionsBySessionIdQuestionsPath = z.object({
-    session_id: z.string().min(1)
-});
+export const zPostApiV1SessionsBySessionIdRatingBody = z.union([
+    z.object({
+        op: z.enum(['evaluate']),
+        turn_id: z.string().min(1)
+    }),
+    z.object({
+        appearance_id: z.string().min(1),
+        op: z.enum(['shown'])
+    }),
+    z.object({
+        appearance_id: z.string().min(1),
+        op: z.enum(['respond']),
+        response: z.enum([
+            'bad',
+            'fine',
+            'good',
+            'dismissed'
+        ])
+    }),
+    z.object({
+        appearance_id: z.string().min(1),
+        op: z.enum(['abandon'])
+    })
+]);
 
-export const zGetApiV1SessionsBySessionIdQuestionsQuery = z.object({
-    status: z.enum(['pending'])
-});
-
-export const zPostApiV1SessionsBySessionIdQuestionsByTailBody = z.object({
-    answers: z.record(z.string(), z.union([
-        z.object({
-            kind: z.enum(['single']),
-            option_id: z.string().min(1)
-        }),
-        z.object({
-            kind: z.enum(['multi']),
-            option_ids: z.array(z.string().min(1)).min(1)
-        }),
-        z.object({
-            kind: z.enum(['other']),
-            text: z.string()
-        }),
-        z.object({
-            kind: z.enum(['multi_with_other']),
-            option_ids: z.array(z.string().min(1)),
-            other_text: z.string()
-        }),
-        z.object({
-            kind: z.enum(['skipped'])
-        })
-    ])),
-    method: z.enum([
-        'enter',
-        'space',
-        'number_key',
-        'click'
-    ]).optional(),
-    note: z.string().optional()
-});
-
-export const zPostApiV1SessionsBySessionIdQuestionsByTailPath = z.object({
-    session_id: z.string().min(1),
-    tail: z.string().min(1)
-});
-
-export const zGetApiV1SessionsBySessionIdRuntimePath = z.object({
-    session_id: z.string().min(1)
-});
-
-export const zPostApiV1SessionsBySessionIdRuntimeBody = z.object({
-    runtime_id: z.string().min(1)
-});
-
-export const zPostApiV1SessionsBySessionIdRuntimePath = z.object({
+export const zPostApiV1SessionsBySessionIdRatingPath = z.object({
     session_id: z.string().min(1)
 });
 
@@ -752,69 +2882,14 @@ export const zListSkillsPath = z.object({
 export const zActivateSkillBody = z.object({
     args: z.string().optional(),
     attachments: z.array(z.union([
-        z.object({
-            source: z.union([
-                z.object({
-                    id: z.string().min(1).optional(),
-                    kind: z.enum(['url']),
-                    url: z.string().min(1)
-                }),
-                z.object({
-                    data: z.string().min(1),
-                    kind: z.enum(['base64']),
-                    media_type: z.string().min(1)
-                }),
-                z.object({
-                    file_id: z.string().min(1),
-                    kind: z.enum(['file'])
-                }),
-                z.object({
-                    file_id: z.string().min(1),
-                    kind: z.enum(['session_media'])
-                }),
-                z.object({
-                    kind: z.enum(['path']),
-                    path: z.string().min(1)
-                })
-            ]),
-            type: z.enum(['image'])
-        }),
-        z.object({
-            source: z.union([
-                z.object({
-                    id: z.string().min(1).optional(),
-                    kind: z.enum(['url']),
-                    url: z.string().min(1)
-                }),
-                z.object({
-                    data: z.string().min(1),
-                    kind: z.enum(['base64']),
-                    media_type: z.string().min(1)
-                }),
-                z.object({
-                    file_id: z.string().min(1),
-                    kind: z.enum(['file'])
-                }),
-                z.object({
-                    file_id: z.string().min(1),
-                    kind: z.enum(['session_media'])
-                }),
-                z.object({
-                    kind: z.enum(['path']),
-                    path: z.string().min(1)
-                })
-            ]),
-            type: z.enum(['video'])
-        }),
-        z.object({
-            file_id: z.string().min(1).optional(),
-            media_type: z.string().min(1).optional(),
-            name: z.string().optional(),
-            path: z.string().min(1).optional(),
-            size: z.int().gte(0).lte(9007199254740991).optional(),
-            type: z.enum(['file'])
-        })
-    ])).optional()
+        zPostSessionsSkillsRequestAttachmentText,
+        zPostSessionsSkillsRequestAttachmentImage,
+        zPostSessionsSkillsRequestAttachmentVideo,
+        zPostSessionsSkillsRequestAttachmentFile
+    ])).optional(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
+    path: z.string().optional(),
+    prompt_id: z.string().min(1).optional()
 });
 
 export const zActivateSkillPath = z.object({
@@ -822,66 +2897,10 @@ export const zActivateSkillPath = z.object({
     tail: z.string().min(1)
 });
 
-export const zGetApiV1SessionsBySessionIdSnapshotPath = z.object({
+export const zSteerPromptContentBody = zPostSessionsPromptsRequest;
+
+export const zSteerPromptContentPath = z.object({
     session_id: z.string().min(1)
-});
-
-export const zGetApiV1SessionsBySessionIdStatusPath = z.object({
-    session_id: z.string().min(1)
-});
-
-export const zGetApiV1SessionsBySessionIdTasksPath = z.object({
-    session_id: z.string().min(1)
-});
-
-export const zGetApiV1SessionsBySessionIdTasksQuery = z.object({
-    status: z.enum([
-        'running',
-        'completed',
-        'failed',
-        'cancelled'
-    ]).optional()
-});
-
-export const zRunTaskActionPath = z.object({
-    session_id: z.string(),
-    tail: z.string()
-});
-
-export const zGetApiV1SessionsBySessionIdTasksByTaskIdPath = z.object({
-    session_id: z.string().min(1),
-    task_id: z.string().min(1)
-});
-
-export const zGetApiV1SessionsBySessionIdTasksByTaskIdQuery = z.object({
-    with_output: z.boolean().optional(),
-    output_bytes: z.int().gte(0).lte(9007199254740991).optional()
-});
-
-export const zGetApiV1SessionsBySessionIdTerminalsPath = z.object({
-    session_id: z.string().min(1)
-});
-
-export const zPostApiV1SessionsBySessionIdTerminalsBody = z.object({
-    cols: z.int().lte(9007199254740991).optional(),
-    cwd: z.string().min(1).optional(),
-    rows: z.int().lte(9007199254740991).optional(),
-    runtime_id: z.string().min(1).optional(),
-    shell: z.string().min(1).optional()
-});
-
-export const zPostApiV1SessionsBySessionIdTerminalsPath = z.object({
-    session_id: z.string().min(1)
-});
-
-export const zCloseTerminalPath = z.object({
-    session_id: z.string().min(1),
-    tail: z.string().min(1)
-});
-
-export const zGetApiV1SessionsBySessionIdTerminalsByTerminalIdPath = z.object({
-    session_id: z.string().min(1),
-    terminal_id: z.string().min(1)
 });
 
 export const zPostApiV1SessionsBySessionIdTitleGenerateBody = z.object({
@@ -897,384 +2916,189 @@ export const zPostApiV1SessionsBySessionIdTitleGeneratePath = z.object({
     session_id: z.string().min(1)
 });
 
-export const zGetApiV1SessionsBySessionIdTranscriptPath = z.object({
-    session_id: z.string().min(1)
-});
-
-export const zGetApiV1SessionsBySessionIdTranscriptQuery = z.object({
-    agent_id: z.string().min(1),
-    before_turn: z.string().min(1).optional(),
-    after_turn: z.string().min(1).optional(),
-    page_size: z.int().gte(1).lte(100).optional()
-});
-
-export const zGetApiV1SessionsBySessionIdTranscriptOpsPath = z.object({
-    session_id: z.string().min(1)
-});
-
-export const zGetApiV1SessionsBySessionIdTranscriptOpsQuery = z.object({
-    agent_id: z.string().min(1),
-    since_seq: z.int().gte(0).lte(9007199254740991)
-});
-
-export const zGetApiV1SessionsBySessionIdTranscriptPlanPath = z.object({
-    session_id: z.string().min(1)
-});
-
-export const zGetApiV1SessionsBySessionIdTranscriptPlanQuery = z.object({
-    agent_id: z.string().min(1),
-    tool_call_id: z.string().min(1).optional()
-});
-
-export const zGetApiV1SessionsBySessionIdTranscriptUserMessagesPath = z.object({
-    session_id: z.string().min(1)
-});
-
-export const zGetApiV1SessionsBySessionIdTranscriptUserMessagesQuery = z.object({
-    agent_id: z.string().min(1).optional()
-});
-
 export const zGetApiV1SessionsBySessionIdWarningsPath = z.object({
     session_id: z.string().min(1)
+});
+
+export const zRunSessionWorktreeCancelActionBody = z.record(z.string(), z.unknown());
+
+export const zRunSessionWorktreeCancelActionPath = z.object({
+    session_id: z.string().min(1)
+});
+
+export const zRunSessionWorktreeRecreateActionBody = z.record(z.string(), z.unknown());
+
+export const zRunSessionWorktreeRecreateActionPath = z.object({
+    session_id: z.string().min(1)
+});
+
+export const zRunSessionWorktreeRetryActionBody = z.object({
+    include_local_changes: z.boolean().optional(),
+    use_remote: z.boolean().optional()
+});
+
+export const zRunSessionWorktreeRetryActionPath = z.object({
+    session_id: z.string().min(1)
+});
+
+export const zRunSessionWorktreeUseLocalActionBody = z.record(z.string(), z.unknown());
+
+export const zRunSessionWorktreeUseLocalActionPath = z.object({
+    session_id: z.string().min(1)
+});
+
+export const zPostApiV1ShutdownQuery = z.object({
+    if_idle: z.enum(['true', 'false']).optional()
 });
 
 export const zGetApiV1ToolsQuery = z.object({
     session_id: z.string().min(1).optional()
 });
 
-export const zWorkspaceFsSearchBody = z.object({
+export const zPatchApiV1UiPreferencesBody = z.object({
+    client_id: z.string().min(1).max(128).optional(),
+    ops: z.array(z.union([
+        z.object({
+            key: z.string().max(128).regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/),
+            op: z.enum(['set']),
+            value: z.unknown()
+        }),
+        z.object({
+            key: z.string().max(128).regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/),
+            op: z.enum(['unset'])
+        }),
+        z.object({
+            key: z.string().max(128).regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/),
+            op: z.enum(['add']),
+            value: z.unknown()
+        }),
+        z.object({
+            key: z.string().max(128).regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/),
+            op: z.enum(['remove']),
+            value: z.unknown()
+        }),
+        z.object({
+            field: z.string().min(1).max(512),
+            key: z.string().max(128).regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/),
+            op: z.enum(['set_field']),
+            value: z.unknown()
+        }),
+        z.object({
+            field: z.string().min(1).max(512),
+            key: z.string().max(128).regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/),
+            op: z.enum(['unset_field'])
+        })
+    ])).min(1).max(200)
+});
+
+export const zImportUiPreferencesBody = z.object({
+    client_id: z.string().min(1).max(128).optional(),
+    values: z.record(z.string(), z.unknown())
+});
+
+export const zImportUiPreferencesPath = z.object({
+    action: z.string().min(1)
+});
+
+export const zWorkspaceFsListBody = z.object({
+    allow_external_symlinks: z.boolean().optional(),
+    allow_ignored_globs: z.array(z.string()).optional(),
+    depth: z.int().gte(1).lte(10).optional().default(1),
     exclude_globs: z.array(z.string()).optional(),
     follow_gitignore: z.boolean().optional().default(true),
+    limit: z.int().gte(1).lte(1000).optional().default(200),
+    path: z.string().optional().default('.'),
+    show_hidden: z.boolean().optional().default(false),
+    sort: zPostSessionsRequestSort.optional(),
+    workspace: z.string().min(1)
+});
+
+export const zWorkspaceFsSearchBody = z.object({
+    exclude_globs: z.array(z.string()).optional(),
+    follow_gitignore: z.boolean().optional().default(false),
     include_globs: z.array(z.string()).optional(),
     limit: z.int().gte(1).lte(200).optional().default(50),
     query: z.string(),
-    runtime_id: z.string().min(1).optional(),
     workspace: z.string().min(1)
 });
 
 export const zWorkspaceFsSuggestBody = z.object({
     exclude_globs: z.array(z.string()).optional(),
-    follow_gitignore: z.boolean().optional().default(true),
+    follow_gitignore: z.boolean().optional().default(false),
     include_globs: z.array(z.string()).optional(),
     limit: z.int().gte(1).lte(200).optional().default(50),
     query: z.string(),
-    runtime_id: z.string().min(1).optional(),
     show_hidden: z.boolean().optional().default(false),
+    stream: z.boolean().optional().default(false),
     workspace: z.string().min(1)
 });
 
+export const zGetApiV1WorkspacesQuery = z.object({
+    hosts: z.enum(['include']).optional()
+});
+
 export const zPostApiV1WorkspacesBody = z.object({
+    additional_dirs: z.array(z.string().min(1)).max(64).optional(),
+    idempotency_key: z.string().min(1).max(200).optional(),
     name: z.string().min(1).max(100).optional(),
     root: z.string().min(1)
 });
 
 export const zDeleteApiV1WorkspacesByWorkspaceIdPath = z.object({
-    workspace_id: z.string().regex(/^wd_[a-z0-9._-]+_[0-9a-f]{12}$/)
+    workspace_id: z.string().regex(/^wd_[a-z0-9._-]+_[0-9a-f]{12}$|^wm_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
 });
 
 export const zPatchApiV1WorkspacesByWorkspaceIdBody = z.object({
-    name: z.string().min(1).max(100)
+    additional_dirs: z.array(z.string().min(1)).max(64).optional(),
+    name: z.string().min(1).max(100).optional()
 });
 
 export const zPatchApiV1WorkspacesByWorkspaceIdPath = z.object({
-    workspace_id: z.string().regex(/^wd_[a-z0-9._-]+_[0-9a-f]{12}$/)
+    workspace_id: z.string().regex(/^wd_[a-z0-9._-]+_[0-9a-f]{12}$|^wm_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
 });
 
-export const zPostApiV1WorkspacesByWorkspaceIdAddDirBody = z.object({
-    path: z.string().min(1),
-    persist: z.boolean().optional()
+export const zGetApiV1WorkspacesByWorkspaceIdGitBranchesPath = z.object({
+    workspace_id: z.string().regex(/^wd_[a-z0-9._-]+_[0-9a-f]{12}$|^wm_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
 });
 
-export const zPostApiV1WorkspacesByWorkspaceIdAddDirPath = z.object({
-    workspace_id: z.string().regex(/^wd_[a-z0-9._-]+_[0-9a-f]{12}$/)
+export const zPostApiV1WorkspacesByWorkspaceIdPrimaryBody = zPostWorktreesLookupRequest;
+
+export const zPostApiV1WorkspacesByWorkspaceIdPrimaryPath = z.object({
+    workspace_id: z.string().regex(/^wd_[a-z0-9._-]+_[0-9a-f]{12}$|^wm_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
 });
 
 export const zListWorkspaceSkillsPath = z.object({
-    workspace_id: z.string().regex(/^wd_[a-z0-9._-]+_[0-9a-f]{12}$/)
+    workspace_id: z.string().regex(/^wd_[a-z0-9._-]+_[0-9a-f]{12}$|^wm_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
 });
 
 export const zGetApiV1WorkspacesByWorkspaceIdTrustPath = z.object({
-    workspace_id: z.string().regex(/^wd_[a-z0-9._-]+_[0-9a-f]{12}$/)
+    workspace_id: z.string().regex(/^wd_[a-z0-9._-]+_[0-9a-f]{12}$|^wm_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
 });
 
 export const zPostApiV1WorkspacesByWorkspaceIdTrustPath = z.object({
-    workspace_id: z.string().regex(/^wd_[a-z0-9._-]+_[0-9a-f]{12}$/)
+    workspace_id: z.string().regex(/^wd_[a-z0-9._-]+_[0-9a-f]{12}$|^wm_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
 });
 
 export const zPostApiV1WorkspacesByWorkspaceIdUntrustPath = z.object({
-    workspace_id: z.string().regex(/^wd_[a-z0-9._-]+_[0-9a-f]{12}$/)
+    workspace_id: z.string().regex(/^wd_[a-z0-9._-]+_[0-9a-f]{12}$|^wm_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
 });
 
-export const zGetApiV2McpAuthStatusesQuery = z.object({
-    cwd: z.string().min(1).optional(),
-    verify: z.enum(['true', 'false']).optional()
+export const zGetApiV1WorkspacesProjectConfigDirsQuery = z.object({
+    root: z.string().min(1)
 });
 
-export const zPostApiV2McpAuthBeginBody = z.union([
-    z.object({
-        name: z.string().min(1),
-        source: z.enum(['global'])
-    }),
-    z.object({
-        pluginId: z.string().min(1),
-        serverName: z.string().min(1),
-        source: z.enum(['plugin'])
-    })
-]);
-
-export const zPostApiV2McpAuthBeginQuery = z.object({
-    cwd: z.string().min(1).optional()
+export const zGetApiV1WorktreesQuery = z.object({
+    refresh: z.enum(['sizes']).optional()
 });
 
-export const zPostApiV2McpAuthCancelBody = z.object({
-    flowId: z.string().min(1)
+export const zPostApiV1WorktreesInspectBody = z.object({
+    paths: z.array(z.string().min(1)).min(1).max(256)
 });
 
-export const zPostApiV2McpAuthCompleteBody = z.object({
-    flowId: z.string().min(1),
-    timeoutMs: z.int().gte(1).lte(2147483647).optional()
-});
+export const zPostApiV1WorktreesLookupBody = zPostWorktreesLookupRequest;
 
-export const zPostApiV2McpAuthResetBody = z.union([
-    z.object({
-        name: z.string().min(1),
-        source: z.enum(['global'])
-    }),
-    z.object({
-        pluginId: z.string().min(1),
-        serverName: z.string().min(1),
-        source: z.enum(['plugin'])
-    })
-]);
-
-export const zPostApiV2McpAuthResetQuery = z.object({
-    cwd: z.string().min(1).optional()
-});
-
-export const zGetApiV2McpServersQuery = z.object({
-    cwd: z.string().min(1).optional()
-});
-
-export const zPostApiV2McpServersBody = z.union([
-    z.object({
-        args: z.array(z.string()).optional(),
-        command: z.string().min(1),
-        cwd: z.string().optional(),
-        disabledTools: z.array(z.string()).optional(),
-        enabled: z.boolean().optional(),
-        enabledTools: z.array(z.string()).optional(),
-        env: z.record(z.string(), z.string()).optional(),
-        executor: z.enum(['local', 'kaos']).optional(),
-        name: z.string().min(1),
-        runtime_id: z.string().min(1).optional(),
-        startupTimeoutMs: z.int().gte(1).lte(2147483647).optional(),
-        toolTimeoutMs: z.int().gte(1).lte(2147483647).optional(),
-        transport: z.enum(['stdio'])
-    }),
-    z.object({
-        auth: z.enum(['oauth']).optional(),
-        bearerTokenEnvVar: z.string().min(1).optional(),
-        disabledTools: z.array(z.string()).optional(),
-        enabled: z.boolean().optional(),
-        enabledTools: z.array(z.string()).optional(),
-        headers: z.record(z.string(), z.string()).optional(),
-        name: z.string().min(1),
-        startupTimeoutMs: z.int().gte(1).lte(2147483647).optional(),
-        toolTimeoutMs: z.int().gte(1).lte(2147483647).optional(),
-        transport: z.enum(['http']),
-        url: z.url()
-    }),
-    z.object({
-        auth: z.enum(['oauth']).optional(),
-        bearerTokenEnvVar: z.string().min(1).optional(),
-        disabledTools: z.array(z.string()).optional(),
-        enabled: z.boolean().optional(),
-        enabledTools: z.array(z.string()).optional(),
-        headers: z.record(z.string(), z.string()).optional(),
-        name: z.string().min(1),
-        startupTimeoutMs: z.int().gte(1).lte(2147483647).optional(),
-        toolTimeoutMs: z.int().gte(1).lte(2147483647).optional(),
-        transport: z.enum(['sse']),
-        url: z.url()
-    })
-]);
-
-export const zPostApiV2McpServersQuery = z.object({
-    cwd: z.string().min(1).optional()
-});
-
-export const zPostApiV2McpServersInspectBody = z.object({
-    cwd: z.string().min(1).optional(),
-    targets: z.array(z.union([z.object({
-            name: z.string().min(1),
-            source: z.enum(['global'])
-        }), z.object({
-            pluginId: z.string().min(1),
-            serverName: z.string().min(1),
-            source: z.enum(['plugin'])
-        })])).optional()
-});
-
-export const zPostApiV2McpServersTestBody = z.object({
-    cwd: z.string().min(1).optional(),
-    name: z.string().min(1).optional(),
-    server: z.union([
-        z.object({
-            args: z.array(z.string()).optional(),
-            command: z.string().min(1),
-            cwd: z.string().optional(),
-            disabledTools: z.array(z.string()).optional(),
-            enabled: z.boolean().optional(),
-            enabledTools: z.array(z.string()).optional(),
-            env: z.record(z.string(), z.string()).optional(),
-            executor: z.enum(['local', 'kaos']).optional(),
-            name: z.string().min(1),
-            runtime_id: z.string().min(1).optional(),
-            startupTimeoutMs: z.int().gte(1).lte(2147483647).optional(),
-            toolTimeoutMs: z.int().gte(1).lte(2147483647).optional(),
-            transport: z.enum(['stdio'])
-        }),
-        z.object({
-            auth: z.enum(['oauth']).optional(),
-            bearerTokenEnvVar: z.string().min(1).optional(),
-            disabledTools: z.array(z.string()).optional(),
-            enabled: z.boolean().optional(),
-            enabledTools: z.array(z.string()).optional(),
-            headers: z.record(z.string(), z.string()).optional(),
-            name: z.string().min(1),
-            startupTimeoutMs: z.int().gte(1).lte(2147483647).optional(),
-            toolTimeoutMs: z.int().gte(1).lte(2147483647).optional(),
-            transport: z.enum(['http']),
-            url: z.url()
-        }),
-        z.object({
-            auth: z.enum(['oauth']).optional(),
-            bearerTokenEnvVar: z.string().min(1).optional(),
-            disabledTools: z.array(z.string()).optional(),
-            enabled: z.boolean().optional(),
-            enabledTools: z.array(z.string()).optional(),
-            headers: z.record(z.string(), z.string()).optional(),
-            name: z.string().min(1),
-            startupTimeoutMs: z.int().gte(1).lte(2147483647).optional(),
-            toolTimeoutMs: z.int().gte(1).lte(2147483647).optional(),
-            transport: z.enum(['sse']),
-            url: z.url()
-        })
-    ]).optional()
-});
-
-export const zDeleteApiV2McpServersByNamePath = z.object({
-    name: z.string().min(1)
-});
-
-export const zDeleteApiV2McpServersByNameQuery = z.object({
-    cwd: z.string().min(1).optional()
-});
-
-export const zGetApiV2McpServersByNamePath = z.object({
-    name: z.string().min(1)
-});
-
-export const zGetApiV2McpServersByNameQuery = z.object({
-    cwd: z.string().min(1).optional()
-});
-
-export const zPutApiV2McpServersByNameBody = z.union([
-    z.object({
-        args: z.array(z.string()).optional(),
-        command: z.string().min(1),
-        cwd: z.string().optional(),
-        disabledTools: z.array(z.string()).optional(),
-        enabled: z.boolean().optional(),
-        enabledTools: z.array(z.string()).optional(),
-        env: z.record(z.string(), z.string()).optional(),
-        executor: z.enum(['local', 'kaos']).optional(),
-        runtime_id: z.string().min(1).optional(),
-        startupTimeoutMs: z.int().gte(1).lte(2147483647).optional(),
-        toolTimeoutMs: z.int().gte(1).lte(2147483647).optional(),
-        transport: z.enum(['stdio'])
-    }),
-    z.object({
-        auth: z.enum(['oauth']).optional(),
-        bearerTokenEnvVar: z.string().min(1).optional(),
-        disabledTools: z.array(z.string()).optional(),
-        enabled: z.boolean().optional(),
-        enabledTools: z.array(z.string()).optional(),
-        headers: z.record(z.string(), z.string()).optional(),
-        startupTimeoutMs: z.int().gte(1).lte(2147483647).optional(),
-        toolTimeoutMs: z.int().gte(1).lte(2147483647).optional(),
-        transport: z.enum(['http']),
-        url: z.url()
-    }),
-    z.object({
-        auth: z.enum(['oauth']).optional(),
-        bearerTokenEnvVar: z.string().min(1).optional(),
-        disabledTools: z.array(z.string()).optional(),
-        enabled: z.boolean().optional(),
-        enabledTools: z.array(z.string()).optional(),
-        headers: z.record(z.string(), z.string()).optional(),
-        startupTimeoutMs: z.int().gte(1).lte(2147483647).optional(),
-        toolTimeoutMs: z.int().gte(1).lte(2147483647).optional(),
-        transport: z.enum(['sse']),
-        url: z.url()
-    })
-]);
-
-export const zPutApiV2McpServersByNamePath = z.object({
-    name: z.string().min(1)
-});
-
-export const zPutApiV2McpServersByNameQuery = z.object({
-    cwd: z.string().min(1).optional()
-});
-
-export const zGetApiV2SessionsQuery = z.object({
-    'workspace.id': z.union([
-        z.string().min(1),
-        z.array(z.string().min(1)).min(1)
-    ]).optional(),
-    'activity.status': z.union([
-        z.enum([
-            'running',
-            'approval',
-            'question',
-            'failed',
-            'idle'
-        ]),
-        z.array(z.enum([
-            'running',
-            'approval',
-            'question',
-            'failed',
-            'idle'
-        ])).min(1)
-    ]).optional(),
-    'meta.updated_after': z.int().gte(0).lte(9007199254740991).optional(),
-    'meta.updated_before': z.int().gte(0).lte(9007199254740991).optional(),
-    'meta.archived': z.enum([
-        'true',
-        'false',
-        'all'
-    ]).optional(),
-    'meta.has_prompt': z.enum(['true', 'false']).optional(),
-    view: z.enum(['flat', 'by_workspace']).optional(),
-    'group.page_size': z.int().gte(1).lte(10000).optional(),
-    sort: z.enum([
-        'meta.updated_at_desc',
-        'meta.updated_at_asc',
-        'meta.created_at_desc'
-    ]).optional(),
-    include: z.string().optional(),
-    fields: z.string().optional(),
-    page_size: z.int().gte(1).lte(10000).optional(),
-    page: z.int().gte(1).lte(9007199254740991).optional(),
-    page_token: z.string().min(1).optional()
-});
-
-export const zPostApiV2SessionsArchiveBody = z.object({
-    ids: z.array(z.string().min(1)).min(1)
-});
-
-export const zPostApiV2SessionsRestoreBody = z.object({
-    ids: z.array(z.string().min(1)).min(1)
+export const zPostApiV1WorktreesRemoveBody = z.object({
+    batch_count: z.int().gte(1).lte(256).optional(),
+    delete_branch: z.boolean().optional(),
+    path: z.string().min(1)
 });

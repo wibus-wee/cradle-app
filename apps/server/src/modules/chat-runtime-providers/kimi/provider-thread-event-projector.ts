@@ -1,15 +1,15 @@
 import type { ProviderThreadEvent } from '../../chat-runtime/runtime-provider-types'
 import { KimiEventToChunkMapper } from './event-to-chunk-mapper'
-import type { KimiSessionEvent } from './websocket/client'
+import type { KimiWebSocketEvent } from './websocket/client'
 
-export function getKimiEventAgentId(event: KimiSessionEvent): string | null {
-  return event.payload.agentId ?? event.agent_id ?? null
+export function getKimiEventAgentId(event: KimiWebSocketEvent): string | null {
+  return 'agent_id' in event && typeof event.agent_id === 'string' ? event.agent_id : null
 }
 
 export class KimiProviderThreadEventProjector {
   private readonly mappers = new Map<string, KimiEventToChunkMapper>()
 
-  project(event: KimiSessionEvent): ProviderThreadEvent | null {
+  project(event: KimiWebSocketEvent): ProviderThreadEvent | null {
     const providerThreadId = getKimiEventAgentId(event)
     if (!providerThreadId || providerThreadId === 'main') {
       return null
@@ -25,7 +25,7 @@ export class KimiProviderThreadEventProjector {
     }
     return {
       providerThreadId,
-      providerTurnId: 'turnId' in event.payload ? String(event.payload.turnId) : null,
+      providerTurnId: 'turn_id' in event && typeof event.turn_id === 'string' ? event.turn_id : null,
       notification: event,
       chunks,
     }

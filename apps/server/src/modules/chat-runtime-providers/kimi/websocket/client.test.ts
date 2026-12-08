@@ -3,63 +3,7 @@ import { once } from 'node:events'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { WebSocketServer } from 'ws'
 
-import { createKimiWebSocketClient, requiresKimiTranscriptHydration } from './client'
-
-describe('requiresKimiTranscriptHydration', () => {
-  it('hydrates when the current prompt reaches a terminal state', () => {
-    expect(requiresKimiTranscriptHydration({
-      type: 'transcript.ops',
-      payload: {
-        agent_id: 'main',
-        ops: [{
-          op: 'prompt.upsert',
-          prompt: {
-            promptId: 'prompt-1',
-            createdAt: '2026-07-29T00:00:00.000Z',
-            status: 'completed',
-          },
-        }],
-        seq: 8,
-      },
-    }, 'prompt-1')).toBe(true)
-  })
-
-  it('ignores a terminal update for another prompt', () => {
-    expect(requiresKimiTranscriptHydration({
-      type: 'transcript.ops',
-      payload: {
-        agent_id: 'main',
-        ops: [{
-          op: 'prompt.upsert',
-          prompt: {
-            promptId: 'prompt-2',
-            createdAt: '2026-07-29T00:00:00.000Z',
-            status: 'completed',
-          },
-        }],
-        seq: 8,
-      },
-    }, 'prompt-1')).toBe(false)
-  })
-
-  it('ignores a non-terminal update for the current prompt', () => {
-    expect(requiresKimiTranscriptHydration({
-      type: 'transcript.ops',
-      payload: {
-        agent_id: 'main',
-        ops: [{
-          op: 'prompt.upsert',
-          prompt: {
-            promptId: 'prompt-1',
-            createdAt: '2026-07-29T00:00:00.000Z',
-            status: 'running',
-          },
-        }],
-        seq: 8,
-      },
-    }, 'prompt-1')).toBe(false)
-  })
-})
+import { createKimiWebSocketClient } from './client'
 
 describe('kimi WebSocket client', () => {
   const servers: WebSocketServer[] = []
@@ -68,21 +12,12 @@ describe('kimi WebSocket client', () => {
     await Promise.all(servers.map(server => new Promise<void>(resolve => server.close(() => resolve()))))
   })
 
-  it('restores subscriptions after reconnecting and forwards resync_required', async () => {
+  it('restores subscriptions after reconnecting and projects typed frames', async () => {
     const server = new WebSocketServer({ port: 0 })
     servers.push(server)
     await once(server, 'listening')
     const port = (server.address() as { port: number }).port
-    const frames: Array<{
-      type: string
-      id?: string
-      payload: {
-        subscriptions?: string[]
-        session_id?: string
-        transcript?: Record<string, string>
-        transcript_since?: Record<string, number>
-      }
-    }> = []
+    const frames: Array<{ type: string, request_id?: string, session_id?: string }> = []
     const connections: import('ws').WebSocket[] = []
     server.on('connection', (socket) => {
       connections.push(socket)
@@ -92,56 +27,54 @@ describe('kimi WebSocket client', () => {
     const client = await createKimiWebSocketClient({ baseUrl: `http://127.0.0.1:${port}`, bearerToken: 'test' })
     const events: string[] = []
     const unsubscribe = client.subscribe('session-1', event => events.push(event.type))
-    await vi.waitFor(() => expect(frames.some(frame => frame.type === 'subscribe')).toBe(true))
     await vi.waitFor(() => expect(frames.some(frame =>
-      frame.type === 'subscribe_v2'
-      && frame.payload.session_id === 'session-1'
-      && frame.payload.transcript?.['*'] === 'block')).toBe(true))
-    const initialV2 = frames.find(frame => frame.type === 'subscribe_v2')!
+      frame.type === 'subscribe' && frame.session_id === 'session-1')).toBe(true))
+    const initialSubscribe = frames.find(frame => frame.type === 'subscribe')!
     connections[0]!.send(JSON.stringify({
-      type: 'ack',
-      id: initialV2.id,
+      type: 'response',
+      request_id: initialSubscribe.request_id,
       code: 0,
       msg: 'ok',
-      payload: {
-        accepted: ['main'],
-        not_found: [],
-        resync_required: [],
-        cursors: { main: { seq: 6 } },
-      },
     }))
-    await vi.waitFor(() => expect(events).toEqual(['transcript.subscription.ready']))
+    await vi.waitFor(() => expect(events).toEqual(['subscription.ready']))
 
     connections[0]!.send(JSON.stringify({
-      type: 'transcript.ops',
+      type: 'item.delta',
       session_id: 'session-1',
-      timestamp: '2026-07-21T00:00:00.000Z',
-      payload: { agent_id: 'main', ops: [], seq: 7 },
+      agent_id: 'main',
+      turn_id: 'turn-1',
+      item_id: 'item-1',
+      field: 'text',
+      delta: 'hello',
+      event_created_at: '2026-07-21T00:00:00.000Z',
     }))
-    await vi.waitFor(() => expect(events).toEqual([
-      'transcript.subscription.ready',
-      'transcript.ops',
-    ]))
-
-    connections[0]!.send(JSON.stringify({
-      type: 'resync_required',
-      timestamp: '2026-07-21T00:00:00.000Z',
-      payload: { session_id: 'session-1', reason: 'buffer_overflow', current_seq: 9 },
-    }))
-    await vi.waitFor(() => expect(events).toEqual([
-      'transcript.subscription.ready',
-      'transcript.ops',
-      'resync_required',
-    ]))
+    await vi.waitFor(() => expect(events).toEqual(['subscription.ready', 'item_delta']))
 
     connections[0]!.close()
     await vi.waitFor(() => expect(connections).toHaveLength(2))
-    await vi.waitFor(() => expect(frames.some(frame => frame.type === 'client_hello' && frame.payload.subscriptions?.includes('session-1'))).toBe(true))
-    await vi.waitFor(() => expect(frames.some(frame =>
-      frame.type === 'subscribe_v2'
-      && frame.payload.transcript_since?.main === 7)).toBe(true))
+    await vi.waitFor(() => expect(frames.filter(frame =>
+      frame.type === 'subscribe' && frame.session_id === 'session-1').length).toBeGreaterThanOrEqual(2))
 
     unsubscribe()
+    await client.close()
+  })
+
+  it('answers server pings with pong', async () => {
+    const server = new WebSocketServer({ port: 0 })
+    servers.push(server)
+    await once(server, 'listening')
+    const port = (server.address() as { port: number }).port
+    const frames: Array<{ type: string }> = []
+    const connections: import('ws').WebSocket[] = []
+    server.on('connection', (socket) => {
+      connections.push(socket)
+      socket.on('message', raw => frames.push(JSON.parse(raw.toString())))
+    })
+
+    const client = await createKimiWebSocketClient({ baseUrl: `http://127.0.0.1:${port}`, bearerToken: 'test' })
+    connections[0]!.send(JSON.stringify({ type: 'ping' }))
+    await vi.waitFor(() => expect(frames.some(frame => frame.type === 'pong')).toBe(true))
+
     await client.close()
   })
 })

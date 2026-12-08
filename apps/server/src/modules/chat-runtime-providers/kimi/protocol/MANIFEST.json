@@ -1,18 +1,18 @@
 {
-  "asyncapiSha256": "fa1a8e641b6f48cada58cae2e87d5a0ddbfa4030e9a136943d6f33d272be30da",
+  "asyncapiSha256": "6180a4128e34a467502e4b3088246e9ef547e1b06508fda854a776979d2ba236",
   "asyncapiVersion": "3.1.0",
   "bindings": "typescript",
   "command": "pnpm --filter @cradle/server generate:kimi-web-protocol",
-  "generatedDate": "2026-09-05",
+  "generatedDate": "2026-12-07",
   "notes": [
     "The running Kimi CLI is the protocol source of truth.",
     "Loopback port values are normalized to {port} before snapshots are committed.",
     "The temporary KIMI_CODE_HOME and its bearer token are never committed or logged."
   ],
-  "openapiSha256": "a20f6fd14783d61dcf08f24ae56d3beb174bbdd45406bdbd524733f457117a4d",
+  "openapiSha256": "00f68696f44b2ac63c2d5b0ba09c1070b1ba11aba1842a25f56d243c291a3a31",
   "openapiVersion": "3.0.3",
   "owner": "apps/server/src/modules/chat-runtime-providers/kimi",
   "protocol": "kimi-web",
   "restGenerator": "@hey-api/openapi-ts",
-  "runtimeVersion": "0.41.0"
+  "runtimeVersion": "2.9.0"
 }
