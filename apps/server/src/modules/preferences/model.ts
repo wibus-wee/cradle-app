@@ -378,13 +378,13 @@ export const JarvisPreferencesJsonSchema = z
   .pipe(
     z
       .object({
-        runtimeKind: z.string().min(1).default('jar-core'),
+        runtimeKind: z.string().min(1).default('sorbet'),
         profileId: z.string().nullable().default(null),
         model: z.string().optional(),
         thinkingLevel: z.enum(['minimal', 'low', 'medium', 'high', 'xhigh']).default('medium'),
       })
       .default({
-        runtimeKind: 'jar-core',
+        runtimeKind: 'sorbet',
         profileId: null,
         thinkingLevel: 'medium',
       }),

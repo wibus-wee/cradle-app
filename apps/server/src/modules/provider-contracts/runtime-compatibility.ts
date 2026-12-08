@@ -33,10 +33,10 @@ import {
 } from '../chat-runtime-providers/opencode/metadata'
 import { OPENCODE_RUNTIME_OWNED_PROVIDER_TARGETS } from '../chat-runtime-providers/opencode/owned-provider-targets'
 import {
-  SYSTEM_AGENT_RUNTIME_ACTOR,
-  SYSTEM_AGENT_RUNTIME_KIND,
-  SYSTEM_AGENT_RUNTIME_METADATA,
-} from '../chat-runtime-providers/system-agent/metadata'
+  SORBET_RUNTIME_ACTOR,
+  SORBET_RUNTIME_KIND,
+  SORBET_RUNTIME_METADATA,
+} from '../chat-runtime-providers/sorbet/metadata'
 import type { ProviderKind, RuntimeKind } from './types'
 
 export type RuntimeProviderBinding = 'required' | 'runtime-owned' | 'none'
@@ -78,7 +78,7 @@ const BUILTIN_RUNTIME_COMPATIBILITY: Array<{
     metadata: OPENCODE_RUNTIME_METADATA,
     ownedProviderTargets: OPENCODE_RUNTIME_OWNED_PROVIDER_TARGETS,
   },
-  { runtimeKind: SYSTEM_AGENT_RUNTIME_KIND, metadata: SYSTEM_AGENT_RUNTIME_METADATA, defaultActor: SYSTEM_AGENT_RUNTIME_ACTOR },
+  { runtimeKind: SORBET_RUNTIME_KIND, metadata: SORBET_RUNTIME_METADATA, defaultActor: SORBET_RUNTIME_ACTOR },
   { runtimeKind: ACP_RUNTIME_KIND, metadata: ACP_RUNTIME_METADATA },
   { runtimeKind: CLI_TUI_RUNTIME_KIND, metadata: CLI_TUI_RUNTIME_METADATA },
 ]

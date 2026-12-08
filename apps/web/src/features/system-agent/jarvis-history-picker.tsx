@@ -47,7 +47,7 @@ function formatHistoryTime(
 }
 
 function isJarvisHistorySession(session: GetSessionsResponse['items'][number]): boolean {
-  return session.runtimeKind === 'jar-core'
+  return session.runtimeKind === 'sorbet'
     && session.workspaceId === null
     && session.parentSessionId === null
     && session.sideContextSource === null

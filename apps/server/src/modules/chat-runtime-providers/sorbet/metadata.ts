@@ -5,11 +5,11 @@ import type {
 import type { RuntimeDefaultActorDescriptor } from '../../provider-contracts/runtime-compatibility'
 import type { RuntimeKind } from '../../provider-contracts/types'
 
-export const SYSTEM_AGENT_RUNTIME_KIND: RuntimeKind = 'jar-core'
+export const SORBET_RUNTIME_KIND: RuntimeKind = 'sorbet'
 
-export const SYSTEM_AGENT_RUNTIME_CAPABILITIES = {
-  steer: 'queue-fallback',
-  supportsShellExecution: false,
+export const SORBET_RUNTIME_CAPABILITIES = {
+  steer: 'native',
+  supportsShellExecution: true,
   supportsLastTurnRollback: false,
   supportsRuntimeSettings: false,
   supportsUiSlotStates: false,
@@ -18,17 +18,17 @@ export const SYSTEM_AGENT_RUNTIME_CAPABILITIES = {
   sessionModelSwitch: 'in-session',
 } satisfies ChatRuntimeCapabilities
 
-export const SYSTEM_AGENT_RUNTIME_METADATA = {
-  capabilities: SYSTEM_AGENT_RUNTIME_CAPABILITIES,
-  label: 'HiJarvis',
-  description: 'Multi-surface AI agent with local memory',
+export const SORBET_RUNTIME_METADATA = {
+  capabilities: SORBET_RUNTIME_CAPABILITIES,
+  label: 'Sorbet',
+  description: 'Durable multi-surface AI agent runtime',
   providerKinds: ['openai-compatible', 'anthropic', 'universal'],
-  iconKey: 'hijarvis',
-  surfaces: ['jarvis'],
+  iconKey: 'sorbet',
+  surfaces: ['chat', 'jarvis'],
   sortOrder: 10,
 } satisfies ChatRuntimeMetadata
 
-export const SYSTEM_AGENT_RUNTIME_ACTOR = {
+export const SORBET_RUNTIME_ACTOR = {
   kind: 'system',
   id: 'jarvis',
   issueLabel: 'AI',

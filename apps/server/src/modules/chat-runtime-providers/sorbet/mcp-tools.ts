@@ -1,42 +1,40 @@
-import type { RuntimeLogger } from '@cradle/chat-runtime-contracts'
-import type { executeIngressCommand } from '@hijarvis/core'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
 import { CallToolResultSchema } from '@modelcontextprotocol/sdk/types.js'
+import type { DiscoverableTool } from '@sorbetai/runtime'
 
 import type { RegisteredMcpServer } from '../../../plugins/mcp-registry'
 import { getRegisteredMcpServers } from '../../../plugins/mcp-registry'
+import type { RuntimeLogger } from '../../chat-runtime/runtime-provider-types'
 
-type SystemAgentTool = NonNullable<NonNullable<Parameters<typeof executeIngressCommand>[0]['pluginOverrides']>['tools']>[number]
+const MCP_DISCOVERY_TIMEOUT_MS = 10_000
+
+export interface SorbetMcpTools {
+  tools: DiscoverableTool[]
+  close: () => Promise<void>
+}
 
 interface ConnectedMcpClient {
   client: Client
   serverName: string
 }
 
-const MCP_DISCOVERY_TIMEOUT_MS = 10_000
-
-export interface SystemAgentMcpTools {
-  tools: SystemAgentTool[]
-  close: () => Promise<void>
-}
-
-export async function createSystemAgentMcpTools(
+export async function createSorbetMcpTools(
   servers: Record<string, RegisteredMcpServer> = getRegisteredMcpServers(),
   logger?: RuntimeLogger,
-): Promise<SystemAgentMcpTools> {
+): Promise<SorbetMcpTools> {
   const connections = (await Promise.all(
     Object.entries(servers).map(async ([serverName, server]) => {
-      const client = new Client({ name: 'cradle-jarvis', version: '1.0.0' })
+      const client = new Client({ name: 'cradle-sorbet', version: '1.0.0' })
       try {
         await client.connect(createTransport(server), { timeout: MCP_DISCOVERY_TIMEOUT_MS })
         return { client, serverName } satisfies ConnectedMcpClient
       }
       catch (error) {
         await client.close().catch(() => {})
-        logger?.warn('system agent MCP server connection failed', {
+        logger?.warn('sorbet MCP server connection failed', {
           server: serverName,
           error: error instanceof Error ? error.message : String(error),
         })
@@ -48,7 +46,7 @@ export async function createSystemAgentMcpTools(
   const tools = (await Promise.all(connections.map(async ({ client, serverName }) => {
     try {
       const listed = await client.listTools(undefined, { timeout: MCP_DISCOVERY_TIMEOUT_MS })
-      return listed.tools.map(tool => createSystemAgentTool({
+      return listed.tools.map(tool => createSorbetTool({
         client,
         serverName,
         toolName: tool.name,
@@ -58,7 +56,7 @@ export async function createSystemAgentMcpTools(
     }
     catch (error) {
       await client.close().catch(() => {})
-      logger?.warn('system agent MCP tool discovery failed', {
+      logger?.warn('sorbet MCP tool discovery failed', {
         server: serverName,
         error: error instanceof Error ? error.message : String(error),
       })
@@ -88,18 +86,19 @@ function createTransport(server: RegisteredMcpServer): Transport {
   })
 }
 
-function createSystemAgentTool(input: {
+function createSorbetTool(input: {
   client: Client
   serverName: string
   toolName: string
   description?: string
   inputSchema: Record<string, unknown>
-}): SystemAgentTool {
+}): DiscoverableTool {
   return {
     name: `mcp__${input.serverName}__${input.toolName}`,
     label: `${input.serverName}: ${input.toolName}`,
     description: input.description ?? `MCP tool ${input.toolName} from ${input.serverName}`,
-    parameters: input.inputSchema as SystemAgentTool['parameters'],
+    parameters: input.inputSchema,
+    prepareArguments: params => params as Record<string, unknown>,
     execute: async (_toolCallId, params, signal) => {
       const result = await input.client.callTool(
         {

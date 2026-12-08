@@ -27,7 +27,7 @@ function CommonSurfacesGallery() {
               ['claude-cli', 'Claude Code'],
               ['codex', 'Codex'],
               ['openai', 'OpenAI'],
-              ['hijarvis', 'Hi Jarvis'],
+              ['sorbet', 'Sorbet'],
               ['custom', 'Custom runtime'],
             ].map(([presetId, label]) => (
               <div key={presetId} className="flex items-center gap-3 border-b border-border py-3">

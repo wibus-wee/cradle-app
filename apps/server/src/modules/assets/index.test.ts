@@ -9,7 +9,7 @@ import { assets } from './index'
 const assetFixture = {
   id: 'asset-upload-route',
   workspaceId: 'workspace-upload-route',
-  filename: 'hijarvis.png',
+  filename: 'sorbet.png',
   mediaType: 'image/png',
   byteSize: 8_218,
   width: 64,
@@ -37,7 +37,7 @@ describe('assets routes', () => {
   })
 
   it('passes an Elysia-parsed multipart upload to the asset service', async () => {
-    const imageBytes = await readFile(new URL('../../../../web/src/components/common/assets/hijarvis.png', import.meta.url))
+    const imageBytes = await readFile(new URL('../../../../web/src/components/common/assets/sorbet.png', import.meta.url))
     const form = new FormData()
     form.set('file', new File([imageBytes], assetFixture.filename, { type: assetFixture.mediaType }))
     form.set('workspaceId', assetFixture.workspaceId)

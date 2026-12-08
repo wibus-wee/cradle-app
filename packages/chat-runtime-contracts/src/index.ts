@@ -1569,6 +1569,57 @@ export interface SteerTurnInput {
   message: UIMessage
 }
 
+/**
+ * One durable provider-side run that never reached a terminal fact because the
+ * Cradle server process exited mid-execution. `runId` is the Cradle run id the
+ * provider received as its idempotency key when the run was first admitted.
+ */
+export interface RuntimeInterruptedRun {
+  runId: string
+  /**
+   * `interrupted`: resumable. `parked`: the provider stopped resuming it after
+   * hitting its own attempt limit — surfacing as failed is the correct
+   * projection, automatic continuation must never reset that decision.
+   */
+  state: 'interrupted' | 'parked'
+  /** Number of committed resume attempts recorded by the provider journal. */
+  resumedAttempts: number
+}
+
+export interface ScanInterruptedRunsInput {
+  runtimeSession: RuntimeSession
+  profile: RuntimeProviderTargetProfile | null
+  workspaceId?: string | null
+  workspacePath?: string
+  agentId?: string | null
+  modelId?: string | null
+}
+
+export interface ResumeInterruptedRunInput extends ScanInterruptedRunsInput {
+  runId: string
+  systemPrompt?: string
+}
+
+/**
+ * Outcome of one adopted run. `transcriptParts` is the provider-journal
+ * authoritative projection for the run's assistant output and REPLACES any
+ * partial pre-crash projection — it is never appended, because replayed facts
+ * overlap content that may already have been streamed before the crash.
+ */
+export interface ResumeInterruptedRunResult {
+  outcome: 'completed' | 'failed' | 'cancelled'
+  errorText?: string | null
+  transcriptParts: UIMessage['parts']
+  usage?: TokenUsage | null
+  stepUsages?: RuntimeStepUsage[]
+  /** Provider provenance for the recovery, recorded in message metadata. */
+  provenance: {
+    runtimeKind: RuntimeKind
+    resumedAttempts: number
+    recoveredAt: number
+  }
+}
+
 export interface ExecuteShellCommandInput {
   runtimeSession: RuntimeSession
   profile: RuntimeProviderTargetProfile | null
@@ -1702,6 +1753,14 @@ export interface RuntimeTurnResult {
 export interface ChatRuntime {
   readonly runtimeKind: RuntimeKind
   readonly usageAccounting?: 'run-summary' | 'provider-events'
+  /**
+   * `'adoptable'`: the provider's execution survives a Cradle server restart in
+   * its own durable journal and interrupted runs can be honestly continued
+   * (never replayed) through `scanInterruptedRuns`/`resumeInterruptedRun`.
+   * Runtimes without this marker have their streaming runs finalized as
+   * interrupted at server boot.
+   */
+  readonly recovery?: 'adoptable'
   readonly metadata: ChatRuntimeMetadata
   readonly capabilities: ChatRuntimeCapabilities
   readonly ownedProviderTargets?: RuntimeOwnedProviderTargets
@@ -1748,6 +1807,15 @@ export interface ChatRuntime {
    */
   streamTurn: (input: StreamTurnInput) => AsyncGenerator<UIMessageChunk, void, void>
   steerTurn?: (input: SteerTurnInput) => Promise<void>
+  scanInterruptedRuns?: (input: ScanInterruptedRunsInput) => Promise<RuntimeInterruptedRun[]>
+  /**
+   * Continue one interrupted durable run to its terminal fact. The yielded
+   * chunks are live progress evidence only; the returned result carries the
+   * authoritative transcript projection.
+   */
+  resumeInterruptedRun?: (
+    input: ResumeInterruptedRunInput,
+  ) => AsyncGenerator<UIMessageChunk, ResumeInterruptedRunResult, void>
   executeShellCommand?: (input: ExecuteShellCommandInput) => Promise<ExecuteShellCommandResult>
   rollbackLastTurn?: (input: RollbackLastTurnInput) => Promise<RollbackLastTurnResult>
   cancelTurn: (input: CancelTurnInput) => Promise<void>

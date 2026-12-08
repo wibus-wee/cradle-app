@@ -380,7 +380,7 @@ describe('kanban capability', () => {
     }
   })
 
-  it('records Jarvis comments as system provenance from the jar-core chat session', async () => {
+  it('records Jarvis comments as system provenance from the Sorbet chat session', async () => {
     const dataDir = makeTempDir('cradle-data-')
     const workspaceRoot = makeTempDir('cradle-workspace-')
     const previousDataDir = process.env.CRADLE_DATA_DIR
@@ -399,7 +399,7 @@ describe('kanban capability', () => {
         id: 'provider-target-jarvis-runtime',
         kind: 'manual',
         providerKind: 'openai-compatible',
-        displayName: 'Jar Core Runtime',
+        displayName: 'Sorbet Runtime',
       }).run()
 
       const sessionRes = await app.handle(new Request('http://localhost/sessions', {
@@ -410,7 +410,7 @@ describe('kanban capability', () => {
           workspaceId: 'workspace-jarvis-comment',
           title: 'Jarvis Runtime',
           providerTargetId: 'provider-target-jarvis-runtime',
-          runtimeKind: 'jar-core',
+          runtimeKind: 'sorbet',
         }),
       }))
       expect(sessionRes.status).toBe(200)

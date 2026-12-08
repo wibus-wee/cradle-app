@@ -114,27 +114,6 @@ export function readTrustedUniversalConfig(raw: string): UniversalProviderConfig
   }
 }
 
-export const SystemAgentConfigSchema = z.object({
-  /** Upstream provider for jar-core, for example "openai", "anthropic", or "google". */
-  provider: z.string().nullable().default(null),
-  /** Model ID to use. */
-  model: z.string().nullable().default(null),
-  /** Base URL override for the upstream provider. */
-  baseUrl: z.string().nullable().default(null),
-  /** API key, inline or resolved from secretRef/credentialRef. */
-  apiKey: z.string().nullable().default(null),
-  /** API protocol type, for example "openai-completions" or "anthropic-messages". */
-  api: z.string().nullable().default(null),
-  /** Custom HTTP headers to pass to the upstream provider. */
-  headers: z.record(z.string(), z.string()).default({}),
-  /** Provider-specific compatibility options. */
-  compat: z.record(z.string(), z.unknown()).default({}),
-  /** Thinking level: how much reasoning budget to give. */
-  thinkingLevel: z.enum(['minimal', 'low', 'medium', 'high', 'xhigh']).default('medium'),
-  /** Max turns before the agent stops. */
-  maxTurns: z.number().default(20),
-})
-
 export const OpenAICompatibleConfigJsonSchema = z.string()
   .transform(raw => JSON.parse(raw))
   .pipe(OpenAICompatibleConfigSchema)
@@ -151,16 +130,11 @@ export const ClaudeAgentConfigJsonSchema = z.string()
   .transform(raw => JSON.parse(raw))
   .pipe(ClaudeAgentConfigSchema)
 
-export const SystemAgentConfigJsonSchema = z.string()
-  .transform(raw => JSON.parse(raw))
-  .pipe(SystemAgentConfigSchema)
-
 export type BaseProviderConfigInput = z.infer<typeof BaseProviderConfig>
 export type OpenAICompatibleConfig = z.infer<typeof OpenAICompatibleConfigSchema>
 export type AnthropicConfig = z.infer<typeof AnthropicConfigSchema>
 export type CodexConfig = z.infer<typeof CodexConfigSchema>
 export type ClaudeAgentConfig = z.infer<typeof ClaudeAgentConfigSchema>
-export type SystemAgentConfig = z.infer<typeof SystemAgentConfigSchema>
 
 export interface ProviderDeps {
   readSecret: (secretRef: string) => string
@@ -237,21 +211,6 @@ export function readTrustedClaudeAgentConfig(raw: string): ClaudeAgentConfig {
     tools: config.tools,
     disallowedTools: config.disallowedTools,
     maxTurns: config.maxTurns ?? 100,
-  }
-}
-
-export function readTrustedSystemAgentConfig(raw: string): SystemAgentConfig {
-  const config = readTrustedRecord(raw) as Partial<SystemAgentConfig>
-  return {
-    provider: config.provider ?? null,
-    model: config.model ?? null,
-    baseUrl: config.baseUrl ?? null,
-    apiKey: config.apiKey ?? null,
-    api: config.api ?? null,
-    headers: config.headers ?? {},
-    compat: config.compat ?? {},
-    thinkingLevel: config.thinkingLevel ?? 'medium',
-    maxTurns: config.maxTurns ?? 20,
   }
 }
 

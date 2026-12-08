@@ -16,7 +16,7 @@ export interface JarvisPreferences {
 }
 
 const JarvisPreferencesSchema = z.object({
-  runtimeKind: z.string().min(1).default('jar-core'),
+  runtimeKind: z.string().min(1).default('sorbet'),
   profileId: z.string().nullable(),
   model: z.string().optional(),
   thinkingLevel: z.enum(['minimal', 'low', 'medium', 'high', 'xhigh']),

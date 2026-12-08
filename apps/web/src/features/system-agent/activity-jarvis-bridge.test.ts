@@ -44,7 +44,7 @@ describe('jarvis ambient observations', () => {
     const disposable = installJarvisActivityBridge({
       minDurationMs: 30_000,
       getPrefs: () => ({
-        runtimeKind: 'jar-core',
+        runtimeKind: 'sorbet',
         profileId: 'profile-1',
       }),
       postObservation: async (_sessionId, _activity, text) => {

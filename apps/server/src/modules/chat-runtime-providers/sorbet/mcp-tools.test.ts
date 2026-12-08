@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { createSystemAgentMcpTools } from './mcp-tools'
+import { createSorbetMcpTools } from './mcp-tools'
 
 const MCP_SERVER_SOURCE = `
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
@@ -29,9 +29,9 @@ server.setRequestHandler(ListToolsRequestSchema, async () => { throw new Error('
 await server.connect(new StdioServerTransport())
 `
 
-describe('system agent MCP tools', () => {
+describe('sorbet MCP tools', () => {
   it('discovers and calls qualified tools through a real stdio MCP transport', async () => {
-    const connected = await createSystemAgentMcpTools({
+    const connected = await createSorbetMcpTools({
       fixture: {
         transport: 'stdio',
         name: 'fixture',
@@ -52,7 +52,7 @@ describe('system agent MCP tools', () => {
   })
 
   it('keeps healthy servers available when another server fails tool discovery', async () => {
-    const connected = await createSystemAgentMcpTools({
+    const connected = await createSorbetMcpTools({
       fixture: {
         transport: 'stdio',
         name: 'fixture',

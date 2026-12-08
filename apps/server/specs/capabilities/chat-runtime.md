@@ -5,7 +5,7 @@
 - 系统需要在已有 session 上发起 chat run，流式广播 AI SDK `UIMessageChunk` SSE，并支持中止。
 - `messages.messageJson` 是 chat hydration 的唯一真相源；`messages.content` 只是派生纯文本缓存，绝不能反向重建 UIMessage。
 - server 必须成为 chat write-side owner：负责 `messages`、`backend_runs`、`usage_logs` 的一致写入。
-- chat runtime 当前支持 `openai-compatible`、ACP Chat、Claude Agent、Codex、OpenCode、System Agent (`jar-core`) 以及调试/测试用 mock runtime，并统一收敛到 AI SDK `UIMessageChunk` provider boundary。
+- chat runtime 当前支持 `openai-compatible`、ACP Chat、Claude Agent、Codex、OpenCode、Sorbet 以及调试/测试用 mock runtime，并统一收敛到 AI SDK `UIMessageChunk` provider boundary。
 
 ## Current Capability Contract
 

@@ -11,7 +11,7 @@ This module owns user-managed MCP server metadata, encrypted sensitive values, a
 
 ## Runtime Projection
 
-- Codex, Claude Agent, OpenCode, Kimi, and HiJarvis support stdio and streamable HTTP servers.
+- Codex, Claude Agent, OpenCode, Kimi, and Sorbet support stdio and streamable HTTP servers.
 - ACP Chat receives stdio servers through the ACP session contract; ACP has no remote MCP server shape.
 - Existing sessions keep their native runtime state. New sessions and newly acquired provider hosts receive the current projection.
 

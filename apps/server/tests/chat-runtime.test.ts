@@ -181,7 +181,7 @@ async function createProfileAndSession(
     providerTargetId: string
     sessionId: string
     providerKind?: 'openai-compatible' | 'anthropic'
-    runtimeKind?: 'standard' | 'claude-agent' | 'codex' | 'jar-core' | 'acp-chat'
+    runtimeKind?: 'standard' | 'claude-agent' | 'codex' | 'sorbet' | 'acp-chat'
   },
 ) {
   const credentialRes = await app.handle(

@@ -13,6 +13,7 @@ import { and, desc, eq, or, sql } from 'drizzle-orm'
 
 import { currentUnixSeconds } from '../../../helpers/time'
 import { db } from '../../../infra'
+import { createChildLogger } from '../../../logging/logger'
 import { toDurableMessagePayload } from '../message-durable-payload'
 import type { HydratedMessage } from '../message-payload-store'
 import {
@@ -38,6 +39,8 @@ import { parseStoredChatSessionEvent } from './events'
 import { projectSessionEvent } from './projectors'
 import { runSessionActorTask } from './session-actor'
 
+const chatRuntimeRecoveryLogger = createChildLogger({ module: 'chat-runtime.recovery' })
+
 const INTERRUPTED_RUN_STOP_REASON = 'response.interrupted'
 const INTERRUPTED_RUN_ERROR_TEXT
   = 'Response interrupted because the Cradle server process exited while the run was streaming.'
@@ -51,6 +54,22 @@ export interface ChatRuntimeRecoveryResult {
 
 export async function recoverChatRuntimeProjections(): Promise<ChatRuntimeRecoveryResult> {
   deleteStaleTerminalRunCheckpoints()
+  // Adoption must precede finalization: a runtime whose execution survives in
+  // its own durable journal gets one bounded chance to continue its streaming
+  // runs; whatever it cannot or will not adopt is finalized below exactly as
+  // before.
+  const { adoptInterruptedProviderRuns } = await import('./adoption')
+  try {
+    const adoption = await adoptInterruptedProviderRuns()
+    if (adoption.adoptedRuns > 0 || adoption.declinedRuns > 0) {
+      chatRuntimeRecoveryLogger.warn('provider run adoption completed at boot', { ...adoption })
+    }
+  }
+  catch (error) {
+    chatRuntimeRecoveryLogger.warn('provider run adoption failed at boot; streaming runs fall back to interruption finalization', {
+      error: error instanceof Error ? error.message : String(error),
+    })
+  }
   return {
     interruptedRunsFinalized: await finalizeInterruptedSessionEventStreams(),
     terminalFactsProjected: await projectTerminalRunFacts(),
@@ -289,6 +308,158 @@ export async function finalizeInterruptedRun(sessionId: string, runId: string): 
     finalizeInterruptedRunInActor(sessionId, runId))
   publishSessionTailEvents(storedEvents)
   return storedEvents.length > 0
+}
+
+export interface AdoptedRunTerminalInput {
+  outcome: 'completed' | 'failed' | 'cancelled'
+  errorText?: string | null
+  transcriptParts: UIMessage['parts']
+  provenance: {
+    runtimeKind: string
+    resumedAttempts: number
+    recoveredAt: number
+  }
+}
+
+/**
+ * Terminal write for one adopted provider run. The transcript parts are the
+ * provider journal's authoritative projection and REPLACE whatever partial
+ * content the pre-crash stream had checkpointed; the recovery provenance is
+ * recorded in message metadata rather than hidden.
+ */
+export async function commitAdoptedRunTerminal(
+  sessionId: string,
+  runId: string,
+  input: AdoptedRunTerminalInput,
+): Promise<boolean> {
+  const storedEvents = await runSessionActorTask(sessionId, () =>
+    commitAdoptedRunTerminalInActor(sessionId, runId, input))
+  publishSessionTailEvents(storedEvents)
+  return storedEvents.length > 0
+}
+
+function commitAdoptedRunTerminalInActor(
+  sessionId: string,
+  runId: string,
+  input: AdoptedRunTerminalInput,
+): StoredChatSessionEvent[] {
+  const run = readRun(sessionId, runId)
+  if (!run || run.status !== 'streaming') {
+    return []
+  }
+  const message = run.messageId ? readMessage(sessionId, run.messageId) : null
+  const finishedAt = currentUnixSeconds()
+  const queueItemId = readRunQueueItemId(sessionId, runId)
+  const bootstrapEvents = readMissingRunBootstrapEvents({ run, message, queueItemId })
+  return commitRecoverySessionEventsInTransaction(sessionId, {
+    runId: run.id,
+    messageId: run.messageId,
+    events: (tx) => {
+      const events: ChatSessionEvent[] = [...bootstrapEvents]
+      const completedMessage = readAdoptedAssistantMessage({
+        sessionId,
+        run,
+        message,
+        input,
+        finishedAt,
+        d: tx,
+      })
+      if (completedMessage) {
+        events.push({
+          type: 'AssistantMessageCompleted',
+          payload: {
+            message: completedMessage,
+          },
+        })
+      }
+      const status = input.outcome === 'completed' ? 'complete' : input.outcome === 'cancelled' ? 'aborted' : 'failed'
+      events.push({
+        type: readRunTerminalEventType(status),
+        payload: {
+          runId,
+          sessionId,
+          queueItemId,
+          ...(run.bindingId !== null ? { bindingId: run.bindingId } : {}),
+          status,
+          stopReason: readRunStopReason(status),
+          errorText: input.outcome === 'failed' ? input.errorText ?? 'Adopted run failed' : null,
+          finishedAt,
+        },
+      })
+      return events
+    },
+    alreadyProjectedCount: bootstrapEvents.length,
+    afterAppend: (tx) => {
+      deleteRunStreamCheckpoint(runId, tx)
+    },
+  })
+}
+
+function readAdoptedAssistantMessage(input: {
+  sessionId: string
+  run: BackendRun
+  message: HydratedMessage | null | undefined
+  input: AdoptedRunTerminalInput
+  finishedAt: number
+  d: ChatRuntimeTx
+}): {
+  id: string
+  sessionId: string
+  content: string
+  messageJson: string
+  status: 'complete' | 'aborted' | 'failed'
+  errorText: string | null
+  updatedAt: number
+} | null {
+  const messageId = input.run.messageId ?? input.message?.id
+  if (!messageId) {
+    return null
+  }
+
+  let snapshot: UIMessage
+  const sourceJson = input.message ? normalizeTerminalMessageJson(input.message) : null
+  try {
+    snapshot = sourceJson
+      ? parseStoredMessageSnapshot(sourceJson)
+      : { id: messageId, role: 'assistant', parts: [] }
+  }
+  catch {
+    snapshot = { id: messageId, role: 'assistant', parts: [] }
+  }
+
+  const metadata = (snapshot as { metadata?: Record<string, unknown> }).metadata ?? {}
+  const cradleMetadata = (metadata as { cradle?: Record<string, unknown> }).cradle ?? {}
+  const recovered: UIMessage = {
+    ...snapshot,
+    parts: input.input.transcriptParts,
+    metadata: {
+      ...metadata,
+      cradle: {
+        ...cradleMetadata,
+        recovery: {
+          runtimeKind: input.input.provenance.runtimeKind,
+          resumedAttempts: input.input.provenance.resumedAttempts,
+          recoveredAt: input.input.provenance.recoveredAt,
+        },
+      },
+    },
+  } as UIMessage
+  const durable = toDurableMessagePayload({
+    sessionId: input.sessionId,
+    message: recovered,
+    d: input.d,
+  })
+
+  const status = input.input.outcome === 'completed' ? 'complete' : input.input.outcome === 'cancelled' ? 'aborted' : 'failed'
+  return {
+    id: messageId,
+    sessionId: input.sessionId,
+    content: durable.content,
+    messageJson: durable.messageJson,
+    status,
+    errorText: input.input.outcome === 'failed' ? input.input.errorText ?? 'Adopted run failed' : null,
+    updatedAt: input.finishedAt,
+  }
 }
 
 function finalizeInterruptedRunInActor(sessionId: string, runId: string): StoredChatSessionEvent[] {

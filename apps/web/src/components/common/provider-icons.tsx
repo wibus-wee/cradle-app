@@ -5,7 +5,7 @@ import { cn } from '~/lib/cn'
 import { getLobeIconBrandColor, getLobeIconUrl } from '~/lib/lobe-icons'
 import { useResolvedThemeMode } from '~/store/theme'
 
-import hijarvisIconUrl from './assets/hijarvis.png'
+import sorbetIconUrl from './assets/sorbet.png'
 
 type IconProps = ComponentProps<'svg'>
 export type RuntimeIconDescriptor = { key: string } | { svg: string } | { url: string }
@@ -56,8 +56,8 @@ function CustomIcon({ className, ...props }: IconProps) {
   )
 }
 
-function HiJarvisIcon({ className }: IconProps) {
-  return <img src={hijarvisIconUrl} alt="" className={cn('size-4 object-contain', className)} />
+function SorbetIcon({ className }: IconProps) {
+  return <img src={sorbetIconUrl} alt="" className={cn('size-4 object-contain', className)} />
 }
 
 export const PROVIDER_ICONS: Record<string, (props: IconProps) => React.JSX.Element> = {
@@ -66,7 +66,7 @@ export const PROVIDER_ICONS: Record<string, (props: IconProps) => React.JSX.Elem
   'claude-agent': ClaudeIcon,
   'claude-cli': ClaudeCodeIcon,
   'codex': CodexIcon,
-  'hijarvis': HiJarvisIcon,
+  'sorbet': SorbetIcon,
   'openai': OpenAIIcon,
   'custom': CustomIcon,
   'universal': CustomIcon,
@@ -81,8 +81,8 @@ function renderPresetIcon(presetId: string | null | undefined, className?: strin
       return <ClaudeCodeIcon className={className} />
     case 'codex':
       return <CodexIcon className={className} />
-    case 'hijarvis':
-      return <HiJarvisIcon className={className} />
+    case 'sorbet':
+      return <SorbetIcon className={className} />
     case 'openai':
       return <OpenAIIcon className={className} />
     case 'custom':

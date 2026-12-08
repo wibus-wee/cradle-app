@@ -42,7 +42,7 @@ export function JarvisSettings() {
   const { providerOptions, isSuccess: providerTargetsReady } = useProviderTargets()
   const { runtimes } = useRuntimeCatalog()
   const [pendingSelection, setPendingSelection] = useState<PendingSelection | null>(null)
-  const runtimeKind = pendingSelection?.runtimeKind ?? prefs?.runtimeKind ?? 'jar-core'
+  const runtimeKind = pendingSelection?.runtimeKind ?? prefs?.runtimeKind ?? 'sorbet'
   const runtimeOptions = listRuntimeCatalogForSurface(runtimes, 'jarvis').map(runtime => ({
     value: runtime.runtimeKind,
     label: runtime.label,

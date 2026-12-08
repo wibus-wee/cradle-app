@@ -34,4 +34,4 @@ The runtime settings registry is the UI capability boundary: only runtimes with 
 - `claude-agent/`: Claude Agent SDK provider package using metadata, input, async stream, event-to-chunk, state, subagent, tool envelope, and test modules.
 - `codex/`: Codex app-server provider package with a thin top-level facade and owner directories for app-server boundary, runtime config, Cradle projections, turn orchestration, and tool envelope mapping.
 - `mock-claude-agent/provider.ts`: mock Claude Agent provider for local diagnostics.
-- `system-agent/`: jar-core System Agent provider package using metadata, runtime context, input, model-registry bridge, event-to-chunk, state, and provider facade modules.
+- `sorbet/`: Sorbet durable runtime provider package using metadata, config, runtime context, input, model-registry bridge, event-to-chunk, canonical tool envelope, state, and provider facade modules.

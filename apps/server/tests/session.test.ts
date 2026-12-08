@@ -1251,7 +1251,7 @@ describe('session capability', () => {
             workspaceId: null,
             title: 'Jarvis',
             providerTargetId,
-            runtimeKind: 'jar-core',
+            runtimeKind: 'sorbet',
           }),
         }),
       )
@@ -1261,7 +1261,7 @@ describe('session capability', () => {
       expect(created).toEqual(
         expect.objectContaining({
           workspaceId: null,
-          runtimeKind: 'jar-core',
+          runtimeKind: 'sorbet',
         }),
       )
       expect(d.select().from(workspaces).all()).toEqual([])

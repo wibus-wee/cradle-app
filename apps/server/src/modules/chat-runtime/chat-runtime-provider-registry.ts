@@ -9,7 +9,7 @@ import { CODEX_RUNTIME_KIND, CODEX_RUNTIME_METADATA } from '../chat-runtime-prov
 import { KIMI_RUNTIME_KIND, KIMI_RUNTIME_METADATA } from '../chat-runtime-providers/kimi/metadata'
 import { STANDARD_RUNTIME_KIND, STANDARD_RUNTIME_METADATA } from '../chat-runtime-providers/openai-compatible/metadata'
 import { OPENCODE_RUNTIME_KIND, OPENCODE_RUNTIME_METADATA } from '../chat-runtime-providers/opencode/metadata'
-import { SYSTEM_AGENT_RUNTIME_KIND, SYSTEM_AGENT_RUNTIME_METADATA } from '../chat-runtime-providers/system-agent/metadata'
+import { SORBET_RUNTIME_KIND, SORBET_RUNTIME_METADATA } from '../chat-runtime-providers/sorbet/metadata'
 import * as ModelRegistry from '../model-registry/service'
 import { record as recordObservability } from '../observability/service'
 import * as Preferences from '../preferences/service'
@@ -686,9 +686,9 @@ async function loadKimiProvider(ctx: ProviderContext): Promise<ChatRuntime> {
   return createKimiProvider(ctx)
 }
 
-async function loadSystemAgentProvider(ctx: ProviderContext): Promise<ChatRuntime> {
-  const { createSystemAgentProvider } = await import('../chat-runtime-providers/system-agent/provider')
-  return createSystemAgentProvider(ctx)
+async function loadSorbetProvider(ctx: ProviderContext): Promise<ChatRuntime> {
+  const { createSorbetProvider } = await import('../chat-runtime-providers/sorbet/provider')
+  return createSorbetProvider(ctx)
 }
 
 export function getRuntimeRegistry(): RuntimeRegistry {
@@ -706,7 +706,7 @@ export function getRuntimeRegistry(): RuntimeRegistry {
     registry.registerLazy(CLAUDE_AGENT_RUNTIME_KIND, CLAUDE_AGENT_RUNTIME_METADATA, () => loadClaudeAgentProvider(ctx))
     registry.registerLazy(CODEX_RUNTIME_KIND, CODEX_RUNTIME_METADATA, () => loadCodexProvider(ctx))
     registry.registerLazy(KIMI_RUNTIME_KIND, KIMI_RUNTIME_METADATA, () => loadKimiProvider(ctx))
-    registry.registerLazy(SYSTEM_AGENT_RUNTIME_KIND, SYSTEM_AGENT_RUNTIME_METADATA, () => loadSystemAgentProvider(ctx))
+    registry.registerLazy(SORBET_RUNTIME_KIND, SORBET_RUNTIME_METADATA, () => loadSorbetProvider(ctx))
   }
   return registry
 }

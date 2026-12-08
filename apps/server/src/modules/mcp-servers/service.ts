@@ -83,7 +83,7 @@ interface CustomMcpServerServiceOptions {
   registry: RegistryProjection
 }
 
-const ALL_NATIVE_RUNTIMES = ['codex', 'claude-agent', 'opencode', 'kimi', 'jar-core']
+const ALL_NATIVE_RUNTIMES = ['codex', 'claude-agent', 'opencode', 'kimi', 'sorbet']
 const STDIO_NATIVE_RUNTIMES = [...ALL_NATIVE_RUNTIMES, 'acp-chat']
 
 export class CustomMcpServerService {

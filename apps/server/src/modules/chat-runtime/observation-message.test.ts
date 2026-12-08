@@ -49,7 +49,7 @@ function seedSession(input: {
       id: input.sessionId,
       title: 'Observation Test',
       titleSource: 'initial',
-      runtimeKind: 'jar-core',
+      runtimeKind: 'sorbet',
       origin: input.origin ?? JARVIS_AMBIENT_SESSION_ORIGIN,
       archivedAt: input.archivedAt ?? null,
       createdAt: 100,
