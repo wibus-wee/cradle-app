@@ -276,6 +276,22 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # The iOS build dominates this job. The runner verifies inputs itself
+      # before reusing anything (Pods manifest must match Podfile.lock, the
+      # cached .app fingerprint must match the workspace), so a stale cache
+      # entry degrades to a rebuild instead of a wrong binary.
+      - name: Cache iOS build artifacts
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/mobile/ios/Pods
+            node_modules/.cache/cradle-mobile-fabric-ios
+            node_modules/.cache/cradle-fabric-web-build
+            node_modules/.cache/maestro
+          key: fabric-mobile-ios-${{ runner.os }}-${{ hashFiles('apps/mobile/ios/Podfile.lock', 'pnpm-lock.yaml') }}
+          restore-keys: |
+            fabric-mobile-ios-${{ runner.os }}-
+
       - name: Build plugin SDK and workspace plugins
         run: pnpm --filter @cradle/plugin-sdk build && pnpm --filter "./plugins/*" build
 

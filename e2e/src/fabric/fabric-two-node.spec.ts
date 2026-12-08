@@ -84,7 +84,7 @@ let desktopSimulator: E2ESimulator
 let macbookSimulator: E2ESimulator
 
 const mobileIosEnabled = process.env.CRADLE_E2E_MOBILE_IOS === '1'
-type MaestroFlowName = 'controller-revoked' | 'enroll-controller' | 'grant-revoked' | 'select-node' | 'switch-node-and-chat'
+type MaestroFlowName = 'controller-revoked' | 'enroll-controller' | 'grant-revoked' | 'select-node-and-chat'
 
 async function webInteraction<T>(
   action: string,
@@ -977,15 +977,7 @@ test.describe('Fabric two-node user journey', () => {
       })
     })
 
-    await test.step('select Desktop and keep Node-scoped Workspace caches isolated', async () => {
-      await runMaestroFlow('select-node', {
-        NODE_ID: desktopMembership.localNodeId,
-        OTHER_WORKSPACE_NAME: macbookLocal.name,
-        WORKSPACE_NAME: desktopLocal.name,
-      })
-    })
-
-    await test.step('switch to MacBook and stream a Chat continuation through Fabric', async () => {
+    await test.step('select Desktop, then switch to MacBook and stream a Chat continuation through Fabric', async () => {
       const prompt = 'Continue this from the native Mobile controller'
       const response = 'MacBook streamed this reply through Fabric to Mobile.'
       macbookSimulator.enqueue(openAiScenario([
@@ -996,11 +988,19 @@ test.describe('Fabric two-node user journey', () => {
           bodyTextExcludes: 'You are naming a Codex task thread.',
         }),
       ]))
-      await runMaestroFlow('switch-node-and-chat', {
+      // One continuous Maestro session covers both journeys: every separate
+      // `maestro test` invocation pays a multi-second JVM plus XCTest driver
+      // startup, so adjacent flows that need no Web-side state change in
+      // between are merged instead of restarted. The select phase uses the
+      // Desktop Node identifiers; the switch phase then uses the MacBook ones.
+      await runMaestroFlow('select-node-and-chat', {
         CHAT_PROMPT: prompt,
         CHAT_RESPONSE: response,
         NODE_ID: macbookMembership.localNodeId,
         OTHER_WORKSPACE_NAME: desktopLocal.name,
+        SELECT_NODE_ID: desktopMembership.localNodeId,
+        SELECT_OTHER_WORKSPACE_NAME: macbookLocal.name,
+        SELECT_WORKSPACE_NAME: desktopLocal.name,
         SESSION_TITLE: macbookSessionTitle,
         WORKSPACE_NAME: macbookLocal.name,
       })

@@ -12,6 +12,19 @@ import {
   shouldBypassProxy,
 } from './outbound-network'
 
+// Proxied requests go through undici's own fetch (see outboundFetch), so the
+// module export is intercepted at the top level instead of spying on the ESM
+// namespace inside a test.
+vi.mock('undici', async (importOriginal) => {
+  const original = await importOriginal<typeof import('undici')>()
+  return {
+    ...original,
+    // Default to delegating through the global fetch so tests never hit the
+    // real network even when a system proxy is configured on the machine.
+    fetch: vi.fn((input: unknown, init?: unknown) => fetch(input as RequestInfo, init as RequestInit)),
+  }
+})
+
 afterEach(async () => {
   await setNetworkPreferences({
     proxyEnabled: true,
@@ -76,9 +89,11 @@ describe('outbound-network proxy parsing', () => {
       customProxyUrl: 'http://127.0.0.1:7890',
     })
 
+    const undici = await import('undici')
+    const undiciFetchMock = vi.mocked(undici.fetch)
     const compressed = gzipSync(Buffer.from(JSON.stringify({ ok: true })))
-    const fetchMock = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
-      const encoding = new Headers(init?.headers).get('accept-encoding')
+    undiciFetchMock.mockImplementation(((_input: unknown, init?: { headers?: unknown }) => {
+      const encoding = new Headers(init?.headers as HeadersInit).get('accept-encoding')
       const body = encoding === 'identity' ? JSON.stringify({ ok: true }) : compressed
       return Promise.resolve(new Response(body, {
         headers: {
@@ -86,16 +101,16 @@ describe('outbound-network proxy parsing', () => {
           ...(encoding === 'identity' ? {} : { 'content-encoding': 'gzip' }),
         },
       }))
-    })
-    vi.stubGlobal('fetch', fetchMock)
+    }) as never)
 
     try {
       const response = await outboundFetch('https://api.github.com/user')
       await expect(response.json()).resolves.toEqual({ ok: true })
-      expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get('accept-encoding')).toBe('identity')
+      const init = undiciFetchMock.mock.calls[0]?.[1] as { headers?: unknown } | undefined
+      expect(new Headers(init?.headers as HeadersInit).get('accept-encoding')).toBe('identity')
     }
     finally {
-      vi.unstubAllGlobals()
+      undiciFetchMock.mockClear()
     }
   })
 })

@@ -25,6 +25,21 @@ import {
 } from './github-api'
 import { getCached, setCache } from './github-cache'
 
+// Proxied outbound requests go through undici's own fetch instead of the
+// global fetch (see outbound-network.ts), so the module export is mocked at
+// the top level and individual tests opt in per case.
+vi.mock('undici', async (importOriginal) => {
+  const original = await importOriginal<typeof import('undici')>()
+  return {
+    ...original,
+    // outboundFetch routes proxied requests through undici's fetch, bypassing
+    // the global fetch that tests stub. Delegating keeps every GitHub request
+    // observable through the same global fetch surface; tests that need
+    // transport-level control can still override the mock per case.
+    fetch: vi.fn((input: unknown, init?: unknown) => fetch(input as RequestInfo, init as RequestInit)),
+  }
+})
+
 const originalGitHubToken = process.env.GH_TOKEN
 const originalDataDir = process.env.CRADLE_DATA_DIR
 
@@ -257,22 +272,31 @@ describe('gitHub App identity', () => {
       proxyMode: 'custom',
       customProxyUrl: 'http://127.0.0.1:7890',
     })
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+    const payload = new Response(JSON.stringify({
       data: {
         search: {
           pageInfo: { hasNextPage: false, endCursor: null },
           nodes: [],
         },
       },
-    }), { status: 200 }))
-    vi.stubGlobal('fetch', fetchMock)
+    }), { status: 200 })
+    const undici = await import('undici')
+    const undiciFetchMock = vi.mocked(undici.fetch)
+    undiciFetchMock.mockResolvedValueOnce(payload as never)
 
-    await searchAuthoredPullRequests('wibus-wee')
+    try {
+      await searchAuthoredPullRequests('wibus-wee')
 
-    expect(fetchMock).toHaveBeenCalledWith(
-      'https://api.github.com/graphql',
-      expect.objectContaining({ dispatcher: expect.anything() }),
-    )
+      const graphqlCall = undiciFetchMock.mock.calls.find(
+        ([url]) => String(url) === 'https://api.github.com/graphql',
+      )
+      expect(graphqlCall).toBeDefined()
+      const init = graphqlCall?.[1] as { dispatcher?: unknown } | undefined
+      expect(init?.dispatcher).toBeDefined()
+    }
+    finally {
+      undiciFetchMock.mockClear()
+    }
   })
 })
 
