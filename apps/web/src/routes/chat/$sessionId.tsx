@@ -5,6 +5,8 @@ import { useEffect } from 'react'
 import { getSessionsByIdWorkOptions } from '~/api-gen/@tanstack/react-query.gen'
 import { RouteErrorFallback } from '~/components/common/route-error-fallback'
 import { ChatSessionRouteContent } from '~/features/chat/session/chat-session-route-content'
+import { useSplitPaneRoot } from '~/features/split-view/runtime/split-pane-root-context'
+import { useSplitWorkspaceStore } from '~/features/split-view/store/split-workspace-store'
 import { openWork } from '~/navigation/navigation-commands'
 
 export function resolvePrimaryWorkRedirect(
@@ -21,14 +23,27 @@ export const Route = createFileRoute('/chat/$sessionId')({
 
 function ChatSessionRoute() {
   const { sessionId } = Route.useParams()
+  const navigate = Route.useNavigate()
+  const splitPaneRoot = useSplitPaneRoot()
   const workQuery = useQuery(getSessionsByIdWorkOptions({ path: { id: sessionId } }))
   const redirectWorkId = resolvePrimaryWorkRedirect(sessionId, workQuery.data)
 
   useEffect(() => {
-    if (redirectWorkId) {
-      openWork(redirectWorkId, { replace: true })
+    if (!redirectWorkId) {
+      return
     }
-  }, [redirectWorkId])
+    if (splitPaneRoot) {
+      const route = { to: '/work/$workId', params: { workId: redirectWorkId } } as const
+      useSplitWorkspaceStore.getState().updatePaneRoute(splitPaneRoot.surfaceId, splitPaneRoot.paneId, route)
+      void navigate({
+        to: route.to,
+        params: route.params,
+        replace: true,
+      })
+      return
+    }
+    openWork(redirectWorkId, { replace: true })
+  }, [navigate, redirectWorkId, splitPaneRoot])
 
   if (workQuery.error) {
     throw workQuery.error

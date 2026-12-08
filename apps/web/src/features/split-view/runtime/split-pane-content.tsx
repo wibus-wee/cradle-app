@@ -11,14 +11,6 @@ import { useSplitPaneHost } from './split-pane-host-context'
 export const SPLIT_PANE_COMPONENT = 'splitPane'
 
 /**
- * Panel params are persisted inside dockview's serialized layout, so they hold
- * the pane id only — the route itself is looked up from the store.
- */
-export interface SplitPaneParams {
-  paneId: string
-}
-
-/**
  * Loaded on demand: a pane router is only ever needed once a surface is
  * actually split, and keeping it out of the initial graph also breaks the
  * import cycle between the route tree and the shell that hosts it.
@@ -60,17 +52,18 @@ function useDockviewPanelGroupActive(api: DockviewPanelApi): boolean {
   return groupActive
 }
 
-export function SplitPaneContent({ api, params }: IDockviewPanelProps<SplitPaneParams>) {
+export function SplitPaneContent({ api }: IDockviewPanelProps) {
   const host = useSplitPaneHost()
   const isVisible = useDockviewPanelVisible(api)
   const isGroupActive = useDockviewPanelGroupActive(api)
-  const pane = useSplitPane(host?.surfaceId ?? '', params.paneId)
+  const paneId = api.id
+  const pane = useSplitPane(host?.surfaceId ?? '', paneId)
 
   if (!host) {
     return null
   }
 
-  const isPrimary = params.paneId === host.primaryPaneId
+  const isPrimary = paneId === host.primaryPaneId
 
   return (
     <SurfaceActivityProvider active={isVisible}>

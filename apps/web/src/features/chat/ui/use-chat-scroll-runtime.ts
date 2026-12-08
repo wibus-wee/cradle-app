@@ -101,7 +101,7 @@ export function useChatScrollRuntime({
   const wasActiveRef = useRef(active)
   const [metrics, setMetrics] = useState<ChatScrollMetrics>(EMPTY_SCROLL_METRICS)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     messageIdsRef.current = messageIds
   }, [messageIds])
 
@@ -328,7 +328,9 @@ export function useChatScrollRuntime({
     const metrics = normalizeScrollMetrics(nextMetrics)
     const scrolledUp = metrics.offset < lastScrollOffsetRef.current - 1
     const isAtBottom = readIsAtBottom(metrics)
-    const isUserScroll = options?.source === 'scroll' && !isProgrammaticScrollRef.current
+    const layoutChanged = metrics.scrollHeight !== metricsRef.current.scrollHeight
+      || metrics.viewportHeight !== metricsRef.current.viewportHeight
+    const isUserScroll = options?.source === 'scroll' && !isProgrammaticScrollRef.current && !layoutChanged
 
     isAtBottomRef.current = isAtBottom
     if (isUserScroll && scrolledUp && !isAtBottom) {
@@ -397,14 +399,18 @@ export function useChatScrollRuntime({
     }
   }, [])
 
-  useLayoutEffect(() => {
-    if (!active || initialScrollDoneRef.current || messageIds.length === 0) {
-      return
+  const performInitialBottomScroll = useCallback((): boolean => {
+    if (!active || initialScrollDoneRef.current || messageIdsRef.current.length === 0) {
+      return false
+    }
+    const viewport = viewportRef.current
+    if (!viewport || viewport.clientWidth === 0 || viewport.clientHeight === 0) {
+      return false
     }
 
     initialScrollDoneRef.current = true
     shouldFollowBottomRef.current = true
-    virtualizerRef.current?.scrollToIndex(messageIds.length - 1, { align: 'end' })
+    virtualizerRef.current?.scrollToIndex(messageIdsRef.current.length - 1, { align: 'end' })
     scrollToBottom()
     initialBottomRafIdRef.current = requestAnimationFrame(() => {
       initialBottomRafIdRef.current = 0
@@ -414,7 +420,12 @@ export function useChatScrollRuntime({
       scrollToBottom()
       scheduleFollowBottom()
     })
-  }, [active, messageIds.length, scheduleFollowBottom, scrollToBottom])
+    return true
+  }, [active, scheduleFollowBottom, scrollToBottom])
+
+  useLayoutEffect(() => {
+    performInitialBottomScroll()
+  }, [messageIds.length, performInitialBottomScroll])
 
   useEffect(() => {
     if (!active || !shouldFollowBottomRef.current) {
@@ -556,7 +567,7 @@ export function useChatScrollRuntime({
       const scrollHeight = viewport.scrollHeight
       const viewportHeight = viewport.clientHeight
 
-      if (scrollHeight !== lastScrollHeight || composerInsetChanged) {
+      if (!performInitialBottomScroll() && (scrollHeight !== lastScrollHeight || composerInsetChanged)) {
         handleTranscriptLayoutChange()
       }
       lastScrollHeight = scrollHeight
@@ -647,6 +658,7 @@ export function useChatScrollRuntime({
     detachFromBottomFollow,
     getTranscriptContentElement,
     handleTranscriptLayoutChange,
+    performInitialBottomScroll,
     readScrollMetricsForOffset,
     syncComposerInsetHeight,
     syncCurrentMetrics,

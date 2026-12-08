@@ -1,7 +1,6 @@
 import type { DockviewApi, DockviewGroupPanel } from 'dockview-react'
 
 import type { SplitDirection } from '../model/split-direction'
-import type { SplitPaneParams } from './split-pane-content'
 import { SPLIT_PANE_COMPONENT } from './split-pane-content'
 
 /**
@@ -20,12 +19,10 @@ export function addSplitPanel(
     return false
   }
 
-  const params: SplitPaneParams = { paneId }
   api.addPanel({
     id: paneId,
     component: SPLIT_PANE_COMPONENT,
     title: paneId,
-    params,
     position: referenceGroup ? { direction, referenceGroup } : { direction },
   })
   return true
