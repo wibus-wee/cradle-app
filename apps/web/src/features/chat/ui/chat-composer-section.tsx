@@ -108,7 +108,6 @@ export function ChatComposerSection({
   onComposerFocusChange,
   composerDecoration = null,
   rollbackDraftSignal,
-  clearDraftSignal,
   suspendDraftPersistence,
   promptHistory,
   contextIngress,
@@ -153,7 +152,6 @@ export function ChatComposerSection({
   onComposerFocusChange?: (focused: boolean) => void
   composerDecoration?: ComposerDecoration | null
   rollbackDraftSignal?: RollbackDraftSignal | null
-  clearDraftSignal?: number
   suspendDraftPersistence?: boolean
   promptHistory?: ComposerDraft[]
   contextIngress?: {
@@ -205,6 +203,7 @@ export function ChatComposerSection({
       if (editingId) {
         const [text, files, contextParts] = args
         return (async () => {
+          let exitEditMode = true
           try {
             await onUpdateQueueItem(editingId, {
               text,
@@ -213,7 +212,7 @@ export function ChatComposerSection({
               runtimeSettings: runtimeSettings?.settings,
             })
           }
- catch (error) {
+          catch (error) {
             const code = (error as { code?: string } | null)?.code
             const status = (error as { status?: number } | null)?.status
             if (code === 'chat_queue_item_not_pending' || status === 409) {
@@ -223,13 +222,18 @@ export function ChatComposerSection({
                 description: 'This queue item was already claimed or cancelled.',
               })
             }
- else {
+            else {
+              // Keep the temporary edit mode alive for retryable failures; the
+              // composer restores the edited queue payload, not the normal draft.
+              exitEditMode = false
               throw error
             }
           }
- finally {
-            editingQueueItemIdRef.current = null
-            setEditingQueueItemId(null)
+          finally {
+            if (exitEditMode) {
+              editingQueueItemIdRef.current = null
+              setEditingQueueItemId(null)
+            }
           }
           if (planState) {
             setDismissPlanSignal(signal => signal + 1)
@@ -545,8 +549,7 @@ export function ChatComposerSection({
             appendTextKey: shouldAppendComment ? composerAppendTextKey : droppedPath?.ts,
             appendContextParts: contextIngress?.parts,
             appendContextPartsKey: contextIngress?.key,
-            clearDraftKey: clearDraftSignal,
-            suspendDraftPersistence,
+            suspendDraftPersistence: suspendDraftPersistence || editingQueueItemId !== null,
             replaceText: composerReplaceText,
             replaceTextKey: composerReplaceTextKey,
             replaceDraft: composerReplaceDraft,

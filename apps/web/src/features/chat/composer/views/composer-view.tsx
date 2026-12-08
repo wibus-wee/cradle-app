@@ -325,12 +325,10 @@ export function ComposerView({
     handleDraftPartsChange,
     replaceDraft: syncedReplaceDraft,
     replaceDraftKey: syncedReplaceDraftKey,
+    readMirroredDraft,
     beginDraftSubmit,
     settleDraftSubmit,
   } = useComposerDraftSync(surfaceId ?? '')
-  // Parent-provided replaceDraft takes priority (e.g. queue item editing)
-  const replaceDraft = parentReplaceDraft ?? (surfaceId ? syncedReplaceDraft : undefined)
-  const replaceDraftKey = parentReplaceDraftKey ?? (surfaceId ? syncedReplaceDraftKey : 0)
   const {
     placeholder = 'Message...',
     availableFiles = EMPTY_FILES,
@@ -647,7 +645,7 @@ export function ComposerView({
         }
 
         dispatch({ type: 'slash/selected', inputValue: currentState.inputValue, command: null })
-        const submitToken = beginDraftSubmit()
+        const submitToken = suspendDraftPersistence ? null : beginDraftSubmit()
         submitAndClearDraft({
           appendFileParts: appendComposerFileParts,
           clearAttachments: clearComposerAttachments,
@@ -700,6 +698,7 @@ export function ComposerView({
       sendDisabled,
       settleDraftSubmit,
       submit,
+      suspendDraftPersistence,
     ],
   )
 
@@ -756,7 +755,7 @@ export function ComposerView({
         }
       }
 
-      const submitToken = beginDraftSubmit()
+      const submitToken = suspendDraftPersistence ? null : beginDraftSubmit()
       submitAndClearDraft({
         appendFileParts: appendComposerFileParts,
         clearAttachments: clearComposerAttachments,
@@ -788,6 +787,7 @@ export function ComposerView({
       sendBlocked,
       sendDisabled,
       submit,
+      suspendDraftPersistence,
       handleSubmitResult,
       pastedTexts,
       settleDraftSubmit,
@@ -838,14 +838,21 @@ export function ComposerView({
     [handleAttachmentPaste],
   )
 
-  const applyHistoryDraft = useCallback(
+  const applyComposerDraft = useCallback(
     (draft: ComposerDraft) => {
-      historyAppliedTextRef.current = draft.text
       promptEditorRef.current?.setDraft(draft.text, draft.contextParts)
       replaceComposerAttachments(draft.files)
       setPastedTexts(draft.pastedTexts)
     },
     [replaceComposerAttachments],
+  )
+
+  const applyHistoryDraft = useCallback(
+    (draft: ComposerDraft) => {
+      historyAppliedTextRef.current = draft.text
+      applyComposerDraft(draft)
+    },
+    [applyComposerDraft],
   )
 
   const handleKeyDown = useCallback(
@@ -1002,14 +1009,24 @@ export function ComposerView({
   }, [clearDraftKey])
 
   useEffect(() => {
-    if (!replaceDraft) {
+    if (suspendDraftPersistence) {
       return
     }
-    promptEditorRef.current?.setDraft(replaceDraft.text, replaceDraft.contextParts)
-    replaceComposerAttachments(replaceDraft.files)
-    setPastedTexts(replaceDraft.pastedTexts)
+    const draft = readMirroredDraft() ?? syncedReplaceDraft
+    if (!draft) {
+      return
+    }
+    applyComposerDraft(draft)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [replaceDraftKey, replaceComposerAttachments])
+  }, [syncedReplaceDraftKey, suspendDraftPersistence])
+
+  useEffect(() => {
+    if (!parentReplaceDraft) {
+      return
+    }
+    applyComposerDraft(parentReplaceDraft)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parentReplaceDraftKey])
   useEffect(() => {
     if (!contextIngress) {
       return

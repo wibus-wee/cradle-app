@@ -181,10 +181,9 @@ export function useChatActions(input: UseChatActionsInput) {
       const handler = new ChatStreamingHandler(chatSessionId, assistantMessageId, requestStartedAtMs)
       handler.start(controller)
       handlerRef.current = handler
-      let acceptedByServer = false
-
+      let transport: Awaited<ReturnType<typeof startChatResponseStream>>
       try {
-        const transport = await startChatResponseStream({
+        transport = await startChatResponseStream({
           sessionId: chatSessionId,
           body: {
             text: trimmedText,
@@ -198,51 +197,64 @@ export function useChatActions(input: UseChatActionsInput) {
           },
           signal: controller.signal,
         })
-        handler.setTelemetryCorrelation(readTelemetryCorrelation(transport))
-        handler.adoptServerMessageId(transport.assistantMessageId)
-        acceptedByServer = true
-
-        scheduleSnapshotRefresh(0)
-
-        const acceptedAtMs = performance.now()
-        const store = useChatStore.getState()
-        const activeMessageId = handler.readActiveMessageId()
-        if (transport.runId) {
-          store.setRunDisplayId(activeMessageId, transport.runId)
-        }
-        store.markRunAccepted(activeMessageId, acceptedAtMs)
-
-        void refreshSessionProjections(queryClient, chatSessionId)
-
-        await handler.consume(transport.stream)
-        handler.finish()
       }
       catch (err) {
+        handlerRef.current = null
         if (err instanceof DOMException && err.name === 'AbortError') {
           handler.finish('aborted')
+          return
         }
-        else if (!acceptedByServer) {
-          // Always close the analytics task, even when the UI rolls back the optimistic turn.
-          handler.fail(err instanceof Error ? err.message : 'Stream failed')
-          const store = useChatStore.getState()
-          store.removeMessage(chatSessionId, assistantMessageId)
-          store.removeMessage(chatSessionId, userMessageId)
-          throw err
-        }
-        else {
-          handler.fail(err instanceof Error ? err.message : 'Stream failed')
-        }
+
+        // Always close the analytics task, even when the UI rolls back the optimistic turn.
+        handler.fail(err instanceof Error ? err.message : 'Stream failed')
+        const store = useChatStore.getState()
+        store.removeMessage(chatSessionId, assistantMessageId)
+        store.removeMessage(chatSessionId, userMessageId)
+        throw err
       }
-      finally {
-        const wasLocallyAborted = controller.signal.aborted
-        handlerRef.current = null
-        if (!wasLocallyAborted && acceptedByServer) {
-          scheduleSnapshotRefresh(0)
-          void queryClient.invalidateQueries({ queryKey: runtimeUiSlotStatesQueryKey(chatSessionId) })
-          void queryClient.invalidateQueries({ queryKey: runtimeSettingsQueryKey(chatSessionId) })
-          refreshQueue(QUEUE_DRAIN_SYNC_DELAY_MS)
-        }
+
+      handler.setTelemetryCorrelation(readTelemetryCorrelation(transport))
+      handler.adoptServerMessageId(transport.assistantMessageId)
+
+      scheduleSnapshotRefresh(0)
+
+      const acceptedAtMs = performance.now()
+      const store = useChatStore.getState()
+      const activeMessageId = handler.readActiveMessageId()
+      if (transport.runId) {
+        store.setRunDisplayId(activeMessageId, transport.runId)
       }
+      store.markRunAccepted(activeMessageId, acceptedAtMs)
+
+      void refreshSessionProjections(queryClient, chatSessionId)
+
+      // Sending resolves at server acceptance. The assistant stream remains
+      // owned by the handler in the background; tying draft settlement to the
+      // whole response would keep the pre-submit draft pending for the full turn.
+      void (async () => {
+        try {
+          await handler.consume(transport.stream)
+          handler.finish()
+        }
+        catch (err) {
+          if (err instanceof DOMException && err.name === 'AbortError') {
+            handler.finish('aborted')
+          }
+          else {
+            handler.fail(err instanceof Error ? err.message : 'Stream failed')
+          }
+        }
+        finally {
+          const wasLocallyAborted = controller.signal.aborted
+          handlerRef.current = null
+          if (!wasLocallyAborted) {
+            scheduleSnapshotRefresh(0)
+            void queryClient.invalidateQueries({ queryKey: runtimeUiSlotStatesQueryKey(chatSessionId) })
+            void queryClient.invalidateQueries({ queryKey: runtimeSettingsQueryKey(chatSessionId) })
+            refreshQueue(QUEUE_DRAIN_SYNC_DELAY_MS)
+          }
+        }
+      })()
     }
 
     if (isBusy) {

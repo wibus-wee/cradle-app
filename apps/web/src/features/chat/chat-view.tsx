@@ -194,9 +194,6 @@ export function ChatView({
   const [usageSlotSessionId, setUsageSlotSessionId] = useState<string | null>(null)
   const [rollbackBusy, setRollbackBusy] = useState(false)
   const [rollbackDraftSignal, setRollbackDraftSignal] = useState<RollbackDraftSignal | null>(null)
-  const [clearComposerDraftSignal, setClearComposerDraftSignal] = useState<number | undefined>(
-    undefined,
-  )
   const [composerContextIngress, setComposerContextIngress] = useState<{
     parts: ChatContextPart[]
     key: number
@@ -450,7 +447,6 @@ export function ChatView({
   ])
   const cancelPendingRollbackEdit = useCallback(() => {
     setPendingRollbackTarget(null)
-    setClearComposerDraftSignal(signal => (signal ?? 0) + 1)
   }, [setPendingRollbackTarget])
   const effectiveComposerContextBar = useMemo(() => {
     if (!pendingRollbackMessageId) {
@@ -943,7 +939,6 @@ export function ChatView({
               onComposerFocusChange={scrollRuntime.handleComposerFocusChange}
               composerDecoration={composerDecoration}
               rollbackDraftSignal={rollbackDraftSignal}
-              clearDraftSignal={clearComposerDraftSignal}
               suspendDraftPersistence={Boolean(pendingRollbackMessageId)}
               promptHistory={promptHistory}
               contextIngress={composerContextIngress}

@@ -112,6 +112,40 @@ describe('useComposerDraftSync', () => {
     })
   })
 
+  it('waits for inherited writes before reconciling the server read on remount', async () => {
+    let finishWrite: (state: ComposerDraftServerState) => void = () => {}
+    serverMocks.writeServerComposerDraft.mockImplementation(
+      () => new Promise<ComposerDraftServerState>((resolve) => {
+        finishWrite = resolve
+      }),
+    )
+
+    const first = render(<Probe onSync={captureLatestSync} surfaceId={SURFACE_ID} />)
+    act(() => {
+      latestSync?.handleDraftPartsChange(LOCAL_DRAFT.text, LOCAL_DRAFT.contextParts, LOCAL_DRAFT.files, LOCAL_DRAFT.pastedTexts)
+      lifecycle.flushComposerDraft(SURFACE_ID)
+    })
+    await waitFor(() => {
+      expect(serverMocks.writeServerComposerDraft).toHaveBeenCalled()
+    })
+    first.unmount()
+
+    serverMocks.readServerComposerDraft.mockClear()
+    render(<Probe onSync={captureLatestSync} surfaceId={SURFACE_ID} />)
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(serverMocks.readServerComposerDraft).not.toHaveBeenCalled()
+
+    await act(async () => {
+      finishWrite(serverDraftState({ draft: LOCAL_DRAFT, revision: 1 }))
+      await Promise.resolve()
+    })
+    await waitFor(() => {
+      expect(serverMocks.readServerComposerDraft).toHaveBeenCalled()
+    })
+  })
+
   it('applies a server draft even when the mirror is empty', async () => {
     const serverDraft = { ...LOCAL_DRAFT, text: 'Server draft' }
     serverMocks.readServerComposerDraft.mockResolvedValue(serverDraftState({

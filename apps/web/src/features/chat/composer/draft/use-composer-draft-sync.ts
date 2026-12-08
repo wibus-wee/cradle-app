@@ -12,6 +12,7 @@ import {
   changeComposerDraft,
   clearComposerDraft,
   deactivateComposerDraftSurface,
+  flushComposerDraftServerQueue,
   peekComposerDraft,
   reconcileComposerDraftServerRead,
   settleComposerDraftSubmit,
@@ -67,6 +68,13 @@ export function useComposerDraftSync(surfaceId: string) {
     const controller = new AbortController()
     void (async () => {
       try {
+        // Never race the initial read against writes inherited from a prior
+        // mount; otherwise a stale response can overwrite the newer mirrored
+        // draft merely because the write and read reached the server out of order.
+        await flushComposerDraftServerQueue(surfaceId)
+        if (controller.signal.aborted) {
+          return
+        }
         const serverDraft = await readServerComposerDraft(surfaceId, controller.signal)
         if (controller.signal.aborted) {
           return
@@ -93,6 +101,13 @@ export function useComposerDraftSync(surfaceId: string) {
       controller.abort()
       deactivateComposerDraftSurface(surfaceId)
     }
+  }, [enabled, surfaceId])
+
+  const readMirroredDraft = useCallback((): ComposerDraft | undefined => {
+    if (!enabled) {
+      return undefined
+    }
+    return peekComposerDraft(surfaceId) ?? EMPTY_COMPOSER_DRAFT
   }, [enabled, surfaceId])
 
   const clearDraft = useCallback(() => {
@@ -141,6 +156,8 @@ export function useComposerDraftSync(surfaceId: string) {
     replaceDraftKey: replaceDraftState.key,
     /** Clears the draft and writes a server tombstone. */
     clearDraft,
+    /** Reads the lifecycle's current mirror, including edits made after mount. */
+    readMirroredDraft,
     /** Wire into Composer's genuine draft publications. */
     handleDraftPartsChange,
     /**

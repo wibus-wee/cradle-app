@@ -177,6 +177,21 @@ describe('composer draft lifecycle', () => {
     expect(serverMocks.deleteServerComposerDraft).not.toHaveBeenCalled()
   })
 
+  it('persists the restored draft when a fast submission is rejected before its debounce fired', async () => {
+    const lifecycle = await importLifecycle()
+    lifecycle.activateComposerDraftSurface(SURFACE_ID)
+    lifecycle.changeComposerDraft(SURFACE_ID, { ...DRAFT })
+
+    const token = lifecycle.beginComposerDraftSubmit(SURFACE_ID)
+    lifecycle.changeComposerDraft(SURFACE_ID, EMPTY_DRAFT)
+    lifecycle.settleComposerDraftSubmit(SURFACE_ID, token, false)
+    await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
+
+    expect(serverMocks.writeServerComposerDraft).toHaveBeenCalledWith(SURFACE_ID, DRAFT)
+    expect(serverMocks.deleteServerComposerDraft).not.toHaveBeenCalled()
+    expect(lifecycle.peekComposerDraft(SURFACE_ID)).toEqual(DRAFT)
+  })
+
   it('commits exactly one tombstone when an accepted submission settles', async () => {
     const lifecycle = await importLifecycle()
     seedDraft(lifecycle)
@@ -217,6 +232,26 @@ describe('composer draft lifecycle', () => {
     expect(lifecycle.peekComposerDraft(SURFACE_ID)?.text).toBe('Newer draft')
   })
 
+  it('treats a repeated non-empty publication as a newer edit while submission is pending', async () => {
+    const lifecycle = await importLifecycle()
+    seedDraft(lifecycle)
+    await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
+    serverMocks.writeServerComposerDraft.mockClear()
+
+    const token = lifecycle.beginComposerDraftSubmit(SURFACE_ID)
+    lifecycle.changeComposerDraft(SURFACE_ID, EMPTY_DRAFT)
+    // The mirror still holds the pre-submit draft at this point. Re-entering
+    // the same text is nevertheless a newer visible edit, not a restore echo.
+    lifecycle.changeComposerDraft(SURFACE_ID, { ...DRAFT })
+    lifecycle.settleComposerDraftSubmit(SURFACE_ID, token, true)
+
+    lifecycle.flushComposerDraft(SURFACE_ID)
+    await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
+
+    expect(serverMocks.deleteServerComposerDraft).not.toHaveBeenCalled()
+    expect(lifecycle.peekComposerDraft(SURFACE_ID)).toEqual(DRAFT)
+  })
+
   it('ignores superseded or unknown submit tokens', async () => {
     const lifecycle = await importLifecycle()
     seedDraft(lifecycle)
@@ -255,6 +290,24 @@ describe('composer draft lifecycle', () => {
       lifecycle.flushComposerDraft(SURFACE_ID)
       await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
       expect(serverMocks.writeServerComposerDraft).not.toHaveBeenCalled()
+    })
+
+    it('ignores a server read that was in flight when submission began', async () => {
+      const lifecycle = await importLifecycle()
+      seedDraft(lifecycle)
+      await lifecycle.flushComposerDraftServerQueue(SURFACE_ID)
+      lifecycle.deactivateComposerDraftSurface(SURFACE_ID)
+      const activationEditVersion = lifecycle.activateComposerDraftSurface(SURFACE_ID)
+
+      lifecycle.beginComposerDraftSubmit(SURFACE_ID)
+      const decision = lifecycle.reconcileComposerDraftServerRead(
+        SURFACE_ID,
+        { draft: { ...DRAFT, text: 'Stale read' }, revision: 9 },
+        activationEditVersion,
+      )
+
+      expect(decision).toEqual({ kind: 'none' })
+      expect(lifecycle.peekComposerDraft(SURFACE_ID)).toEqual(DRAFT)
     })
 
     it('keeps local edits newer than the server read', async () => {

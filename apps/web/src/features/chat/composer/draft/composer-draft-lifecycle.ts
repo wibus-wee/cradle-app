@@ -185,15 +185,19 @@ export function changeComposerDraft(surfaceId: string, draft: ComposerDraft): vo
     return
   }
 
-  if (composerDraftFingerprint(draft) === composerDraftFingerprint(lifecycle.latestDraft)) {
-    return
-  }
-
   if (lifecycle.submit && !hasComposerDraftContent(draft)) {
     // The optimistic submit clear is transient editor state, not a draft
     // change: the mirror keeps the pre-submit draft so a rejected settlement
     // never loses it. Settlement decides the persisted end state.
     cancelPendingWrite(lifecycle)
+    return
+  }
+
+  // While a submit is pending the mirror intentionally still holds the
+  // pre-submit draft. A non-empty publication in that window is a newer user
+  // edit even when it happens to match that snapshot; treating it as an echo
+  // would let the stale accepted settlement tombstone the visible draft.
+  if (!lifecycle.submit && composerDraftFingerprint(draft) === composerDraftFingerprint(lifecycle.latestDraft)) {
     return
   }
 
@@ -313,8 +317,12 @@ export function beginComposerDraftSubmit(surfaceId: string): ComposerDraftSubmit
     return null
   }
   // The persisted end state is decided at settlement; a pre-submit debounce
-  // would only add a redundant write before the accepted tombstone.
+  // would only add a redundant write before the accepted tombstone. Starting a
+  // submission is itself a newer local lifecycle transition, so fence any
+  // server read that was already in flight — otherwise its stale draft can
+  // resurrect content after the accepted settlement deletes it.
   cancelPendingWrite(lifecycle)
+  lifecycle.editVersion += 1
   const token: ComposerDraftSubmitToken = { version: lifecycle.editVersion }
   lifecycle.submit = token
   return token
@@ -326,8 +334,9 @@ export function beginComposerDraftSubmit(surfaceId: string): ComposerDraftSubmit
  * - Accepted: commits exactly one tombstone, unless the user produced a newer
  *   non-empty draft while the submission was pending — a stale settlement never
  *   clears that draft; its own debounce/queue already governs persistence.
- * - Rejected (`accepted: false`): persisted state keeps the pre-submit draft;
- *   the restored editor content republishes and repersists on its own.
+ * - Rejected (`accepted: false`): the mirror keeps the pre-submit/newer draft
+ *   and settlement ensures it is persisted; the restored editor content is
+ *   usually an echo of that mirror and cannot be relied on to republish it.
  *
  * Tokens that are null, unknown, or superseded by a later submission are no-ops.
  */
@@ -348,6 +357,16 @@ export function settleComposerDraftSubmit(
       return
     }
     persistDraftNow(lifecycle, surfaceId, EMPTY_COMPOSER_DRAFT)
+    return
+  }
+
+  // A fast submit can cancel the pre-submit debounce before any write was
+  // enqueued. When that submit is rejected, the editor restore is an echo of
+  // the unchanged mirror and will not republish — persist the mirror here so
+  // the restored draft is actually durable. A still-pending debounce already
+  // owns the write for a newer in-progress edit.
+  if (latestHasContent && lifecycle.pendingDraft === null) {
+    enqueueDraftWrite(lifecycle, surfaceId, lifecycle.latestDraft)
   }
 }
 
