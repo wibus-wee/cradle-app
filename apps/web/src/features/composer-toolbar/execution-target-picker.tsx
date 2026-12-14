@@ -164,6 +164,7 @@ function TargetRow({
   icon,
   title,
   meta,
+  testId,
   onClick,
 }: {
   selected?: boolean
@@ -171,11 +172,13 @@ function TargetRow({
   icon: ReactNode
   title: string
   meta?: string | null
+  testId?: string
   onClick: () => void
 }) {
   return (
     <button
       type="button"
+      data-testid={testId}
       disabled={disabled}
       onClick={onClick}
       className={cn(
@@ -502,6 +505,7 @@ export function ExecutionTargetPickerView({
                   {filteredRuntimeOptions.map(option => (
                     <TargetRow
                       key={option.value}
+                      testId={`execution-target-runtime-${option.value}`}
                       selected={selection.targetMode === 'provider' && selection.runtimeKind === option.value}
                       disabled={context === 'chat'}
                       icon={option.iconKey === 'agents'
@@ -518,6 +522,7 @@ export function ExecutionTargetPickerView({
                       {filteredAgents.map(agent => (
                         <TargetRow
                           key={agent.id}
+                          testId={`execution-target-agent-${agent.id}`}
                           selected={selection.targetMode === 'agent' && selection.agentId === agent.id}
                           disabled={context === 'chat'}
                           icon={(
@@ -542,6 +547,7 @@ export function ExecutionTargetPickerView({
                       {filteredAcpAgents.map(agent => (
                         <TargetRow
                           key={agent.id}
+                          testId={`execution-target-acp-agent-${agent.id}`}
                           selected={selection.targetMode === 'acp-agent' && selection.acpAgentId === agent.id}
                           disabled={context === 'chat'}
                           icon={<BotIcon className="size-3.5" />}
@@ -579,6 +585,7 @@ export function ExecutionTargetPickerView({
                         <button
                           key={profile.id}
                           type="button"
+                          data-testid={`execution-target-endpoint-${profile.id}`}
                           onClick={() => {
                             onSelectProfile(profile.id)
                             requestProfileModels(profile.id)

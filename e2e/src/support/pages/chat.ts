@@ -86,7 +86,7 @@ export class NewChatPage {
       const current = (await picker.textContent())?.trim() ?? ''
       if (!expected.test(current)) {
         const content = await this.openExecutionTargetPicker()
-        await content.locator('button').filter({ hasText: label }).first().click()
+        await content.locator('[data-testid^="execution-target-runtime-"]').filter({ hasText: label }).first().click()
         await expect(picker).toContainText(expected, { timeout: 10_000 })
       }
       if (process.getuid?.() === 0 && /Claude Agent/i.test((await picker.textContent()) ?? '')) {
@@ -116,7 +116,7 @@ export class NewChatPage {
   async selectProvider(label: string | RegExp): Promise<void> {
     if (await this.executionTargetPicker().isVisible().catch(() => false)) {
       const content = await this.openExecutionTargetPicker()
-      await content.locator('button').filter({ hasText: label }).first().click()
+      await content.locator('[data-testid^="execution-target-endpoint-"]').filter({ hasText: label }).first().click()
       const routeStatus = this.page.locator('[data-testid="provider-route-status"]').filter({ visible: true }).first()
       await expect(routeStatus).toContainText(label, { timeout: 10_000 })
       await this.page.keyboard.press('Escape')
@@ -146,7 +146,7 @@ export class NewChatPage {
   async expectProviderNotOffered(name: string): Promise<void> {
     if (await this.executionTargetPicker().isVisible().catch(() => false)) {
       const content = await this.openExecutionTargetPicker()
-      await expect(content.locator('button').filter({ hasText: name })).toHaveCount(0)
+      await expect(content.locator('[data-testid^="execution-target-endpoint-"]').filter({ hasText: name })).toHaveCount(0)
       await this.page.keyboard.press('Escape')
       return
     }
