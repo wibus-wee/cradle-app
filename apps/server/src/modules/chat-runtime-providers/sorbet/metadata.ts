@@ -9,7 +9,7 @@ export const SORBET_RUNTIME_KIND: RuntimeKind = 'sorbet'
 
 export const SORBET_RUNTIME_CAPABILITIES = {
   steer: 'native',
-  supportsShellExecution: true,
+  supportsShellExecution: false,
   supportsLastTurnRollback: false,
   supportsRuntimeSettings: false,
   supportsUiSlotStates: false,

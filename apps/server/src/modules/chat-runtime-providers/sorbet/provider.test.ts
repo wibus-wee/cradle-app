@@ -2,6 +2,7 @@ import type { UIMessage, UIMessageChunk } from 'ai'
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
+import { assertChatRuntime } from '../../chat-runtime/chat-runtime-provider-registry'
 import type {
   ProviderContext,
   RuntimeProviderTargetProfile,
@@ -168,6 +169,17 @@ async function collectChunksWithTurnResult(
 }
 
 describe('sorbetProvider', () => {
+  it('satisfies the runtime catalog registration contract', () => {
+    const provider = new SorbetProvider(createProviderContext(), async () => {
+      throw new Error('not used')
+    })
+
+    // Registering this runtime is what materializes the catalog; a capability that
+    // claims a hook the adapter never implemented fails here and takes the whole
+    // runtime list down with it.
+    expect(() => assertChatRuntime(provider)).not.toThrow()
+  })
+
   it('creates builtin shell tools with Cradle chat and workspace environment injection', async () => {
     const opened: FakeSessionFactoryInput[] = []
     const fake = createFakeSorbetSession({})
