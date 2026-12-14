@@ -471,6 +471,18 @@ function readDefaultAgentRuntimeKind(runtimeCatalog: RuntimeCatalogItem[]): Runt
   return listAgentRuntimeOptions(runtimeCatalog)[0]?.value ?? ''
 }
 
+/**
+ * A detail form can mount before the runtime catalog resolves, so its stored
+ * `runtimeKind` is empty while the draft already displays the catalog default.
+ * Resolve the runtime the form must submit from that fallback.
+ */
+export function resolveAgentFormRuntimeKind(
+  runtimeKind: RuntimeKind | undefined,
+  defaultRuntimeKind: RuntimeKind,
+): RuntimeKind {
+  return runtimeKind || defaultRuntimeKind
+}
+
 function getAgentDetailFormValues(
   agent: Agent | undefined,
   providerTargets: ProviderTargetOption[],
@@ -1565,6 +1577,19 @@ export function useAgentDetailOwner({
     form.setValue('providerTargetId', selectableProviderTargets[0].id, { shouldDirty: false })
   }, [agent, readRuntimeUsesModelSelection, selectableProviderTargets, form])
 
+  // The create form mounts before the runtime catalog query resolves, so its
+  // stored runtimeKind can still be empty while the draft already falls back to
+  // the first option for display. Persist that default once it is known so the
+  // submit payload carries the runtime the user actually sees.
+  useEffect(() => {
+    const stored = form.getValues('runtimeKind')
+    const resolved = resolveAgentFormRuntimeKind(stored, defaultRuntimeKind)
+    if (!resolved || resolved === stored) {
+      return
+    }
+    form.setValue('runtimeKind', resolved, { shouldDirty: false })
+  }, [defaultRuntimeKind, form])
+
   useEffect(() => {
     if (!draftUsesModelSelection) {
       return
@@ -1608,14 +1633,15 @@ export function useAgentDetailOwner({
 
     const submittedAgentId = agent.id
     const currentValues = form.getValues()
+    const runtimeKind = resolveAgentFormRuntimeKind(currentValues.runtimeKind, defaultRuntimeKind)
     const submittedSignature = serializeAgentDetailFormValues(currentValues)
-    const usesModelSelection = readRuntimeUsesModelSelection(currentValues.runtimeKind)
-    const usesCliLaunchConfig = readRuntimeUsesCliLaunchConfig(currentValues.runtimeKind)
+    const usesModelSelection = readRuntimeUsesModelSelection(runtimeKind)
+    const usesCliLaunchConfig = readRuntimeUsesCliLaunchConfig(runtimeKind)
     const usesAliasMatrixModelSelection = readRuntimeUsesAliasMatrixModelSelection(
-      currentValues.runtimeKind,
+      runtimeKind,
     )
     const requiresProviderTarget = usesModelSelection
-    const requiresAcpAgent = currentValues.runtimeKind === ACP_CHAT_RUNTIME_KIND
+    const requiresAcpAgent = runtimeKind === ACP_CHAT_RUNTIME_KIND
     if (
       !currentValues.name.trim()
       || (requiresProviderTarget && !currentValues.providerTargetId)
@@ -1660,7 +1686,7 @@ export function useAgentDetailOwner({
           providerTargetId: usesModelSelection ? currentValues.providerTargetId : null,
           modelId: usesModelSelection ? currentValues.modelId : null,
           thinkingEffort: usesModelSelection ? currentValues.thinkingEffort : 'high',
-          runtimeKind: currentValues.runtimeKind,
+          runtimeKind,
           configJson,
         },
       })
@@ -1713,13 +1739,14 @@ export function useAgentDetailOwner({
 
   const handleCreate = async () => {
     const currentValues = form.getValues()
-    const usesModelSelection = readRuntimeUsesModelSelection(currentValues.runtimeKind)
-    const usesCliLaunchConfig = readRuntimeUsesCliLaunchConfig(currentValues.runtimeKind)
+    const runtimeKind = resolveAgentFormRuntimeKind(currentValues.runtimeKind, defaultRuntimeKind)
+    const usesModelSelection = readRuntimeUsesModelSelection(runtimeKind)
+    const usesCliLaunchConfig = readRuntimeUsesCliLaunchConfig(runtimeKind)
     const usesAliasMatrixModelSelection = readRuntimeUsesAliasMatrixModelSelection(
-      currentValues.runtimeKind,
+      runtimeKind,
     )
     const requiresProviderTarget = usesModelSelection
-    const requiresAcpAgent = currentValues.runtimeKind === ACP_CHAT_RUNTIME_KIND
+    const requiresAcpAgent = runtimeKind === ACP_CHAT_RUNTIME_KIND
     if (
       !currentValues.name.trim()
       || (requiresProviderTarget && !currentValues.providerTargetId)
@@ -1747,7 +1774,7 @@ export function useAgentDetailOwner({
           providerTargetId: usesModelSelection ? currentValues.providerTargetId : null,
           modelId: usesModelSelection ? currentValues.modelId : null,
           thinkingEffort: usesModelSelection ? currentValues.thinkingEffort : 'high',
-          runtimeKind: currentValues.runtimeKind,
+          runtimeKind,
           configJson: stringifyConfigJson({
             systemPrompt: currentValues.systemPrompt,
             claudeAgentHaikuModel: currentValues.claudeAgentHaikuModel,
