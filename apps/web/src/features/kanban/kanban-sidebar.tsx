@@ -28,7 +28,7 @@ export function CreateBoardDialog({ open, onOpenChange, onCreated }: { open: boo
   const [name, setName] = useState('')
   const [workspaceId, setWorkspaceId] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
-  const { workspaces } = useWorkspaces()
+  const { workspaces, ready } = useWorkspaces()
   const createBoard = useCreateBoard()
 
   // The dialog stays mounted between openings and can be submitted before the workspace
@@ -52,6 +52,8 @@ export function CreateBoardDialog({ open, onOpenChange, onCreated }: { open: boo
 
   const handleSubmit = () => {
     const trimmed = name.trim()
+    // The dialog only opens once the workspace list is loaded, so an empty
+    // resolvedWorkspaceId here means the list went away, not that it is still loading.
     if (!trimmed || !resolvedWorkspaceId) {
       return
     }
@@ -78,7 +80,9 @@ export function CreateBoardDialog({ open, onOpenChange, onCreated }: { open: boo
 
   return createPortal(
     <AnimatePresence>
-      {open && (
+      {/* The workspace to create in comes from the live list; opening the dialog before
+          that list has loaded lets a submit land with no workspace and vanish silently. */}
+      {open && ready && (
         <div className="fixed inset-0 z-50 flex items-start justify-center pt-[18vh]">
           <m.div
             initial={{ opacity: 0 }}

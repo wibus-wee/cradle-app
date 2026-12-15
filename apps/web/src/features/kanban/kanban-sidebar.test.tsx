@@ -5,6 +5,7 @@ import { CreateBoardDialog } from './kanban-sidebar'
 
 const hoisted = vi.hoisted(() => ({
   workspaces: [] as Array<{ id: string, name: string }>,
+  ready: true,
   createBoard: vi.fn(),
 }))
 
@@ -13,7 +14,7 @@ vi.mock('react-i18next', () => ({
 }))
 
 vi.mock('~/features/workspace/use-workspace', () => ({
-  useWorkspaces: () => ({ workspaces: hoisted.workspaces, loading: false }),
+  useWorkspaces: () => ({ workspaces: hoisted.workspaces, loading: !hoisted.ready, ready: hoisted.ready }),
 }))
 
 vi.mock('./use-kanban', () => ({
@@ -26,6 +27,7 @@ vi.mock('./use-kanban', () => ({
 afterEach(() => {
   cleanup()
   hoisted.workspaces = []
+  hoisted.ready = true
   hoisted.createBoard.mockReset()
 })
 
@@ -71,6 +73,23 @@ describe('kanban create board dialog', () => {
 
     expect(hoisted.createBoard).toHaveBeenLastCalledWith(
       { workspaceId: 'ws-b', name: 'Second board' },
+      expect.anything(),
+    )
+  })
+
+  it('opens the form only after the workspace list has loaded', () => {
+    hoisted.ready = false
+    hoisted.workspaces = []
+    const { rerender } = render(dialog())
+    expect(screen.queryByTestId('kanban-new-board-input')).toBeNull()
+
+    hoisted.ready = true
+    hoisted.workspaces = [{ id: 'ws-a', name: 'Workspace A' }]
+    rerender(dialog())
+    submitBoard('Late workspace board')
+
+    expect(hoisted.createBoard).toHaveBeenCalledWith(
+      { workspaceId: 'ws-a', name: 'Late workspace board' },
       expect.anything(),
     )
   })
