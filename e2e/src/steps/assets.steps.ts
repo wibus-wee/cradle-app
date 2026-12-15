@@ -6,9 +6,9 @@ import type { CradleWorld } from '../support/world'
 
 const SAMPLE_IMAGE_PATH = join(
   process.cwd(),
-  'apps/web/src/components/common/assets/hijarvis.png',
+  'apps/web/src/components/common/assets/sorbet.png',
 )
-const SAMPLE_IMAGE_NAME = 'hijarvis.png'
+const SAMPLE_IMAGE_NAME = 'sorbet.png'
 
 When('我在当前 Issue 描述中上传示例图片', async function (this: CradleWorld) {
   await this.kanbanPage.uploadIssueDescriptionImage(SAMPLE_IMAGE_PATH, SAMPLE_IMAGE_NAME)

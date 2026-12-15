@@ -23,15 +23,20 @@ import { useAllBoards, useCreateBoard, useDeleteBoard, useUpdateBoard } from './
 
 // ── Create Board Dialog ───────────────────────────────────────────────────────
 
-function CreateBoardDialog({ open, onOpenChange, onCreated }: { open: boolean, onOpenChange: (v: boolean) => void, onCreated: (board: { id: string }) => void }) {
+export function CreateBoardDialog({ open, onOpenChange, onCreated }: { open: boolean, onOpenChange: (v: boolean) => void, onCreated: (board: { id: string }) => void }) {
   const { t } = useTranslation('kanban')
   const [name, setName] = useState('')
   const [workspaceId, setWorkspaceId] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
-  const { workspaces } = useWorkspaces()
+  const { workspaces, ready } = useWorkspaces()
   const createBoard = useCreateBoard()
 
-  const selectedWorkspace = workspaces.find(w => w.id === workspaceId)
+  // The dialog stays mounted between openings and can be submitted before the workspace
+  // query settles, so a stored id can point at a workspace that no longer exists.
+  const resolvedWorkspaceId = workspaceId && workspaces.some(w => w.id === workspaceId)
+    ? workspaceId
+    : (workspaces[0]?.id ?? '')
+  const selectedWorkspace = workspaces.find(w => w.id === resolvedWorkspaceId)
 
   useEffect(() => {
     if (!open) {
@@ -39,22 +44,21 @@ function CreateBoardDialog({ open, onOpenChange, onCreated }: { open: boolean, o
     }
 
     setName('')
-    if (workspaces.length === 1) {
-      setWorkspaceId(workspaces[0].id)
-    }
-    else if (!workspaceId && workspaces.length > 0) {
-      setWorkspaceId(workspaces[0].id)
-    }
+    // The dialog stays mounted between openings, so a workspace picked earlier can be
+    // gone by the next open; always settle on a workspace that still exists.
+    setWorkspaceId(current => (current && workspaces.some(w => w.id === current) ? current : (workspaces[0]?.id ?? '')))
     requestAnimationFrame(() => inputRef.current?.focus())
-  }, [open, workspaceId, workspaces])
+  }, [open, workspaces])
 
   const handleSubmit = () => {
     const trimmed = name.trim()
-    if (!trimmed || !workspaceId) {
+    // The dialog only opens once the workspace list is loaded, so an empty
+    // resolvedWorkspaceId here means the list went away, not that it is still loading.
+    if (!trimmed || !resolvedWorkspaceId) {
       return
     }
     createBoard.mutate(
-      { workspaceId, name: trimmed },
+      { workspaceId: resolvedWorkspaceId, name: trimmed },
       {
         onSuccess: (board) => {
           onOpenChange(false)
@@ -76,7 +80,9 @@ function CreateBoardDialog({ open, onOpenChange, onCreated }: { open: boolean, o
 
   return createPortal(
     <AnimatePresence>
-      {open && (
+      {/* The workspace to create in comes from the live list; opening the dialog before
+          that list has loaded lets a submit land with no workspace and vanish silently. */}
+      {open && ready && (
         <div className="fixed inset-0 z-50 flex items-start justify-center pt-[18vh]">
           <m.div
             initial={{ opacity: 0 }}
@@ -157,7 +163,7 @@ function CreateBoardDialog({ open, onOpenChange, onCreated }: { open: boolean, o
               <button
                 type="button"
                 onClick={handleSubmit}
-                disabled={!name.trim() || !workspaceId || createBoard.isPending}
+                disabled={!name.trim() || !resolvedWorkspaceId || createBoard.isPending}
                 className={cn(
                   'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-medium',
                   'bg-primary text-primary-foreground hover:bg-primary/90 transition-colors',

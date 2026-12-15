@@ -61,11 +61,42 @@ export class NewChatPage {
     await button.click()
   }
 
+  /**
+   * Provider targets drive the composer through the unified execution target
+   * picker: runtime, endpoint, and model live in one popover and the
+   * standalone runtime selector is not rendered at all.
+   */
+  private executionTargetPicker(): Locator {
+    return this.page.locator('[data-testid="execution-target-picker"]').filter({ visible: true }).first()
+  }
+
+  private async openExecutionTargetPicker(): Promise<Locator> {
+    const picker = this.executionTargetPicker()
+    await expect(picker).toBeVisible({ timeout: 10_000 })
+    await picker.click()
+    const content = this.page.locator('[data-slot="popover-content"]').filter({ visible: true }).last()
+    await expect(content).toBeVisible({ timeout: 10_000 })
+    return content
+  }
+
   async selectRuntime(label: string | RegExp): Promise<void> {
+    const expected = typeof label === 'string' ? new RegExp(label, 'i') : label
+    if (await this.executionTargetPicker().isVisible().catch(() => false)) {
+      const picker = this.executionTargetPicker()
+      const current = (await picker.textContent())?.trim() ?? ''
+      if (!expected.test(current)) {
+        const content = await this.openExecutionTargetPicker()
+        await content.locator('[data-testid^="execution-target-runtime-"]').filter({ hasText: label }).first().click()
+        await expect(picker).toContainText(expected, { timeout: 10_000 })
+      }
+      if (process.getuid?.() === 0 && /Claude Agent/i.test((await picker.textContent()) ?? '')) {
+        await this.selectPermissionMode(/Accept edits|接受编辑|Aceptar ediciones|編集を承認/i)
+      }
+      return
+    }
     const selector = this.page.locator('[data-testid="runtime-selector"]').filter({ visible: true }).first()
     await expect(selector).toBeVisible({ timeout: 10_000 })
     const current = (await selector.textContent())?.trim() ?? ''
-    const expected = typeof label === 'string' ? new RegExp(label, 'i') : label
     if (expected.test(current)) {
       if (process.getuid?.() === 0 && /Claude Agent/i.test(current)) {
         await this.selectPermissionMode(/Accept edits|接受编辑|Aceptar ediciones|編集を承認/i)
@@ -83,6 +114,17 @@ export class NewChatPage {
   }
 
   async selectProvider(label: string | RegExp): Promise<void> {
+    if (await this.executionTargetPicker().isVisible().catch(() => false)) {
+      const content = await this.openExecutionTargetPicker()
+      await content.locator('[data-testid^="execution-target-endpoint-"]').filter({ hasText: label }).first().click()
+      const routeStatus = this.page.locator('[data-testid="provider-route-status"]').filter({ visible: true }).first()
+      await expect(routeStatus).toContainText(label, { timeout: 10_000 })
+      await this.page.keyboard.press('Escape')
+      await expect(this.page.locator('[data-slot="popover-content"]').filter({ visible: true })).toHaveCount(0, {
+        timeout: 10_000,
+      })
+      return
+    }
     const providerSelector = this.page.locator('[data-testid="provider-model-selector"]').filter({ visible: true }).first()
     const agentSelector = this.page.locator('[data-testid="agent-selector"]').filter({ visible: true }).first()
     const selector = await providerSelector.count() > 0 && await providerSelector.isVisible()
@@ -98,6 +140,23 @@ export class NewChatPage {
       await this.page.keyboard.press('Escape')
     }
     await expect(menu).toBeHidden({ timeout: 10_000 })
+  }
+
+  /** Asserts a provider target is not offered by the composer's target picker. */
+  async expectProviderNotOffered(name: string): Promise<void> {
+    if (await this.executionTargetPicker().isVisible().catch(() => false)) {
+      const content = await this.openExecutionTargetPicker()
+      await expect(content.locator('[data-testid^="execution-target-endpoint-"]').filter({ hasText: name })).toHaveCount(0)
+      await this.page.keyboard.press('Escape')
+      return
+    }
+    const selector = this.page.locator('[data-testid="provider-model-selector"], [data-testid="agent-selector"]')
+      .filter({ visible: true })
+      .first()
+    await selector.click()
+    const menu = this.page.locator('[role="menu"]').last()
+    await expect(menu).toBeVisible({ timeout: 10_000 })
+    await expect(menu.locator('[role="menuitem"]', { hasText: name })).toHaveCount(0)
   }
 
   async selectPermissionMode(label: string | RegExp): Promise<void> {

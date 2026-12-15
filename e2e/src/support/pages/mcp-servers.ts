@@ -105,7 +105,7 @@ export class McpServersPage {
       args: INITIAL_BODY.args,
       secretKeys: SECRET_KEYS,
       status: 'ready',
-      supportedRuntimes: ['codex', 'claude-agent', 'opencode', 'kimi', 'jar-core', 'acp-chat'],
+      supportedRuntimes: ['codex', 'claude-agent', 'opencode', 'kimi', 'sorbet', 'acp-chat'],
     })
     expect(Object.hasOwn(created, 'secretValues')).toBe(false)
     this.world.remember(MCP_SERVER_ID_STATE, created.id)
@@ -165,7 +165,7 @@ export class McpServersPage {
       ...UPDATED_BODY,
       secretKeys: SECRET_KEYS,
       status: 'ready',
-      supportedRuntimes: ['codex', 'claude-agent', 'opencode', 'kimi', 'jar-core'],
+      supportedRuntimes: ['codex', 'claude-agent', 'opencode', 'kimi', 'sorbet'],
     })
     expect(Object.hasOwn(updated, 'secretValues')).toBe(false)
   }
