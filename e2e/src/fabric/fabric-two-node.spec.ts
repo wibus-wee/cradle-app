@@ -21,6 +21,7 @@ import {
   anthropicScenario,
   anthropicTextExchange,
   anthropicToolUseExchange,
+  asConcurrent,
   E2E_ANTHROPIC_MODEL,
 } from '../support/scenarios/anthropic'
 import { E2E_OPENAI_MODEL, openAiScenario, openAiTextExchange } from '../support/scenarios/openai'
@@ -563,6 +564,17 @@ async function approveRemoteToolRequest(input: {
       bodyTextIncludes: input.prompt,
       bodyTextExcludes: 'You are naming a Claude Agent task session',
     }),
+    // Cradle denies ExitPlanMode as soon as it projects the synthetic plan approval, and the
+    // SDK continues natively from the denied tool_result before the user clicks Allow. That
+    // continuation carries the approved tool id, so it must be matched by its own marker and
+    // scripted up front — otherwise it either steals the implement-plan reply or gets the
+    // auto-respond echo while the implement-plan turn is in flight.
+    asConcurrent(anthropicTextExchange({
+      label: `approval-native-continue-${input.authorityNodeId}`,
+      text: 'Plan recorded for implementation.',
+      bodyTextIncludes: toolUseId,
+      bodyTextExcludes: 'PLEASE IMPLEMENT THIS PLAN:',
+    })),
   ]))
 
   const newChat = new NewChatPage(input.page)
@@ -582,13 +594,15 @@ async function approveRemoteToolRequest(input: {
     await approval.expectContains(/Approval required|需要审批|Requiere aprobación|承認が必要/i)
   })
 
+  // Allow resolves the synthetic plan-implementation approval: the renderer submits the
+  // approved plan as an ordinary `PLEASE IMPLEMENT THIS PLAN:` follow-up turn (it carries the
+  // whole history, including the approved tool id, so it is matched by its own prompt).
   input.targetSimulator.enqueue(anthropicScenario([
-    anthropicTextExchange({
+    asConcurrent(anthropicTextExchange({
       label: `approval-complete-${input.authorityNodeId}`,
       text: input.response,
-      bodyTextIncludes: toolUseId,
-      bodyTextExcludes: 'You are naming a Claude Agent task session',
-    }),
+      bodyTextIncludes: 'PLEASE IMPLEMENT THIS PLAN:',
+    })),
   ]))
   await webInteraction('approve a remote tool and render the continued response', 'approval closes and the continued response is visible', async () => {
     await approval.allow()
